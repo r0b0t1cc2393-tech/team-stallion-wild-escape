@@ -13,8 +13,8 @@ const PRESETS = {
   Demo: DEMO,
   Severe: { tempRise: 4, rainChange: -45, forestLoss: 55, fire: 30, flood: 15, encroachment: 25 }
 };
-const SUPABASE_PHOTO_BASE = 'https://qimzttezwjptoxrjznjj.supabase.co/storage/v1/object/public/wild-escape-photos/';
-const photoSrc = local => SUPABASE_PHOTO_BASE + String(local).split('/').pop();
+const PHOTO_BASE = 'https://qimzttezwjptoxrjznjj.supabase.co/storage/v1/object/public/wild-escape-photos/';
+const photoSrc = local => PHOTO_BASE + String(local).split('/').pop();
 const SPECIES_IMG_LOCAL = {
   'Red Panda': 'assets/img-0f59571b.webp', 'Bengal Tiger': 'assets/img-914126f0.webp',
   'Greater One-horned Rhino': 'assets/img-6aba8c2e.webp', 'Asian Elephant': 'assets/img-73882d9c.webp',
@@ -125,7 +125,7 @@ async function runPredict(state) {
       body: JSON.stringify({ species: state.species, habitat: state.habitat, temp_rise: s.tempRise, rain_change: s.rainChange, forest_loss: s.forestLoss, fire: s.fire, flood: s.flood, encroachment: s.encroachment })
     });
     const d = await res.json();
-    return { result: normalizeResult(d), alternatives: (d.alternatives || []).map(normalizeAlt), source: 'Express API' };
+    return { result: normalizeResult(d), alternatives: (d.alternatives || []).map(normalizeAlt), source: 'Wild Escape' };
   } catch (e) {
     const r = detector.predict(state.species, state.habitat, s);
     return { result: normalizeResult(r), alternatives: detector.alternatives(state.species, state.habitat, s, 6).map(normalizeAlt), source: 'Local detector formula (not AI chat)' };
@@ -289,7 +289,7 @@ function Home({ state, setState, go, stats }) {
             </div>
           </div>
           <div className="hero-thumbs">
-            {[['Makalu Barun National Park', '86% Match · SAFE'], ['Sagarmatha National Park', 'High Alpine'], ['Chitwan National Park', 'Terai Floodplain']].map(([n, s], i) => (
+            {[['Makalu Barun National Park', '89% Match · SAFE'], ['Sagarmatha National Park', 'High Alpine'], ['Chitwan National Park', 'Terai Floodplain']].map(([n, s], i) => (
               <a className="hero-thumb" key={n} href={'#/habitats/' + slug(n)}>
                 <img src={habImg(n, i)} alt={n} />
                 <span><strong>{n.replace(' National Park', '')}</strong><small>{s}</small></span>
@@ -616,7 +616,7 @@ function MapPage({ state, setState }) {
     else map.setView([28.2, 84.1], 7);
     leafletRef.current = map;
     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors · Boundaries: geoBoundaries · Occurrences: GBIF', maxZoom: 12
+      attribution: '&copy; OpenStreetMap contributors · Boundaries: geoBoundaries · Occurrences: GBIF', maxZoom: 12, errorTileUrl: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22256%22 height=%22256%22%3E%3Crect width=%22256%22 height=%22256%22 fill=%22%23E8EFEA%22/%3E%3C/svg%3E'
     });
     tiles.on('tileerror', () => setTileMsg('Basemap tiles need internet — boundaries, GBIF points and risk markers still work without it.'));
     tiles.addTo(map);
@@ -1013,7 +1013,7 @@ function Board({ state, setState, toast }) {
   );
 }
 
-/* ---------- Assistant: API-powered only, multimodal. No local/canned answers. ---------- */
+/* ---------- Assistant: multimodal. No local/canned answers. ---------- */
 const ATTACH_MAX = 4;
 const ATTACH_LIMITS = { image: 10 * 1024 * 1024, video: 50 * 1024 * 1024, text: 1 * 1024 * 1024 };
 const ATTACH_LIMIT_LABEL = { image: '10 MB', video: '50 MB', text: '1 MB' };
@@ -1453,33 +1453,16 @@ function MarkdownMessage({ text }) {
 
 function Assistant({ state, toast }) {
   const [messages, setMessages] = useState([
-    { role: 'bot', text: 'Namaste! I am the Wild Escape Assistant, powered only by your configured AI API providers. Ask about the current result, alternatives, forest loss or species — or attach an image, video or text file. English, Roman Nepali or Devanagari.', meta: 'API-powered AI · multimodal', greeting: true }
+    { role: 'bot', text: 'Namaste! I am the Wild Escape Assistant. Ask about the current result, alternatives, forest loss or species — or attach an image, video or text file. English, Roman Nepali or Devanagari.', greeting: true }
   ]);
   const [input, setInput] = useState(''), [busy, setBusy] = useState(false);
   const [attachments, setAttachments] = useState([]);
   const [attachError, setAttachError] = useState('');
   const [attachBusy, setAttachBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [providers, setProviders] = useState(null);
-  const [providersError, setProvidersError] = useState('');
-  const [testing, setTesting] = useState(false);
   const scrollRef = useRef(null), fileRef = useRef(null), dragDepth = useRef(0);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [messages, busy]);
 
-  const testKeys = async () => {
-    setTesting(true); setProvidersError('');
-    try {
-      const r = await fetch('/api/health/providers');
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-      setProviders(Array.isArray(d.providers) ? d.providers : []);
-    } catch (e) {
-      setProviders([]);
-      setProvidersError('Could not test providers: ' + e.message + '. Make sure the server is running, run SETUP_KEYS.bat to add API keys, then test again.');
-    }
-    setTesting(false);
-  };
-  useEffect(() => { testKeys(); }, []);
 
   const context = state.result
     ? state.species + ' in ' + state.habitat + ': ' + state.result.status + ' ' + state.result.riskScore + '/100. Scenario +' +
@@ -1542,16 +1525,12 @@ function Assistant({ state, toast }) {
         err.code = d.code || '';
         throw err;
       }
-      setMessages(m => [...m, { role: 'bot', text: d.answer, meta: (d.provider || 'AI provider') + ' · API-powered' }]);
+      setMessages(m => [...m, { role: 'bot', text: d.answer }]);
     } catch (e) {
-      const lead = e.code === 'NO_PROVIDER'
-        ? 'No AI provider is configured yet, so I cannot answer. Run SETUP_KEYS.bat, add at least one API key, restart the server, then press "Test API keys".'
-        : e.code === 'ALL_PROVIDERS_FAILED'
-          ? 'All configured AI providers failed to answer. Check your API keys with SETUP_KEYS.bat, then press "Test API keys" to see which provider is working.'
-          : 'I could not reach a working AI provider (' + e.message + '). Make sure the server is running and your keys are set with SETUP_KEYS.bat, then press "Test API keys".';
+      const lead = 'The Assistant is unavailable right now. Please try again in a moment.';
       setMessages(m => [...m, {
         role: 'error',
-        text: lead + ' No answer was generated — Wild Escape has no offline assistant and will not invent one.',
+        text: lead + ' No answer was generated.',
         meta: 'Assistant unavailable'
       }]);
     }
@@ -1559,12 +1538,11 @@ function Assistant({ state, toast }) {
   };
   const suggestions = ['Why is this habitat critical?', 'red panda kina critical cha?', 'नेपालमा कति जङ्गल हरायो?',
     'Which alternative is best?', 'How does the model work?', 'What data sources do you use?'];
-  const working = (providers || []).filter(p => p.working);
   return (
     <div className="fade-in">
       <div className="page-head"><div className="eyebrow">Assistant AI · Multimodal · Bilingual</div>
         <h1>Ask the wild</h1>
-        <p className="lede">Answers come only from your configured AI API providers, grounded in Wild Escape data and your current prediction. Attach an image, video or text file, in English, Roman Nepali or Devanagari. There is no offline assistant — if no API key works, this page tells you instead of inventing an answer.</p></div>
+        <p className="lede">Answers are grounded in Wild Escape data and your current prediction. Attach an image, video or text file, in English, Roman Nepali or Devanagari.</p></div>
       <div className="assistant-grid">
         <div className={'card chat-card' + (dragging ? ' dragging' : '')}
           onDragEnter={e => { e.preventDefault(); dragDepth.current++; setDragging(true); }}
@@ -1578,11 +1556,7 @@ function Assistant({ state, toast }) {
               <span>Image ≤10 MB · Video ≤50 MB · Text (.txt/.md/.csv/.json) ≤1 MB · max {ATTACH_MAX}</span>
             </div>
           )}
-          <div className="chat-head"><h3>Wild Escape Assistant</h3>
-            <span className="chip chip-source">{testing && !providers ? 'Testing API keys…'
-              : working.length ? working.map(p => p.name).join(' · ') + ' · working'
-              : providers ? 'No working API key yet'
-              : 'API-powered AI · multimodal'}</span></div>
+          <div className="chat-head"><h3>Wild Escape Assistant</h3></div>
           <div className="chat-scroll" ref={scrollRef}>
             {messages.map((m, i) => (
               <div className={'msg ' + m.role} key={i}>
@@ -1596,14 +1570,9 @@ function Assistant({ state, toast }) {
                   </div>
                 )}
                 {m.meta && <span className="msg-meta">{m.meta}</span>}
-                {m.role === 'error' && (
-                  <button type="button" className="btn btn-navy btn-sm msg-test-btn" disabled={testing} onClick={testKeys}>
-                    <Icon name="refresh" size={15} /> {testing ? 'Testing…' : 'Test API keys'}
-                  </button>
-                )}
               </div>
             ))}
-            {busy && <div className="msg bot">Asking your AI provider…</div>}
+            {busy && <div className="msg bot">Thinking…</div>}
           </div>
           <div className="suggest-row">
             {suggestions.map(s => <button type="button" className="suggest" key={s} disabled={busy} onClick={() => ask(s)}>{s}</button>)}
@@ -1652,44 +1621,6 @@ function Assistant({ state, toast }) {
             <div className="kv"><span>Scenario</span><strong>+{state.scenario.tempRise}°C · {state.scenario.rainChange}% rain</strong></div>
             {state.alternatives[0] && <div className="kv"><span>Top refuge</span><strong>{state.alternatives[0].habitat} {state.alternatives[0].matchPct}%</strong></div>}
           </>) : <p style={{ color: 'var(--muted)' }}>Run the Detector to attach context.</p>}
-
-          <div className="provider-head">
-            <h3>AI providers</h3>
-            <button type="button" className="btn btn-navy btn-sm" disabled={testing} onClick={testKeys}>
-              <Icon name="refresh" size={15} /> {testing ? 'Testing…' : 'Test API keys'}
-            </button>
-          </div>
-          {testing && !providers && <p className="provider-loading"><span className="spinner" aria-hidden="true" /> Testing provider keys…</p>}
-          {providersError && <p className="attach-error" role="alert">{providersError}</p>}
-          {providers && providers.length === 0 && !providersError && (
-            <p style={{ color: 'var(--muted)', fontSize: 13.5 }}>No providers reported by the server. Run <strong>SETUP_KEYS.bat</strong> to add API keys, restart the server, then test again.</p>
-          )}
-          {providers && providers.length > 0 && (
-            <ul className="provider-list">
-              {providers.map(p => (
-                <li className="provider-row" key={p.name}>
-                  <div className="provider-top">
-                    <strong>{p.name}</strong>
-                    <span className={'provider-pill ' + (p.working ? 'ok' : p.configured ? 'bad' : 'off')}>
-                      {p.working ? 'Working' : p.configured ? 'Configured · not working' : 'Not configured'}
-                    </span>
-                  </div>
-                  {p.model && <small className="provider-model">{p.model}</small>}
-                  {p.configured && !p.working && p.error_category && (
-                    <small className="provider-error">{String(p.error_category).replace(/_/g, ' ')}{p.http_status ? ' · HTTP ' + p.http_status : ''}{p.error_message ? ' — ' + p.error_message : ''}</small>
-                  )}
-                  <div className="supports-row" aria-label={p.name + ' supports'}>
-                    {[['text', 'type', 'Text'], ['image', 'image', 'Image'], ['video', 'video', 'Video']].map(([key, icon, label]) => (
-                      <span key={key} className={'support-chip' + (p.supports && p.supports[key] ? ' on' : '')}
-                        title={label + (p.supports && p.supports[key] ? ' supported' : ' not supported')}>
-                        <Icon name={icon} size={14} /> {label}
-                      </span>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
 
         </aside>
       </div>
@@ -1825,7 +1756,7 @@ function Report({ state, toast }) {
         </article>
         <aside className="card panel no-print">
           <h3>Export</h3>
-          <p style={{ color: 'var(--muted)' }}>Generated by Express <code>/api/report</code> (Supabase-backed); if the server is unreachable, the same handout is built in your browser from the current prediction.</p>
+          <p style={{ color: 'var(--muted)' }}>Download or print the handout from your current prediction.</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button type="button" className="btn btn-primary" onClick={() => download('text')}><Icon name="download" size={16} /> Download Text</button>
             <button type="button" className="btn btn-navy" onClick={() => download('json')}><Icon name="download" size={16} /> Download JSON</button>
@@ -1865,7 +1796,6 @@ class ErrorBoundary extends React.Component {
 export default function App() {
   const [route, setRoute] = useState(() => (location.hash || '#/home').replace(/^#\//, ''));
   const [theme, setTheme] = useState(() => store('theme', 'light'));
-  const [health, setHealth] = useState(null);
   const [stats, setStats] = useState(OFFLINE.stats);
   const [busy, setBusy] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -1920,7 +1850,6 @@ export default function App() {
       if (e.key === 'Escape') { setPaletteOpen(false); setPaletteQ(''); }
     };
     window.addEventListener('keydown', onKey);
-    api('/api/health').then(r => r.json()).then(setHealth).catch(() => setHealth(null));
     api('/api/stats').then(r => r.json()).then(d => setStats({ ...OFFLINE.stats, ...d })).catch(() => {});
     return () => { window.removeEventListener('hashchange', onHash); window.removeEventListener('keydown', onKey); };
   }, []);
@@ -1967,18 +1896,10 @@ export default function App() {
             ))}
           </nav>
           <div className="rail-foot">
-            <div className="backend-pill">
-              <span className={'dot ' + (health && health.db === 'supabase' ? 'dot-ok' : 'dot-off')} />
-              <span>{!health ? 'Server unreachable · local detector'
-                : health.db === 'supabase' ? 'API · Supabase connected'
-                : health.db === 'not-configured' ? 'API · Supabase not configured'
-                : health.db === 'unreachable' ? 'API · Supabase unreachable'
-                : 'API · DB ' + health.db}</span>
-            </div>
             <button type="button" className="rail-theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /> {theme === 'dark' ? 'Light theme' : 'Dark theme'}
             </button>
-            <span className="rail-ref">Supabase · Express · React · Node</span>
+            <span className="rail-ref">Nepal conservation intelligence</span>
           </div>
         </aside>
         <div className="main-wrap">
@@ -1997,7 +1918,7 @@ export default function App() {
             <div className="footer-links">
               <a href="#/methodology">Methodology</a><a href="#/report">Ranger Report</a><a href="#/assistant">Assistant</a>
             </div>
-            <p>Supabase + Express + React decision-support prototype, with an API-powered multimodal Assistant (image, video, text — no offline assistant). Not an official government alert system. Observed data, derived indicators and climate scenario projections based on actual data are labelled throughout; projections are never presented as observed futures.</p>
+            <p>Wild Escape is a conservation decision-support prototype with a multimodal Assistant for image, video and text. Not an official government alert system. Observed data, derived indicators and climate scenario projections based on actual data are labelled throughout; projections are never presented as observed futures.</p>
           </footer>
         </div>
       </div>

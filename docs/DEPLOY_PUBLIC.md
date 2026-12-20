@@ -36,7 +36,7 @@ hosted website. You paste the same key values once into Render instead.
 - Open the site → **Assistant → Test API keys** — each provider should
   show **Working**. Then ask a text question and attach an image/video.
 - Detector demo: Red Panda + Langtang, +3 °C / −30% rain / 40% forest
-  loss → **CRITICAL 72**, top alternative **Makalu Barun 86% SAFE**.
+  loss → **CRITICAL 72**, top alternative **Makalu Barun 89% SAFE**.
 
 ## Good to know
 

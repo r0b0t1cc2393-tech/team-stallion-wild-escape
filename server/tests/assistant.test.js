@@ -37,7 +37,7 @@ test('validateAttachments rejects bad mime, bad base64, too many, oversize', () 
 test('provider routing order: text / image / video', () => {
   assert.deepEqual(a.providerOrder([]), ['Groq', 'Gemini', 'NVIDIA NIM', 'OpenRouter']);
   assert.deepEqual(a.providerOrder([{ kind: 'text' }]), ['Groq', 'Gemini', 'NVIDIA NIM', 'OpenRouter']);
-  assert.deepEqual(a.providerOrder([{ kind: 'image' }]), ['Gemini', 'OpenRouter', 'Groq', 'NVIDIA NIM']);
+  assert.deepEqual(a.providerOrder([{ kind: 'image' }]), ['Gemini', 'OpenRouter', 'Groq']);
   assert.deepEqual(a.providerOrder([{ kind: 'image' }, { kind: 'video' }]), ['Gemini']);
 });
 
@@ -96,7 +96,7 @@ test('testProviders with no keys: configured false, working null, supports shape
   }
   const gemini = providers.find(p => p.name === 'Gemini');
   assert.equal(gemini.supports.video, true);
-  assert.equal(providers.find(p => p.name === 'NVIDIA NIM').supports.image, true);
+  assert.equal(providers.find(p => p.name === 'NVIDIA NIM').supports.image, false);
 });
 
 test('current default models (deprecated models replaced)', async () => {
@@ -105,7 +105,9 @@ test('current default models (deprecated models replaced)', async () => {
   assert.equal(byName['Groq'].model, 'openai/gpt-oss-120b');
   assert.equal(byName['Groq'].vision_model, 'qwen/qwen3.8-27b');
   assert.equal(byName['Gemini'].model, 'gemini-3.6-flash');
-  assert.equal(byName['NVIDIA NIM'].model, 'google/gemma-3-12b-it');
+  assert.equal(byName['NVIDIA NIM'].model, 'nvidia/nemotron-3.5-lightning-30b-a3b');
+  assert.equal(byName['NVIDIA NIM'].vision_model, null);
+  assert.equal(byName['NVIDIA NIM'].supports.image, false);
   assert.equal(byName['OpenRouter'].model, 'openrouter/free');
   assert.equal(byName['OpenRouter'].vision_model, 'openrouter/free');
   for (const p of providers) {

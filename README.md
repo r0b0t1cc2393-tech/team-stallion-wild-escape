@@ -87,7 +87,7 @@ Plus: a **real Nepal map** (geoBoundaries 7 provinces + 75 districts + 1,142 GBI
 | 1 | Select **Red Panda** + **Langtang National Park** | Researched species & habitat profiles load |
 | 2 | Scenario: **+3 °C, −30% rainfall, 40% forest loss, fire 10%, flood 0%, encroachment 10%** | Climate scenario projection based on actual researched inputs |
 | 3 | Run Detector | 🔴 **CRITICAL — 72/100** with stress reasons |
-| 4 | Open Alternative Finder | 🟢 **Makalu Barun — 86% match, SAFE**, ranked #1 |
+| 4 | Open Alternative Finder | 🟢 **Makalu Barun — 89% match, SAFE**, ranked #1 |
 | 5 | Ask Assistant (EN / नेपाली / Roman Nepali), attach photo/video | Grounded explanation from real API |
 | 6 | Download ranger report | Text / JSON / CSV / print handout |
 
@@ -132,7 +132,7 @@ SAFE < 45   ·   WARNING 45–69   ·   CRITICAL ≥ 70
 
 For the same species and scenario, every other habitat is rescored, with bonuses for known species habitat and correct elevation. Results show match %, SAFE/WARNING/CRITICAL status, a comparison table against the current habitat, and map positions.
 
-> Match % is a **prototype suitability ranking — not a probability of survival**. The UI states this. Under the locked demo, alternatives after Makalu Barun (86% SAFE) score far lower (approx. Sagarmatha 41, Kanchenjunga 39, Annapurna 37) — honest output of the model, not a polished mock.
+> Match % is a **prototype suitability ranking — not a probability of survival**. The UI states this. Under the locked demo, alternatives after Makalu Barun (89% SAFE) score far lower (approx. Sagarmatha 41, Kanchenjunga 39, Annapurna 37) — honest output of the model, not a polished mock.
 
 ## Species — Researched Data
 
@@ -201,7 +201,7 @@ Provenance/licences: [`data/external/README_DATASETS.md`](data/external/README_D
 | Frontend | React + Vite (`client/`), custom CSS design system, Leaflet + OpenStreetMap, Chart.js, inline SVG icons |
 | Backend | Node.js + Express (`server/`), detector model, grounded assistant, provider routing |
 | Database | **Supabase (Postgres)** — species, habitats, datasets, board pins, predictions, chat metadata; auto-seed on startup |
-| AI providers | Groq `openai/gpt-oss-120b` (vision preview `qwen/qwen3.8-27b`) · Gemini `gemini-3.6-flash` · NVIDIA NIM `google/gemma-3-12b-it` · OpenRouter `openrouter/free` router |
+| AI providers | Groq `openai/gpt-oss-120b` (vision preview `qwen/qwen3.8-27b`) · Gemini `gemini-3.6-flash` · NVIDIA NIM `nvidia/nemotron-3.5-lightning-30b-a3b` (text-only) · OpenRouter `openrouter/free` router |
 | Maps/data | geoBoundaries GeoJSON, GBIF, NASA POWER, Global Forest Watch, FAO, Our World in Data |
 | Hosting configs | Vercel (`vercel.json` + `api/[...path].js`), Render (`render.yaml`), Netlify (`netlify.toml` + `netlify/functions/api.js`) |
 | Legacy/backup | Python stdlib backend (`backend/`, 12/12 tests), Google Stitch screens (`frontend/stitch/`), MongoDB models (superseded by Supabase) |
@@ -303,7 +303,7 @@ Names only — **never commit real values**. Locally they live in `server/.env`;
 |---|---|---|
 | `GROQ_API_KEY` | Assistant text + image | https://console.groq.com/keys |
 | `GEMINI_API_KEY` | Assistant text + image + **video** | https://aistudio.google.com/apikey |
-| `NVIDIA_API_KEY` | Assistant text + image | https://build.nvidia.com |
+| `NVIDIA_API_KEY` | Assistant text (text-only model) | https://build.nvidia.com |
 | `OPENROUTER_API_KEY` | Assistant text + image | https://openrouter.ai/keys |
 | `SUPABASE_URL` | Database | Prefilled `https://qimzttezwjptoxrjznjj.supabase.co` (override only for another project) |
 | `SUPABASE_ANON_KEY` | Database public/anon (= Publishable key) | Supabase → Project Settings → API Keys |
@@ -391,7 +391,7 @@ curl -X POST http://localhost:5000/api/predict -H "Content-Type: application/jso
   "species": "Red Panda", "habitat": "Langtang National Park",
   "temp_rise": 3, "rain_change": -30, "forest_loss": 40,
   "fire": 10, "flood": 0, "encroachment": 10}'
-# → CRITICAL 72, top alternative Makalu Barun 86% SAFE
+# → CRITICAL 72, top alternative Makalu Barun 89% SAFE
 
 curl -X POST http://localhost:5000/api/chat -H "Content-Type: application/json" -d '{
   "question": "Why is Langtang critical for red panda?"}'
@@ -407,14 +407,14 @@ Image chat uses `attachments: [{ "name": "photo.jpg", "mime": "image/jpeg", "dat
 - API QA sprint: **114 pass / 0 fail**; interaction QA **176/177** (only external map tiles blocked by sandbox proxy; offline-basemap notice added); 36 screenshots reviewed.
 - Assistant evaluation: **31/31** judge-style questions incl. 8 Nepali/Roman-Nepali (legacy harness).
 - Detector validation: decision tree **91.89%** prototype test accuracy on 2,280 model training scenarios generated from actual researched profile ranges (not observed ecological data).
-- Fresh-extract ZIP verification: install OK, home 200, health honest, demo predict exact CRITICAL 72 / Makalu 86, secret scan clean, no `.env` in ZIP.
+- Fresh-extract ZIP verification: install OK, home 200, health honest, demo predict exact CRITICAL 72 / Makalu 89, secret scan clean, no `.env` in ZIP.
 - Not live-verified in the build VM (no real keys there): real provider answers incl. video, and Supabase seed/query against the live project — verify on the demo laptop/host with `/api/health`, **Test API keys**, and one text/image/video chat.
 
 ## Demo / Pitch Flow (3 Minutes)
 
 1. **Problem (30 s):** warming + forest loss numbers; national average hides local collapse.
 2. **Detector (60 s):** Red Panda + Langtang, +3 °C / −30% rain / 40% forest loss → CRITICAL 72, stress bars + reasons.
-3. **Refuge (45 s):** Alternative Finder → Makalu Barun 86% SAFE, comparison + real Nepal map with GBIF points.
+3. **Refuge (45 s):** Alternative Finder → Makalu Barun 89% SAFE, comparison + real Nepal map with GBIF points.
 4. **Assistant (30 s):** ask in Nepali/Roman Nepali, attach a habitat photo; show Test API keys / provider routing.
 5. **Action (15 s):** ranger report download; honesty line — real data, labelled prototype, decision support not official alert.
 

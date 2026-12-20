@@ -28,7 +28,7 @@ Finder ranks safer habitats → map, charts, pins and explorer update →
 Assistant AI explains → ranger report downloads.
 
 Demo: Red Panda in Langtang, +3°C, -30% rainfall, 40% forest loss
-= CRITICAL 72/100. Best alternative Makalu Barun, 86% match.
+= CRITICAL 72/100. Best alternative Makalu Barun, 89% match.
 
 ---
 
@@ -287,7 +287,7 @@ rank by match descending, show top 4
 ```
 
 Each alternative shows match %, status, risk, region, elevation,
-area and known-habitat badge. Demo ranking: Makalu Barun 86% SAFE,
+area and known-habitat badge. Demo ranking: Makalu Barun 89% SAFE,
 then Sagarmatha, Kanchenjunga, Annapurna at 41% CRITICAL.
 
 ---

@@ -70,7 +70,7 @@ becomes critical."
 3. Click the severe / 2050 preset: +3°C, −30% rain, 40% forest loss (20s).
 4. Result: CRITICAL 72/100. Read top reasons: forest loss, scenario
    intensity, threats (40s).
-5. Alternative Finder: Makalu Barun 86% match, SAFE. Say why: cooler,
+5. Alternative Finder: Makalu Barun 89% match, SAFE. Say why: cooler,
    wetter, more forest, correct elevation (40s).
 6. Switch to Bengal Tiger, Chitwan, mild scenario → SAFE. Proves it is not
    always red (20s).

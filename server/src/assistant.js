@@ -3,7 +3,7 @@
    configured provider fails, ask() throws a coded error and the API returns
    503 — it never invents a reply.
    Routing: text  Groq -> Gemini -> NVIDIA NIM -> OpenRouter
-            image Gemini -> OpenRouter vision -> Groq vision -> NVIDIA NIM vision
+            image Gemini -> OpenRouter vision -> Groq vision (NVIDIA text-only)
             video Gemini only (inline_data)
    Text attachments are extracted into the prompt.
    Keys only from server/.env. Never returned, logged or leaked in errors. */
@@ -23,13 +23,12 @@ const PROVIDERS = [
     model: () => process.env.GEMINI_MODEL || 'gemini-3.6-flash',
     visionModel: () => process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-3.6-flash',
     supports: { text: true, image: true, video: true }, pingTimeoutMs: 20000, chatTimeoutMs: 45000 },
-  // meta/llama-3.1-8b-instruct + llama-3.3-70b reached EOL/removed from
-  // hosted NIM catalog (410, 2026-08-26); google/gemma-3-12b-it verified
-  // active hosted multimodal model 2026-12-19.
+  // llama-3.1-8b EOL 410; google/gemma-3-12b-it 404 for this account.
+  // nvidia/nemotron-3.5-lightning-30b-a3b free endpoint (2026-12-17 list),
+  // text-only: no visionModel, excluded from image routing.
   { name: 'NVIDIA NIM', env: 'NVIDIA_API_KEY', url: 'https://integrate.api.nvidia.com/v1/chat/completions',
-    model: () => process.env.NVIDIA_MODEL || 'google/gemma-3-12b-it',
-    visionModel: () => process.env.NVIDIA_VISION_MODEL || process.env.NVIDIA_MODEL || 'google/gemma-3-12b-it',
-    supports: { text: true, image: true, video: false }, pingTimeoutMs: 60000, chatTimeoutMs: 60000 },
+    model: () => process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    supports: { text: true, image: false, video: false }, pingTimeoutMs: 60000, chatTimeoutMs: 60000 },
   // Specific :free models rotate/retire; openrouter/free router filters
   // for request capabilities incl. image understanding.
   { name: 'OpenRouter', env: 'OPENROUTER_API_KEY', url: 'https://openrouter.ai/api/v1/chat/completions',
@@ -89,7 +88,7 @@ function validateAttachments(attachments) {
 function providerOrder(attachments) {
   const kinds = new Set((attachments || []).map(a => a.kind));
   if (kinds.has('video')) return ['Gemini'];
-  if (kinds.has('image')) return ['Gemini', 'OpenRouter', 'Groq', 'NVIDIA NIM'];
+  if (kinds.has('image')) return ['Gemini', 'OpenRouter', 'Groq'];
   return ['Groq', 'Gemini', 'NVIDIA NIM', 'OpenRouter'];
 }
 function modelFor(p, attachments) {

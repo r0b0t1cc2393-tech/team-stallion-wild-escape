@@ -291,6 +291,6 @@ Common area/elevation source: DNPWC (2019) protected-area table + DNPWC GIS Data
 ## Corrections made 2026-12-20
 - Shey Phoksundo area 3,555 → **2,712 km²** (843.36 km² split to Chhayanath NP, 2025).
 - GBIF wording: 1,142 **mapped sample** of 1,789 records, caps disclosed.
-- Species elevation: researched ranges shown separately; Detector tolerance ranges remain labelled prototype inputs (demo unchanged CRITICAL 72 / Makalu 86).
+- Species elevation: researched ranges shown separately; Detector tolerance ranges remain labelled prototype inputs (demo unchanged CRITICAL 72 / Makalu 89).
 - Tiger Nepal latest 429 (2026 survey) supersedes 355 (2022) as latest; both shown with years.
 - Red panda Nepal 317–552 estimate (no census) and gharial river count (not national total) labelled uncertain.
