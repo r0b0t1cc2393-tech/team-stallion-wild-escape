@@ -1,4 +1,0 @@
-/* Retired: former library-pattern layer removed for the Stitch UI.
-   Intentionally near-empty so no legacy pattern styles conflict.
-   Real component styles live in components.css / pages.css / forms.css. */
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
