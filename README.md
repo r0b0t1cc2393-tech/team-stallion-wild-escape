@@ -4,326 +4,470 @@
 
 **Team Stallion** · Himalayan White House Pre-Hackathon · Theme: **AI for Climate Change** · Nepal 🇳🇵
 
-> Climate change is shrinking and shifting wildlife habitat across Nepal — uphill in the Himalaya, under flood, fire and forest loss in the Terai. Rangers often learn a habitat has become critical **too late**, and don't know which alternative habitat to protect next.
+[![Node](https://img.shields.io/badge/Node.js-20-green)](https://nodejs.org)
+[![React](https://img.shields.io/badge/React-Vite-61dafb)](https://vite.dev)
+[![Supabase](https://img.shields.io/badge/Database-Supabase-3ecf8e)](https://supabase.com)
+[![License](https://img.shields.io/badge/License-Prototype%20%2F%20Educational-lightgrey)](#license)
+
+> Climate change is shrinking and shifting wildlife habitat across Nepal — uphill in the Himalaya, under flood, fire and forest loss in the Terai. Rangers often learn a habitat has become critical **too late**, and do not know which alternative habitat to protect next.
 >
 > **Wild Escape answers both questions in seconds:** *How critical is this habitat becoming for this species — and where is the safest refuge?*
 
+| Link | Status |
+|---|---|
+| 💻 GitHub repository | https://github.com/r0b0t1cc2393-tech/team-stallion-wild-escape |
+| 🌐 Public demo (Vercel) | https://wild-escape-team-stallion.vercel.app — *deployment being fixed/verified (checked 2026-12-20, not live yet); use the local ZIP/BAT run below for the guaranteed demo* |
+| 🗄️ Supabase project | Wild Escape, Mumbai `ap-south-1` — `https://qimzttezwjptoxrjznjj.supabase.co` (URL is public; keys are never in this repo) |
+| 📦 Full code ZIP | `wild-escape-full-code.zip` — includes photos + prebuilt client + BAT files (see [Quick Start](#quick-start-windows--3-steps)) |
+
 ---
 
+## Table of Contents
 
-## ▶️ Run in 3 steps (nothing to write)
+- [Problem](#problem)
+- [Solution](#solution)
+- [Demo Scenario](#demo-scenario-30-seconds)
+- [Features by Page](#features-by-page)
+- [How the Detector Works](#how-the-detector-works)
+- [Alternative Finder](#alternative-finder)
+- [Species — Researched Data](#species--researched-data)
+- [Habitats — Researched Data](#habitats--researched-data)
+- [Datasets, Sources & Honesty Limits](#datasets-sources--honesty-limits)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Quick Start (Windows — 3 Steps)](#quick-start-windows--3-steps)
+- [Update from GitHub](#update-from-github--update_and_runbat)
+- [Manual Local Run (Any OS)](#manual-local-run-any-os)
+- [Environment Variables](#environment-variables)
+- [Supabase Setup](#supabase-setup-automatic)
+- [AI Assistant — Providers & Multimodal](#ai-assistant--providers--multimodal)
+- [Public Hosting — Vercel / Render / Netlify](#public-hosting--vercel--render--netlify)
+- [GitHub Secrets — What They Can and Cannot Do](#github-secrets--what-they-can-and-cannot-do)
+- [API Reference](#api-reference)
+- [Testing & QA](#testing--qa)
+- [Demo / Pitch Flow (3 Minutes)](#demo--pitch-flow-3-minutes)
+- [Security & Privacy](#security--privacy)
+- [Troubleshooting](#troubleshooting)
+- [Limitations & Future Work](#limitations--future-work)
+- [Team & Hackathon Context](#team--hackathon-context)
+- [Credits & Sources](#credits--sources)
+- [License](#license)
 
-1. **Extract** the ZIP fully.
-2. Double-click **`SETUP_KEYS.bat`** — paste keys once (stars `****` show): 4 AI keys + Supabase **anon** + **service_role** keys. Supabase URL is already filled in (`https://qimzttezwjptoxrjznjj.supabase.co`, project *Wild Escape*, Mumbai; schema already created).
-3. Double-click **`RUN_WILD_ESCAPE.bat`** — opens http://localhost:5000. Database **auto-seeds itself** on first start (species/habitats/datasets/board pins). No SQL, no seed command, no typing URLs.
+---
 
-### 🔄 Get the latest code from GitHub: `UPDATE_AND_RUN.bat`
+## Problem
 
-Double-click **`UPDATE_AND_RUN.bat`** any time to download the newest code from [GitHub](https://github.com/r0b0t1cc2393-tech/team-stallion-wild-escape) (git clone/pull if git is installed, otherwise a ZIP download via PowerShell — no git needed) into `%USERPROFILE%\Wild-Escape-Latest`, install/build, and run at http://localhost:5000. **Your keys are preserved:** the updater backs up and restores `server/.env`, so you paste keys once and every update keeps them.
+Nepal spans ~60 m Terai grasslands to 8,848 m Himalayan peaks in about 200 km. That vertical world is warming fast:
 
-> ⚠️ **GitHub Actions secrets cannot be downloaded** — they are write-only by design; no BAT file or local app can read them back, not even the repo owner. They only exist inside GitHub Actions workflow runs. That is why keys live in local `server/.env` via `SETUP_KEYS.bat` (once). First run of the updater on a new PC will ask you to run `SETUP_KEYS.bat` first. Internet is needed for the download + first install/build (a few minutes); later runs are faster. ⚠️ Binary species/habitat photos (`.webp`) are not in the GitHub repo yet, so a GitHub download may show missing photos — **for the full demo look, use `wild-escape-full-code.zip`**, which includes all photos and a prebuilt client.
+- 🌡️ Temperature anomaly rose from **−0.02 °C (2001)** to **+0.87 °C (2024)** — Our World in Data.
+- 🏔️ Mountain points warm **+0.22 °C/decade at Sagarmatha**, +0.20 °C/decade at Kanchenjunga — NASA POWER.
+- 🌲 **52,133 ha of tree-cover loss (2001–2024)**; 23,320 ha agriculture-driven, 4,845 ha wildfire-driven; peak 2009 = 5,028 ha; 2024 = 2,579 ha — Global Forest Watch.
+- 🔥 Hotter years correlate with more wildfire loss (**r = 0.49**, computed in this repo). Correlation is not causation — the UI says so.
+- 📈 National forest share recovered 40.10% → 43.71% (FAO), so **national averages hide local habitat collapse**. A habitat-level detector is needed.
 
-> Why aren't the Supabase keys already in the code/ZIP/GitHub? The **service_role key bypasses all database security** — anyone with it has full read/write/delete access. In a public repo/ZIP it would be stolen and revoked within minutes. The public project URL is prefilled in code; the two keys live only in `server/.env` on your computer, pasted once. Same for AI keys.
+Six flagship species are caught in this squeeze — **Bengal Tiger, Greater One-horned Rhino, Asian Elephant, Red Panda, Snow Leopard, Gharial** — across **13 Nepal habitats** from Chitwan to Kanchenjunga.
 
-## ⚡ The 30-Second Demo
+**Who it is for:** rangers and park teams deciding where to patrol/protect next · conservationists testing climate scenarios · policymakers who need habitat-level risk · students learning Nepal biodiversity from real data · judges who want explainable AI, not a black box.
+
+## Solution
+
+Three working parts, one mission:
+
+1. **Detector AI (local ecological model)** — species × habitat × climate scenario → SAFE / WARNING / CRITICAL, 0–100 risk, 7-part stress breakdown, reasons, ranger actions. Runs locally, no API key, always works.
+2. **Alternative Finder** — rescores every other habitat for the same species under the same scenario and ranks safer refuges with match %, status, comparison and map.
+3. **Assistant AI (API-only, bilingual, multimodal)** — English / Roman Nepali / Devanagari answers grounded in this repo's real data, with text + image + video attachments, routed across Groq → Gemini → NVIDIA NIM → OpenRouter. There is **no offline/canned assistant**: without a working API key it shows an honest error.
+
+Plus: a **real Nepal map** (geoBoundaries 7 provinces + 75 districts + 1,142 GBIF occurrence points), evidence charts computed from downloaded datasets, species/habitat explorers, a discovery board, methodology pages, and ranger reports (text / JSON / CSV / print).
+
+## Demo Scenario (30 Seconds)
 
 | Step | Action | Result |
 |---|---|---|
-| 1 | Select **Red Panda** + **Langtang National Park** | Species & habitat profile loaded |
-| 2 | Set scenario **+3 °C, −30% rainfall, 40% forest loss** | Climate stress simulated |
-| 3 | Run the Detector | 🔴 **CRITICAL — risk 72/100**, with stress reasons |
-| 4 | Open Alternative Finder | 🟢 **Makalu Barun — 86% match, SAFE**, ranked #1 of 4 refuges |
-| 5 | Ask the Assistant (English / नेपाली / Roman Nepali) | Plain-language explanation, grounded in real data |
-| 6 | Download the ranger report | Text / JSON / CSV handout |
+| 1 | Select **Red Panda** + **Langtang National Park** | Researched species & habitat profiles load |
+| 2 | Scenario: **+3 °C, −30% rainfall, 40% forest loss, fire 10%, flood 0%, encroachment 10%** | Climate stress simulated |
+| 3 | Run Detector | 🔴 **CRITICAL — 72/100** with stress reasons |
+| 4 | Open Alternative Finder | 🟢 **Makalu Barun — 86% match, SAFE**, ranked #1 |
+| 5 | Ask Assistant (EN / नेपाली / Roman Nepali), attach photo/video | Grounded explanation from real API |
+| 6 | Download ranger report | Text / JSON / CSV / print handout |
 
----
+This exact result is verified by automated tests and `POST /api/predict` (see [API Reference](#api-reference)).
 
-## 🎯 Problem
+## Features by Page
 
-Nepal spans 60 m Terai grasslands to 8,848 m Himalayan peaks in ~200 km. That vertical world is warming fast:
+| Page | What it does |
+|---|---|
+| **Home** | Evidence stats with source labels, Quick Detector, featured habitats, species strip, real forest-loss + temperature charts |
+| **Detector** | 01 Species → 02 Habitat → 03 Scenario sliders (temperature rise, rainfall change, forest loss, fire, flood, encroachment); animated risk ring, current-vs-future climate, 7 stress bars, reasons, ranger actions |
+| **Alternatives** | Ranked refuges with match % + status, current-vs-alternative comparison table, map view |
+| **Map** | Leaflet real Nepal: country/province/district boundaries, 1,142 GBIF points, habitat risk markers; keyless Google Maps toggle for roads/terrain context (Data Map remains authoritative for risk/GBIF/districts) |
+| **Species** | Explorer + detail for 6 species: IUCN status, Nepal/global population, distribution, elevation, diet, size, lifespan, threats, conservation, climate sensitivity, source links |
+| **Habitats** | Explorer + detail for 13 habitats: category, area, established year, elevation range, districts, key species, threats, management, climate note |
+| **Discovery Board** | 25 curated pins; saving persists (Supabase when connected) |
+| **Assistant** | Bilingual chat, attach/drag-drop/paste image, video, text files; provider status pills; **Test API keys** button; honest error if no key works |
+| **Methodology & Datasets** | Formula, datasets, sources, observed/derived/prototype/simulated labelling, limitations |
+| **Report** | Ranger report download (text/JSON/CSV) + print handout |
 
-- 🌡️ Nepal's temperature anomaly rose from **−0.02 °C (2001)** to **+0.87 °C (2024)** (Our World in Data)
-- 🏔️ Mountain points are warming **+0.22 °C/decade at Sagarmatha**, +0.20 °C/decade at Kanchenjunga (NASA POWER)
-- 🌲 Nepal lost **52,133 hectares of tree cover (2001–2024)** — 23,320 ha agriculture-driven, 4,845 ha wildfire-driven (Global Forest Watch)
-- 🔥 Hotter years correlate with more wildfire forest loss (**r = 0.49**, computed from the datasets in this repo)
-- 📈 National forest share is recovering (40.10% → 43.71%, FAO) — so **national averages hide local habitat collapse**. That is exactly why a habitat-level detector is needed.
+UI: premium Himalayan-editorial design (warm ivory, deep navy, Aegean, forest, gold), DM Serif Display / Inter / Caveat, custom CSS (no Tailwind CDN), inline SVG icons, left-rail navigation, Ctrl-K command palette, dark theme, mobile bottom navigation, toasts. Selection, scenario, theme and saved pins persist across pages.
 
-Six flagship species are caught in this squeeze: **Bengal Tiger, Greater One-horned Rhino, Asian Elephant, Red Panda, Snow Leopard, Gharial** — across **13 curated Nepal habitats** from Chitwan to Kanchenjunga.
+> 📷 **Photos note:** the 17 species/habitat `.webp` photos are included in `wild-escape-full-code.zip`. They could not be pushed to GitHub through the text-only push tool, so a GitHub/Vercel/Render/Netlify deploy may show gradient placeholders until the photos are uploaded once via GitHub web UI (**Add file → Upload files** into `client/public/assets/`). The local ZIP demo always shows real photos.
 
-## 💡 Solution — Two AIs, One Mission
+## How the Detector Works
 
-### 1. Detector AI (local model, no API key, always works)
-The detector is our own deterministic ecological model running in the app — it is **not** the chat Assistant (see below, which is API-only).
-An explainable ecological stress model. For any species × habitat × climate scenario it computes seven stress components — heat, rainfall, forest, water, elevation, threats (fire/flood/encroachment), scenario intensity — weighted by species sensitivity:
+Explainable weighted ecological stress model. Seven components — heat, rainfall, forest, water, elevation, threats (fire/flood/encroachment), scenario intensity — weighted by species sensitivity:
 
-```
+```text
 risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water
      + 0.10·elevation + 0.10·threats + 0.12·scenarioIntensity
 
 SAFE < 45   ·   WARNING 45–69   ·   CRITICAL ≥ 70
 ```
 
-Hard ecological limits (temperature far beyond species tolerance, elevation mismatch) and an *ecological squeeze* rule (forest far below species minimum under a strong scenario) can push a habitat to CRITICAL even when average stress looks moderate — because in nature, one broken limit is enough.
+- **Hard ecological limits** (temperature far beyond tolerance, elevation mismatch) and an **ecological squeeze rule** (forest far below species minimum under a strong scenario) can force CRITICAL even when average stress looks moderate — in nature, one broken limit is enough.
+- Output includes the score, status, per-component stress, plain-language reasons, current-vs-future comparison and ranger actions.
+- A companion decision-tree model (`model/train_model.py`, 2,280 scenario rows, **91.89% prototype test accuracy**) validates detector logic locally. It is a prototype validation, not a field-validated ecological forecast.
+- Detector tolerances/threat scores are **Team Stallion prototype inputs**, labelled separately from researched facts in the UI and docs.
 
-A companion decision-tree model (`model/train_model.py`, 2,280 scenario rows, **91.89% prototype test accuracy**) validates the detector logic locally.
+## Alternative Finder
 
-### 2. Assistant AI (bilingual, grounded, multi-provider, multimodal — API-only)
-Ask anything about the project, species, habitats or the current result — in **English, Roman Nepali or Devanagari**:
+For the same species and scenario, every other habitat is rescored, with bonuses for known species habitat and correct elevation. Results show match %, SAFE/WARNING/CRITICAL status, a comparison table against the current habitat, and map positions.
 
-> *"Why is Langtang critical for red panda?"* · *"red panda kina critical cha?"* · *"नेपालमा कति जङ्गल हरायो?"*
+> Match % is a **prototype suitability ranking — not a probability of survival**. The UI states this. Under the locked demo, alternatives after Makalu Barun (86% SAFE) score far lower (approx. Sagarmatha 41, Kanchenjunga 39, Annapurna 37) — honest output of the model, not a polished mock.
 
-- **Grounded, not guessing:** retrieval over a knowledge base built from this repo's real datasets (49 sourced fact chunks), with strict rules — cite sources, distinguish observed vs prototype vs simulated, say "unknown" instead of inventing.
-- **API-only — there is no offline Assistant.** Answers come only from a real provider API. If no provider key is configured (or every configured provider fails), the Assistant returns an honest error telling you to run `SETUP_KEYS.bat` / check your keys — it never invents a canned/offline answer. The Detector, map, charts, alternatives and reports still work without keys; only the Assistant needs them.
-- **Text routing:** Groq → Gemini → NVIDIA NIM → OpenRouter, with automatic fallback on auth/rate-limit/timeout errors (see Troubleshooting).
-- **Multimodal — text, image and video:** attach a photo or a short video clip and ask about it (e.g. *"What habitat signs are in this photo?"*).
-  - **Video → Gemini only** (the other providers here don't accept video). A Gemini key is required for video questions.
-  - **Image → Gemini → Groq (vision model) → OpenRouter (vision model)**, first configured/working provider wins.
-  - **Limits:** up to 4 attachments per message; image JPG/PNG/WebP/GIF up to 10 MB each; video MP4/WebM/MOV up to 50 MB each (short clips recommended); text files .txt/.md/.csv/.json up to 1 MB each. Oversized/unsupported files are rejected with a clear error, not silently dropped.
-  - Media is sent to the provider for that one answer; it is not stored in Supabase.
-- **Test your keys:** the Assistant page has a **Test API keys** button (backed by `GET /api/health/providers`) that reports each provider as configured / working / auth-error / rate-limited — names and status only, never key values.
-- **Evaluation:** 31/31 judge-style questions passed in the legacy evaluation harness, including 8 Nepali/Roman-Nepali questions (`backend/eval_assistant.py`).
-- Honest positioning: this is retrieval-grounded assistance, **not** LLM fine-tuning — the right engineering choice for a one-day hackathon.
+## Species — Researched Data
 
-### 3. Alternative Finder
-Rescores **every other Nepal habitat** for the same species under the same scenario, bonuses for known habitats and correct elevation, and ranks the safest refuges with match %, status, comparison table and map view. *Match % is a prototype suitability ranking — not a probability of survival, and the UI says so.*
+Researched 2026-12-20 from IUCN Red List, Nepal DNPWC, WWF/NTNC and GBIF. Full per-value citations: [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) and [`data/research_profiles.json`](data/research_profiles.json).
 
-## 🗺️ Real Nepal Map — Not a Remake
+| Species | IUCN | Nepal population | Global population | GBIF Nepal records |
+|---|---|---|---|---|
+| Bengal Tiger | Endangered (2021) | **429** estimated (2026 survey; 355 in 2022) | 2,608–3,905 mature | 316 |
+| Greater One-horned Rhino | Vulnerable (2018) | **752** (2021 count; Chitwan 694) | ~4,075 total (2025) | 803 |
+| Asian Elephant | Endangered (2019) | ~200 resident + 130–150 migrants/yr | ~48,000–52,000 | 195 |
+| Red Panda | Endangered (2015) | **317–552 estimate, no census** | <10,000 mature, no reliable count | 35 |
+| Snow Leopard | Vulnerable (2026) | **397** (CI 331–476, 2025) | 5,352–7,006 mature | 12 |
+| Gharial | Critically Endangered (2017) | 366 counted Rapti + Narayani, Dec 2025 (not a national total) | 300–900 mature | 428 |
 
-The map is Nepal's **actual geography**: geoBoundaries country outline, 7 provinces and **75 district boundaries**, plus **1,142 real GBIF occurrence points** for the six species, rendered with Leaflet + OpenStreetMap. Habitat markers sit in their true positions — Kanchenjunga far east, Langtang north-central, Chitwan south-central Terai, Bardia south-west. Occurrence points are labelled honestly as records, not real-time animal locations or population size.
+Total GBIF records: **1,789**, of which **1,142** are mapped (tiger/rhino/gharial capped at 300 mapped each). GBIF records are occurrence evidence — **not** population size and **not** live animal locations.
 
-## 📊 Real Data, Traceable Sources
+Unavailable values are labelled unavailable, never invented: exact red panda count, gharial national total, elephant mature-individual count.
 
-Every statistic and chart is **computed from downloaded public datasets in this repo** — never hardcoded demo numbers. Sources are credited next to the data they power.
+## Habitats — Researched Data
 
-| Dataset | Source | What it powers |
+All 13 habitats carry researched category, established year, official area, elevation range, districts, key species, threats and management (DNPWC ×9, NTNC for Annapurna/Manaslu, community council for Kanchenjunga):
+
+| Habitat | Region | Area | Established |
+|---|---|---|---|
+| Chitwan National Park | Central Terai | 952.63 km² | 1973 |
+| Bardia National Park | Western Terai | 968 km² | 1988 |
+| Parsa National Park | Central Terai | 627.39 km² | 2017 (reserve 1984) |
+| Banke National Park | Western Terai | 550 km² | 2010 |
+| Shuklaphanta National Park | Far-western Terai | 305 km² | 2017 (reserve 1976) |
+| Koshi Tappu Wildlife Reserve | Eastern Terai | 175 km² | 1976 |
+| Langtang National Park | Central Himalaya | 1,710 km² | 1976 |
+| Sagarmatha National Park | Eastern Himalaya | 1,148 km² | 1976 |
+| Makalu Barun National Park | Eastern Himalaya | 1,500 km² | 1992 |
+| Kanchenjunga Conservation Area | Eastern Himalaya | 2,035 km² | 1997 |
+| Annapurna Conservation Area | Western Himalaya | 7,629 km² | 1992 |
+| Manaslu Conservation Area | Central Himalaya | 1,663 km² | 1998 |
+| Shey Phoksundo National Park | Trans-Himalaya | 2,712 km² *(843 km² split to Chhayanath NP in 2025; was 3,555 km²)* | 1984 |
+
+No park-wide climate normals exist for these areas; station proxies are labelled as proxies and mountain normals are marked unavailable rather than invented.
+
+## Datasets, Sources & Honesty Limits
+
+Every headline statistic and chart is **computed from downloaded public datasets in this repo**, with source/period/unit shown near the visual.
+
+| Dataset | Source | Powers |
 |---|---|---|
-| Tree cover loss 2001–2024 (total / agriculture / wildfire) | Global Forest Watch via Our World in Data (CC BY 4.0) | Forest-loss chart, headline stats |
+| Tree-cover loss 2001–2024 (total/agriculture/wildfire) | Global Forest Watch via Our World in Data (CC BY 4.0) | Forest-loss chart, headline stats |
 | Forest area share 1990–2025 | FAO via Our World in Data | National recovery context |
-| Species occurrences (tiger 316, rhino 803, elephant 195, red panda 35, snow leopard 12, gharial 428 = 1,789 records; 1,142 mapped sample) | GBIF occurrence API, Nepal | Map points, species evidence |
-| Temperature anomaly & CO₂ | Our World in Data | Warming chart (zero-baseline) |
-| Monthly temperature/rainfall 1981–2025, 7 habitat points | NASA POWER | Climate trends per habitat |
+| Temperature anomaly, CO₂ (16.1 Mt, 2025) | Our World in Data | Warming chart |
+| Species occurrences (1,789 records, 1,142 mapped) | GBIF, Nepal | Map points, species evidence |
+| Monthly temperature/rainfall 1981–2025, 7 habitat points | NASA POWER | Habitat climate trends |
 | Daily climate 1990–2024 | Open-Meteo / ERA5 | Supporting climate series |
-| Country / province / district boundaries | geoBoundaries gbOpen (CC BY 4.0) | Real Nepal map |
-| Species status & Nepal censuses | IUCN Red List, DNPWC, WWF/NTNC (accessed 2026-12-20) | Species detail: tiger 429 (2026), rhino 752 (2021), snow leopard 397 (2025), red panda 317–552 estimate, gharial river count 366 |
-| Protected-area profiles (13 habitats) | DNPWC, UNESCO, NTNC | Habitat detail: category, area, established, elevation, districts, key species, management |
-| Detector tolerances & threat scores | Team Stallion prototype inputs, labelled as such | Detector model only — separate from researched facts |
+| Country / 7 provinces / 75 districts | geoBoundaries gbOpen (CC BY 4.0) | Real Nepal map |
+| Species status & Nepal censuses | IUCN, DNPWC, WWF/NTNC | Species details |
+| Protected-area profiles | DNPWC, UNESCO, NTNC | Habitat details |
+| Detector tolerances & threat scores | Team Stallion prototype inputs, labelled | Detector only |
 
-Full provenance, licences, coverage and limitations: [`data/external/README_DATASETS.md`](data/external/README_DATASETS.md). Researched species/habitat facts with per-value citations: [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) + [`data/research_profiles.json`](data/research_profiles.json).
-Pending (shown as unavailable, never invented): WDPA protected-area polygons, ICIMOD land cover, WorldClim surfaces, district-level GFW loss (needs a free GFW API key).
+Provenance/licences: [`data/external/README_DATASETS.md`](data/external/README_DATASETS.md). Pending and shown as unavailable: WDPA polygons, ICIMOD land cover, WorldClim/CMIP6 surfaces, district-level GFW loss (needs a GFW API key).
 
-**Scientific honesty rules built into the product:** observed ≠ derived ≠ simulated ≠ prototype estimate, each labelled in the UI; tree cover loss ≠ deforestation; correlation ≠ causation; GBIF records ≠ population; demo scenario (CRITICAL 72 / Makalu 86%) is a labelled demonstration of the prototype model, not a validated ecological forecast; Wild Escape is decision support, not an official alert system.
+**Honesty rules in the product:** observed ≠ derived ≠ simulated ≠ prototype, each labelled · tree-cover loss ≠ deforestation automatically · correlation ≠ causation · GBIF records ≠ population · match % ≠ survival probability · scenario output = simulated prototype assessment, not a validated forecast · decision support, **not** an official alert system.
 
-## 🚀 Run It — Supabase + Express + React + Node
+## Tech Stack
 
-Wild Escape's main app is **Supabase** (Postgres database) · **Express** API · **React** (Vite) premium UI · **Node.js**. Supabase stores the seeded species/habitat/dataset records plus predictions, board pins and chat logs; the Express server reads/writes it with the service-role key (server-side only). If Supabase is not configured yet, the server still runs on the same real data files in this repo and `/api/health` honestly reports the database status — it never fakes a Supabase connection.
+| Layer | Technology |
+|---|---|
+| Frontend | React + Vite (`client/`), custom CSS design system, Leaflet + OpenStreetMap, Chart.js, inline SVG icons |
+| Backend | Node.js + Express (`server/`), detector model, grounded assistant, provider routing |
+| Database | **Supabase (Postgres)** — species, habitats, datasets, board pins, predictions, chat metadata; auto-seed on startup |
+| AI providers | Groq `openai/gpt-oss-120b` (vision preview `qwen/qwen3.8-27b`) · Gemini `gemini-3.6-flash` · NVIDIA NIM `meta/llama-3.1-8b-instruct` · OpenRouter `openrouter/free` router |
+| Maps/data | geoBoundaries GeoJSON, GBIF, NASA POWER, Global Forest Watch, FAO, Our World in Data |
+| Hosting configs | Vercel (`vercel.json` + `api/[...path].js`), Render (`render.yaml`), Netlify (`netlify.toml` + `netlify/functions/api.js`) |
+| Legacy/backup | Python stdlib backend (`backend/`, 12/12 tests), Google Stitch screens (`frontend/stitch/`), MongoDB models (superseded by Supabase) |
 
-### Windows (easiest) — the BAT files
+> Model defaults were updated Dec 2026 after provider shutdowns (Groq Llama 3.3 retired 2026-08-16, Gemini 2.0 Flash shut down 2026-06-01, OpenRouter Llama 3.3 free retired Nov 2026). Delete any old `*_MODEL=` lines from `server/.env`.
 
-1. Extract the ZIP fully (don't run inside the ZIP).
-2. Double-click **`SETUP_KEYS.bat`** — masked prompts (you see `****`, paste with right-click/Ctrl+V, Enter to skip) for 6 pastes only: 4 AI keys + Supabase anon + service_role keys. The Supabase URL is prefilled. Everything saves only to gitignored `server/.env` on that computer.
-3. Double-click **`RUN_WILD_ESCAPE.bat`** — installs/builds if needed, starts the server and opens http://localhost:5000. Keep that window open; Ctrl+C stops it.
-4. Check status: http://localhost:5000/api/health (database) and http://localhost:5000/api/health/providers (AI keys), or use the Assistant page's **Test API keys** button.
+## Architecture
 
-> **No offline AI:** the Assistant needs at least one working AI API key (Gemini for video). Without keys it shows an honest error — the Detector, map, charts, alternatives and reports still work.
-
-### Supabase — already set up, automatic
-
-Project **Wild Escape** (`https://qimzttezwjptoxrjznjj.supabase.co`, Mumbai ap-south-1) already exists and `supabase/schema.sql` has already been run (6 tables: species, habitats, datasets, board_pins, predictions, chat_messages). The URL is prefilled in backend code (`SUPABASE_URL` env can override for another project). On every server start, if any seed table is empty and the service-role key is pasted, the backend **auto-seeds** the researched real data (6 species, 13 habitats, 11 datasets, 25 board pins) and logs `[Supabase] Auto-seeded...`. `npm run seed:supabase` remains only as a manual backup.
-
-Your only Supabase task: in **supabase.com → Wild Escape → Project Settings → API Keys**, copy the **anon** and **service_role** keys into `SETUP_KEYS.bat` once.
-- ⚠️ The **`service_role` key bypasses row-level security — server-only secret.** It must never be hardcoded, committed to GitHub, put in the ZIP/frontend, or sent in chat: anyone holding it controls the whole database, and leaked keys get revoked. That is why it is pasted once into gitignored `server/.env` instead of being "already in the backend". The URL and anon key are the public parts.
-
-### Manual (any OS)
-
-```bash
-# 1. Install (root + server + client)
-npm install && npm install --prefix server && npm install --prefix client
-
-# 2. Keys — masked prompts, writes gitignored server/.env
-#    (4 AI keys + Supabase anon/service_role; URL prefilled):
-npm run setup-keys
-
-# 3. Build React + start Express (auto-seeds Supabase if empty):
-npm run build
-npm start
-#    http://localhost:5000
-
-# …or dev mode with hot reload (Express :5000 + Vite :5173):
-npm run dev
+```text
+PUBLIC DATA (GFW · GBIF · NASA POWER · FAO · geoBoundaries · ERA5 · IUCN/DNPWC)
+        │  downloaded + documented in data/ and docs/DATA_SOURCES.md
+        ▼
+SUPABASE (Postgres, Mumbai)     supabase/schema.sql — already run
+  species · habitats · datasets · board_pins · predictions · chat_messages
+        ▲  service-role key — server-side only, never in browser/GitHub/ZIP
+        │
+SERVER (Node + Express, server/)
+  detector    ecological stress model + alternatives + compare (local, no key)
+  assistant   retrieval-grounded bilingual assistant, API-only (no offline answers)
+  providers   text: Groq → Gemini → NVIDIA → OpenRouter
+              image: Gemini → OpenRouter → Groq · video: Gemini only
+  health      /api/health (db status + counts) · /api/health/providers (key status)
+        │  JSON API — keys never leave the server
+        ▼
+CLIENT (React + Vite, client/)
+  Leaflet real Nepal map · evidence charts · detector workspace
+  discovery board · multimodal assistant · methodology · reports
 ```
 
-**Legacy note:** MongoDB/Mongoose was the previous database layer and the Python stdlib backend (`backend/`, port 8000) + exact Google Stitch screens (`frontend/stitch/`) are kept as reference/backup only. **Supabase is the database now**; `client/` + `server/` is the main app.
+If Supabase is not configured, the server runs on the same real data files in this repo and `/api/health` honestly reports `db: "not-configured"` / `"unreachable"` with bundled-fallback labelling. It never fakes a connection.
 
-### Environment variables (`server/.env`, via SETUP_KEYS.bat)
+## Project Structure
 
-| Variable | Required for | Where to get it |
-|---|---|---|
-| `GROQ_API_KEY` | Assistant text + image | console.groq.com |
-| `GEMINI_API_KEY` | Assistant text + image + **video** | aistudio.google.com |
-| `NVIDIA_API_KEY` | Assistant text | build.nvidia.com |
-| `OPENROUTER_API_KEY` | Assistant text + image | openrouter.ai |
-| `SUPABASE_URL` | Database (optional override) | Prefilled: `https://qimzttezwjptoxrjznjj.supabase.co` — nothing to type |
-| `SUPABASE_ANON_KEY` | Database (public/anon) | Supabase → Settings → API → `anon` key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Database writes (**server-only secret**) | Supabase → Settings → API → `service_role` key |
-| `GROQ_MODEL` / `GEMINI_MODEL` / `NVIDIA_MODEL` / `OPENROUTER_MODEL` | Optional model overrides | Defaults (Dec 2026): Groq `openai/gpt-oss-120b` (vision preview `qwen/qwen3.8-27b`), Gemini `gemini-3.6-flash`, NVIDIA `meta/llama-3.1-8b-instruct`, OpenRouter `openrouter/free` router. Older defaults were shut down (Groq Llama 2026-08-16, Gemini 2.0 Flash 2026-06-01) — delete any old `*_MODEL=` lines from `server/.env` |
-| `PORT` | Optional | Defaults to 5000 |
+```text
+wild-escape/
+├── client/                  # React premium UI (Vite)
+│   ├── src/                 # App.jsx, premium.css, detector.js, offline-data.json
+│   └── public/assets/       # species/habitat photos (.webp, in ZIP)
+├── server/                  # Express API
+│   ├── src/                 # index, detector, assistant, supabase, seed-data, data
+│   ├── setup-keys.js        # masked key setup → server/.env
+│   ├── seed-supabase.js     # manual seed backup (auto-seed is default)
+│   └── tests/               # node --test suite
+├── api/[...path].js         # Vercel serverless function wrapping Express
+├── netlify/functions/api.js # Netlify function wrapping Express
+├── supabase/schema.sql      # 6 tables + RLS (already run for Wild Escape)
+├── data/                    # species/habitat CSVs, research_profiles.json, external datasets
+├── docs/                    # PRD, mechanism, deploy guides, data sources, pitch
+├── model/                   # decision-tree training + metrics
+├── backend/                 # legacy Python backend (reference)
+├── frontend/                # legacy Stitch screens (design reference)
+├── RUN_WILD_ESCAPE.bat      # Windows: install/build/start + open localhost:5000
+├── SETUP_KEYS.bat           # Windows: masked key setup (once)
+├── UPDATE_AND_RUN.bat       # Windows: download latest GitHub code + run, keys preserved
+├── vercel.json · render.yaml · netlify.toml
+└── README.md
+```
 
-At least one AI key is required for the Assistant (Gemini if you want video). Supabase values are required for database persistence; without them the app runs on the repo's real data files and says so in `/api/health`.
+## Quick Start (Windows — 3 Steps)
 
-### AI provider troubleshooting
+1. **Extract** `wild-escape-full-code.zip` fully. Never run BAT files inside the ZIP.
+2. Double-click **`SETUP_KEYS.bat`** — paste 6 keys once (right-click/Ctrl+V, stars `****` show, Enter skips): 4 AI keys + Supabase anon (Publishable) + service_role (Secret). Supabase URL is prefilled. Keys save only to gitignored `server/.env` on that computer.
+3. Double-click **`RUN_WILD_ESCAPE.bat`** — installs/builds if needed, auto-seeds Supabase, opens http://localhost:5000. Keep the black window open; Ctrl+C stops.
 
-Press **Test API keys** in the Assistant (or `curl http://localhost:5000/api/health/providers`). Each provider now reports `error_category`, `http_status` and a sanitized `error_message`: `auth` = wrong/revoked key, `model-not-found` = model retired or old `*_MODEL=` override in `server/.env` (delete it and restart), `rate-limit` = free quota used up (wait, or another provider answers), `timeout`/`network` = connection/cold start (NVIDIA ping allows 60s). Image routing is Gemini → OpenRouter → Groq (Groq vision is a preview model); video is Gemini only.
+Verify: http://localhost:5000/api/health → expect `db: "supabase"` with counts. Assistant → **Test API keys** → each provider Working.
 
-### Verify it yourself
+> Why aren't keys already in the code/ZIP/GitHub? The Supabase service-role key bypasses all database security, and AI keys carry your quota. In a public repo/ZIP they would be stolen/revoked within minutes. Paste-once into local `.env` is the safe design — see [Security](#security--privacy).
+
+## Update from GitHub — `UPDATE_AND_RUN.bat`
+
+Double-click **`UPDATE_AND_RUN.bat`** to download the newest code from GitHub (git clone/pull if git exists, otherwise PowerShell ZIP — no git needed) into `%USERPROFILE%\Wild-Escape-Latest`, install/build and run. Your `server/.env` is backed up and restored, so keys survive every update. First run on a new PC still needs `SETUP_KEYS.bat` once. Internet is required for download + first install/build. Note the photos caveat above: GitHub downloads may show placeholder images; the ZIP has real photos.
+
+## Manual Local Run (Any OS)
 
 ```bash
-curl http://localhost:5000/api/health          # db status — expect db: "supabase" once set up
-curl http://localhost:5000/api/health/providers # AI providers: configured/working/error_category/http_status/error_message (never keys)
+# Install root + server + client
+npm install && npm install --prefix server && npm install --prefix client
+
+# Masked key setup → gitignored server/.env (URL prefilled)
+npm run setup-keys
+
+# Build React + start Express on http://localhost:5000
+npm run build
+npm start
+
+# …or dev mode with hot reload (Express :5000 + Vite :5173)
+npm run dev
+
+# Tests
+npm test                                        # server suite
+python3 -m unittest discover -s backend/tests   # legacy Python: 12/12
+```
+
+## Environment Variables
+
+Names only — **never commit real values**. Locally they live in `server/.env`; on hosting they live in the host's Environment settings.
+
+| Variable | Needed for | Where to get it |
+|---|---|---|
+| `GROQ_API_KEY` | Assistant text + image | https://console.groq.com/keys |
+| `GEMINI_API_KEY` | Assistant text + image + **video** | https://aistudio.google.com/apikey |
+| `NVIDIA_API_KEY` | Assistant text | https://build.nvidia.com |
+| `OPENROUTER_API_KEY` | Assistant text + image | https://openrouter.ai/keys |
+| `SUPABASE_URL` | Database | Prefilled `https://qimzttezwjptoxrjznjj.supabase.co` (override only for another project) |
+| `SUPABASE_ANON_KEY` | Database public/anon (= Publishable key) | Supabase → Project Settings → API Keys |
+| `SUPABASE_SERVICE_ROLE_KEY` | Database writes, **server-only secret** (= Secret key) | Supabase → Project Settings → API Keys |
+| `GROQ_MODEL` / `GEMINI_MODEL` / `NVIDIA_MODEL` / `OPENROUTER_MODEL` | Optional model overrides | Defaults in [Tech Stack](#tech-stack) |
+| `PORT` | Optional | Default 5000; hosts assign their own |
+| `NODE_ENV` | Hosting | `production` on Vercel/Render/Netlify |
+
+At least one AI key is required for the Assistant (Gemini for video). Detector, map, charts, alternatives and reports work without AI keys.
+
+## Supabase Setup (Automatic)
+
+Already done for this project: organisation **Team Stallion** (Free), project **Wild Escape**, Mumbai `ap-south-1`, status Healthy, and `supabase/schema.sql` already run — 6 tables (`species`, `habitats`, `datasets`, `board_pins`, `predictions`, `chat_messages`) with row-level security: public read for reference tables, service-role-only writes for predictions/chat.
+
+On every server start, if a seed table is empty and the service-role key is configured, the backend **auto-seeds** researched data (6 species, 13 habitats, 11 datasets, 25 board pins) and logs `[Supabase] Auto-seeded…`. No SQL or seed command for the user. `npm run seed:supabase` exists only as a manual backup, e.g. after researched data updates.
+
+For a fresh Supabase project: create project → SQL Editor → run `supabase/schema.sql` → copy URL/anon/service-role into setup/host env → start server (auto-seed).
+
+## AI Assistant — Providers & Multimodal
+
+- **Grounded:** retrieval over 49 sourced fact chunks from this repo's datasets + current prediction context; cite sources, label observed/prototype/simulated, say "unknown" instead of inventing. Retrieval-grounded assistance, not LLM fine-tuning.
+- **Languages:** answers in the user's language — English, Roman Nepali, Devanagari.
+- **Routing:** text Groq → Gemini → NVIDIA NIM → OpenRouter · image Gemini → OpenRouter → Groq vision · **video Gemini only** · text files extracted into the prompt.
+- **Attachments:** paperclip / drag-drop / paste; max 4 per message; image ≤10 MB (auto-resized over 2 MB), video ≤50 MB locally (short clips recommended), text `.txt/.md/.csv/.json` ≤1 MB. Media is sent to the provider for that answer only; chat metadata (not raw media) may be saved to Supabase.
+- **Failure behaviour:** no key / all providers fail → `503` with a clear error and UI guidance. Never a fabricated offline answer.
+- **Key verification:** Assistant **Test API keys** button / `GET /api/health/providers` reports per provider: configured, working, `error_category` (`auth` / `model-not-found` / `rate-limit` / `timeout` / `network` / `provider`), HTTP status and sanitized message — never key values.
+
+**Hosting limits for attachments:** local/Render full backend accepts the limits above. Vercel Functions (~4.5 MB payload) and Netlify Functions (~6 MB, ~10 s free timeout) suit text + small/resized images; **large video will fail there** — use local or Render for video demo.
+
+## Public Hosting — Vercel / Render / Netlify
+
+All three configs are in the repo. In every case: connect/import this GitHub repo, paste the [environment variables](#environment-variables) once in the host dashboard, deploy, then verify `/api/health` + **Test API keys**. GitHub Secrets do **not** flow into any host.
+
+| Host | How it runs | Strengths | Limits |
+|---|---|---|---|
+| **Render** ⭐ best for full demo | Full Express server (`render.yaml` Blueprint, free plan) | Video upload works, no per-request cap, auto-deploy on push | Free tier sleeps — wake link ~1 min before demo |
+| **Vercel** | Static client + serverless API (`vercel.json`, `api/[...path].js`) | Fast GitHub deploy, preview links | ~4.5 MB payload, 60 s function cap; video fails |
+| **Netlify** | Static client + function (`netlify.toml`, `netlify/functions/api.js`) | Simple import, env UI | ~6 MB payload, ~10 s free timeout; video fails |
+
+Step-by-step guides: [`docs/DEPLOY_VERCEL.md`](docs/DEPLOY_VERCEL.md) · [`docs/DEPLOY_PUBLIC.md`](docs/DEPLOY_PUBLIC.md) (Render) · [`docs/DEPLOY_NETLIFY.md`](docs/DEPLOY_NETLIFY.md).
+
+Current Vercel project: `wild-escape-team-stallion` → https://wild-escape-team-stallion.vercel.app *(deployment being fixed/verified as of 2026-12-20 — check before sharing; local ZIP run is the guaranteed demo)*.
+
+## GitHub Secrets — What They Can and Cannot Do
+
+Repository **Settings → Secrets and variables → Actions** holds encrypted secrets for GitHub Actions workflows only. They are **write-only**: after saving, nobody — not even the owner, no BAT file, no local app — can read or download them back. They do not host the website and do not reach Vercel/Render/Netlify/localhost.
+
+Correct key locations:
+
+| Place | Keys live in |
+|---|---|
+| Local laptop | `server/.env` via `SETUP_KEYS.bat` (once) |
+| Vercel / Render / Netlify | Host dashboard Environment Variables (once) |
+| GitHub Actions workflows | Repository Secrets |
+| Code / ZIP / frontend / chat | **Never** |
+
+## API Reference
+
+Base URL locally: `http://localhost:5000`. All responses JSON unless noted. Keys are never returned.
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/api/health` | GET | Status, `db` (`supabase` / `not-configured` / `unreachable`), `auto_seed`, counts, Supabase URL |
+| `/api/health/providers` | GET | Per-provider configured/working/error status (rate-limited) |
+| `/api/stats` | GET | Headline stats computed from real datasets, with sources |
+| `/api/species` · `/api/species/:name` | GET | 6 species profiles incl. researched data |
+| `/api/habitats` · `/api/habitats/:name` | GET | 13 habitat profiles incl. researched data |
+| `/api/datasets` | GET | Dataset metadata: publisher, period, units, limitations |
+| `/api/charts/forest-loss` · `/api/charts/temperature` · `/api/charts/climate` | GET | Chart series from real files |
+| `/api/map/:layer` | GET | Real Nepal GeoJSON layers + GBIF occurrences |
+| `/api/board` | GET / POST | Discovery board pins (validated writes via service role) |
+| `/api/predict` | POST | Risk, status, stress breakdown, reasons, ranger actions, alternatives; saves prediction |
+| `/api/predictions` | GET / POST | Recent saved predictions / save prediction |
+| `/api/compare` | POST | Current habitat vs alternative comparison |
+| `/api/report` | POST | Ranger report: text / JSON / CSV |
+| `/api/chat` | POST | Bilingual multimodal assistant (API-only); honest `503` if no provider works |
+| `/api/chat/history` | GET | Recent chat metadata only (no raw media) |
+
+```bash
+curl http://localhost:5000/api/health
+curl http://localhost:5000/api/health/providers
+
 curl -X POST http://localhost:5000/api/predict -H "Content-Type: application/json" -d '{
   "species": "Red Panda", "habitat": "Langtang National Park",
   "temp_rise": 3, "rain_change": -30, "forest_loss": 40,
   "fire": 10, "flood": 0, "encroachment": 10}'
 # → CRITICAL 72, top alternative Makalu Barun 86% SAFE
-python3 -m unittest discover -s backend/tests   # legacy Python backend: 12/12
-```
 
-## 🔌 API
-
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/api/health` | GET | Status + database (`supabase` when connected; honest fallback otherwise) |
-| `/api/health/providers` | GET | Per-provider AI key status: configured / working / auth-error / rate-limited (names + status only, never keys) — powers the Assistant **Test API keys** button |
-| `/api/stats` | GET | Headline stats computed from real datasets, with sources |
-| `/api/species` · `/api/habitats` | GET | 6 species / 13 habitat profiles |
-| `/api/datasets` | GET | Dataset metadata: publisher, period, units, limitations |
-| `/api/charts/forest-loss` · `/temperature` · `/climate` | GET | Chart series from real files |
-| `/api/map/country` · `/provinces` · `/districts` · `/occurrences?species=` | GET | Real Nepal GeoJSON + GBIF points |
-| `/api/predict` | POST | Risk score, status, stress breakdown, reasons, ranger actions, alternatives |
-| `/api/compare` | POST | Current habitat vs alternative, with differences |
-| `/api/report` | POST | Ranger report — `text` / `json` / `csv` |
-| `/api/chat` | POST | Bilingual grounded assistant (API-only, no offline answers) — text, or text + one image/video attachment; returns answer + provider, or an honest error if no key works |
-
-Example:
-
-```bash
-curl -X POST http://localhost:5000/api/predict -H "Content-Type: application/json" -d '{
-  "species": "Red Panda", "habitat": "Langtang National Park",
-  "temp_rise": 3, "rain_change": -30, "forest_loss": 40,
-  "fire": 10, "flood": 0, "encroachment": 10}'
-# → {"status": "CRITICAL", "risk_score": 72, "alternatives":
-#    [{"habitat": "Makalu Barun National Park", "match_pct": 86, "status": "SAFE"}, ...]}
-```
-
-Assistant — text question:
-
-```bash
 curl -X POST http://localhost:5000/api/chat -H "Content-Type: application/json" -d '{
   "question": "Why is Langtang critical for red panda?"}'
-# → {"answer": "...", "provider": "groq", ...}
-# No working key → honest error (no offline answer), e.g. telling you to run SETUP_KEYS.bat
+# → grounded answer + provider, or honest 503 if no key works
 ```
 
-Assistant — image question (one attachment, base64; video uses `"type": "video"` and routes to Gemini only):
+Image chat uses `attachments: [{ "name": "photo.jpg", "mime": "image/jpeg", "dataBase64": "…" }]`; video attachments route to Gemini only.
 
-```bash
-IMG=$(base64 -w0 habitat.jpg)
-curl -X POST http://localhost:5000/api/chat -H "Content-Type: application/json" -d "{
-  \"question\": \"What habitat signs are visible in this photo?\",
-  \"attachments\": [{\"name\": \"photo.jpg\", \"mime\": \"image/jpeg\", \"dataBase64\": \"$IMG\"}]}"
-# → {"answer": "...", "provider": "gemini", ...}
-```
+## Testing & QA
 
-## 🔐 Security by Design
+- Server unit tests: `npm test` — **16/16 pass** (attachment limits/MIME, provider routing, no-provider error, Gemini/OpenAI payload shapes, error categories, model defaults, mocked Supabase auto-seed/API helpers).
+- Legacy Python backend: **12/12 pass**.
+- API QA sprint: **114 pass / 0 fail**; interaction QA **176/177** (only external map tiles blocked by sandbox proxy; offline-basemap notice added); 36 screenshots reviewed.
+- Assistant evaluation: **31/31** judge-style questions incl. 8 Nepali/Roman-Nepali (legacy harness).
+- Detector validation: decision tree **91.89%** prototype test accuracy on 2,280 scenario rows.
+- Fresh-extract ZIP verification: install OK, home 200, health honest, demo predict exact CRITICAL 72 / Makalu 86, secret scan clean, no `.env` in ZIP.
+- Not live-verified in the build VM (no real keys there): real provider answers incl. video, and Supabase seed/query against the live project — verify on the demo laptop/host with `/api/health`, **Test API keys**, and one text/image/video chat.
 
-- API keys live **only** in backend `server/.env` on the demo laptop (gitignored, masked setup script). Never in frontend code, never in GitHub, never in chat, never returned by any API — health endpoints show provider names/status only.
-- The Supabase **`service_role` key is a server-only secret** (it bypasses row-level security): only in `server/.env`, never in the browser, GitHub, chat or screenshots. Only the `anon` key is public.
-- Secret-pattern scan runs in the test suite over frontend + repo.
-- Input validation with PRD slider ranges, 64 KB body cap, chat rate limiting, path-traversal/dotfile blocking, security headers, provider timeouts + cooldown on 429/5xx with automatic fallback, no key leakage in errors or logs.
+## Demo / Pitch Flow (3 Minutes)
 
-## 🎨 Frontend — Premium React UI
+1. **Problem (30 s):** warming + forest loss numbers; national average hides local collapse.
+2. **Detector (60 s):** Red Panda + Langtang, +3 °C / −30% rain / 40% forest loss → CRITICAL 72, stress bars + reasons.
+3. **Refuge (45 s):** Alternative Finder → Makalu Barun 86% SAFE, comparison + real Nepal map with GBIF points.
+4. **Assistant (30 s):** ask in Nepali/Roman Nepali, attach a habitat photo; show Test API keys / provider routing.
+5. **Action (15 s):** ranger report download; honesty line — real data, labelled prototype, decision support not official alert.
 
-The main frontend is a **premium Himalayan-editorial React app** (`client/`, Vite + React, custom CSS design system — no Tailwind CDN dependency, inline SVG icons, DM Serif Display / Inter / Caveat): warm ivory canvas, deep navy + Aegean + forest palette, left-rail navigation, asymmetrical editorial hero with Langtang photography, numbered sections, source labels (Observed / Derived / Prototype / Simulated) on every stat and chart, animated risk ring, custom scenario sliders, command palette (Ctrl-K), dark theme, mobile bottom navigation, toasts and print handout.
+Submission context: Himalayan White House Pre-Hackathon, build window 2026-12-20 11:00–17:00 NPT, feature freeze 16:30, GitHub + Drive submission by 16:50, top teams pitch next day (3 min pitch + 3 min demo + 1 min Q&A). AI tools and public data allowed when named — see Credits.
 
-Pages: **Home** (evidence stats, Quick Detector, featured habitats, species strip, real forest-loss + temperature charts), **Detector** (01 Species / 02 Habitat / 03 Scenario, risk ring, current-vs-future climate, 7 stress bars, ranger actions), **Alternatives** (ranked refuges + comparison table), **Map** (Leaflet real Nepal — geoBoundaries 75 districts/7 provinces + 1,142 GBIF points + risk markers — plus keyless Google Maps toggle), **Species/Habitats** explorers + detail profiles, **Discovery Board** (25 pins, save persisted), **Assistant** (bilingual EN / Roman Nepali / Devanagari, text + image + video, API-only — Groq → Gemini → NVIDIA → OpenRouter for text, Gemini for video, **Test API keys** button), **Methodology & Datasets**, **Report** (Text/JSON/CSV + print). Selection, scenario, theme and saved pins persist across pages (pins/predictions/chat logs in Supabase when connected). There is **no offline Assistant fallback** — without a working API key the Assistant shows an honest error; the local Detector model still runs.
+## Security & Privacy
 
-The exact Google Stitch export screens remain in `frontend/stitch/` as design reference/backup, and the legacy Python backend in `backend/`.
+- Keys only in backend `server/.env` or host environment settings. Never frontend, GitHub, ZIP, chat, screenshots, logs, or API responses.
+- Supabase service-role/Secret key bypasses row-level security — server-only. Anon/Publishable key is the public part, protected by RLS policies.
+- `.env` is gitignored; secret-pattern scans run before pushes and in QA.
+- Input validation with PRD slider ranges, body size caps (chat attachments excepted), rate limiting, security headers, path-traversal/dotfile blocking, provider timeouts + fallback, sanitized provider errors.
+- Uploaded media goes to the chosen AI provider for that answer; it is not stored in Supabase. Chat/prediction metadata may be stored for history.
+- Rotate any key that was ever pasted into chat or shared publicly.
 
-## 🏗️ Architecture
+## Troubleshooting
 
-```
-PUBLIC DATA (GFW · GBIF · NASA POWER · FAO · geoBoundaries · ERA5)
-        │  downloaded + documented in data/external/
-        ▼
-SUPABASE (Postgres)          schema: supabase/schema.sql (SQL Editor)
-  species · habitats · datasets · predictions · board_pins · chat_messages
-        ▲  service_role key — server-side only, never in browser
-        │
-SERVER  (Node + Express, server/)
-  detector ───────── ecological stress model + alternatives + compare (local, no key)
-  assistant ──────── retrieval-grounded bilingual assistant, API-only (no offline answers)
-  providers ──────── text: Groq → Gemini → NVIDIA → OpenRouter
-                     image: Gemini → Groq → OpenRouter · video: Gemini only
-  health ─────────── /api/health (db: supabase) · /api/health/providers (key status)
-        │  JSON API (keys never leave the server)
-        ▼
-CLIENT (React + Vite, client/)
-  Leaflet real Nepal map · evidence charts · detector workspace
-  discovery board · multimodal assistant chat · methodology · reports
-```
+| Symptom | Fix |
+|---|---|
+| Assistant unavailable / `NO_PROVIDER` | Run `SETUP_KEYS.bat`, paste at least one AI key (Gemini for video), restart BAT |
+| Provider `auth` error | Wrong/revoked/swapped key — recopy from provider console, re-run setup, restart |
+| Provider `model-not-found` | Old `*_MODEL=` line in `server/.env` — delete it, restart |
+| Provider `rate-limit` | Free quota hit — wait or rely on fallback provider; video needs Gemini quota |
+| `/api/health` db not `supabase` | Check anon/service-role pasted correctly (not swapped), restart; auto-seed runs on startup |
+| BAT window closes / nothing happens | Extract ZIP first; run BAT in extracted folder; read pause message + `wild-escape-run.log` / `wild-escape-setup.log` |
+| Port 5000 busy | Close previous server window or set `PORT` |
+| Photos missing on hosted/GitHub version | Upload `client/public/assets/*.webp` via GitHub web UI, or demo from ZIP |
+| Vercel/Netlify video fails | Payload limit — use local/Render for video, small image/text on serverless |
+| Render first load slow | Free-tier sleep — open link ~1 min before demo |
 
-```
-wild-escape/
-├── client/             # React premium UI (Vite)
-├── server/             # Express API, detector, assistant, providers, setup-keys
-├── supabase/
-│   └── schema.sql      # already run for Wild Escape project (backup reference)
-├── RUN_WILD_ESCAPE.bat # Windows: install/build/start + open localhost:5000
-├── SETUP_KEYS.bat      # Windows: masked AI + Supabase key setup → server/.env
-├── backend/            # legacy Python backend (reference/backup)
-├── frontend/           # legacy Stitch screens (design reference/backup)
-├── model/              # decision-tree training + metrics (91.89% prototype)
-├── data/
-│   ├── species_profiles.csv · nepal_habitats.csv · habitat_scenarios.csv
-│   └── external/       # real downloaded datasets + README_DATASETS.md
-├── docs/               # PRD, working mechanism, backend & AI, research plan
-└── README.md           # you are here
-```
+Never screenshot or share key values when asking for help — health/provider JSON and BAT log text are safe to share.
 
-## 🔧 Troubleshooting — "I applied the keys but it's not working"
+## Limitations & Future Work
 
-1. **Check what the server sees:** open http://localhost:5000/api/health/providers (or Assistant → **Test API keys**). It tells you per provider whether a key is configured and whether a test call worked — without showing key values.
-2. **`not configured`** — the key never reached `server/.env`. Re-run `SETUP_KEYS.bat`, paste carefully (right-click/Ctrl+V; stars `****` are normal), then **restart** with `RUN_WILD_ESCAPE.bat` (keys are read at startup). Make sure you extracted the ZIP and are running the BAT in the extracted folder, not inside the ZIP.
-3. **`auth error` (401/403)** — key is wrong, revoked, copied with extra spaces, or pasted into the wrong provider's prompt. Regenerate/copy it again from that provider's console and re-run `SETUP_KEYS.bat`.
-4. **`rate-limited` (429)** — free-tier quota hit. Wait a few minutes, or add another provider's key — the router falls back automatically. Video always needs Gemini, so a Gemini 429 blocks video until it resets.
-5. **Assistant error but Detector works** — expected with no working key: the Assistant is API-only with no offline answers. Add/fix a key (steps above).
-6. **`/api/health` database is not `supabase`** — re-run `SETUP_KEYS.bat` and check anon/service_role were pasted from **Project Settings → API Keys** of the Wild Escape project (not swapped), then restart with `RUN_WILD_ESCAPE.bat`; auto-seed runs on startup. Schema/SQL is already done — nothing to run manually.
-7. Still stuck: screenshot the BAT window / health page (never screenshot your keys) and check `wild-escape-run.log` / `wild-escape-setup.log` next to the BAT files.
+**Limitations:** prototype detector inputs are not field-validated · match % is suitability ranking, not survival probability · no park-wide climate normals · WDPA/ICIMOD/WorldClim/district-GFW data pending · serverless hosting limits video · GitHub deploy lacks photos until manual upload · live provider/Supabase verification must happen on the demo machine/host with real keys.
 
-## 🧭 Who It's For
+**Future:** WDPA protected-area polygons · ICIMOD land cover · district forest loss · WorldClim/CMIP6 projections · field-verified profiles with park authorities · seasonal updates · corridor connectivity between refuges · Nepali-first ranger mobile mode.
 
-Rangers and park teams deciding where to patrol and protect next · conservationists and researchers testing climate scenarios · policymakers seeing habitat-level risk that national averages hide · students learning Nepal's biodiversity through real data · judges who want explainable AI, not a black box.
+## Team & Hackathon Context
 
-## 🛣️ Roadmap
+**Team Stallion** — Himalayan White House Pre-Hackathon, theme **AI for Climate Change**, project **Wild Escape: Critical Habitat Detector & Alternative Finder for Nepal**. Built during the hackathon build window on 2026-12-20 with AI assistance and public data, as allowed by the rules and credited below.
 
-1. **Now (hackathon):** detector + alternatives + real map/charts + bilingual multimodal assistant (API keys required) + Supabase persistence + reports.
-2. **Next:** WDPA protected-area polygons, ICIMOD land-cover layers, district-level forest loss, WorldClim/CMIP6 future projections.
-3. **Production:** field-verified habitat profiles with park authorities, seasonal updates, Nepali-first ranger mobile mode, corridor connectivity analysis between refuges.
+## Credits & Sources
 
-## 📚 Documentation
+- **AI assistance:** Muse (Meta AI) for research, planning and code assistance during the hackathon.
+- **AI providers (user keys required):** Groq, Google Gemini, NVIDIA NIM, OpenRouter.
+- **Database/hosting:** Supabase, Vercel, Render, Netlify configurations included.
+- **Data:** Global Forest Watch, Our World in Data, GBIF, NASA POWER, FAO, geoBoundaries, Open-Meteo/ERA5, IUCN Red List, Nepal DNPWC, WWF/NTNC, UNESCO.
+- **Libraries/maps:** React, Vite, Express, Leaflet, OpenStreetMap contributors, Chart.js.
+- Detailed citations: [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md), [`data/external/README_DATASETS.md`](data/external/README_DATASETS.md).
+- Docs: [`docs/FRONTEND_PRD.md`](docs/FRONTEND_PRD.md) · [`docs/WORKING_MECHANISM.md`](docs/WORKING_MECHANISM.md) · [`docs/BACKEND_AND_AI.md`](docs/BACKEND_AND_AI.md) · [`docs/RESEARCH_AND_IMPLEMENTATION_PLAN.md`](docs/RESEARCH_AND_IMPLEMENTATION_PLAN.md) · [`docs/PITCH_AND_SUBMISSION.md`](docs/PITCH_AND_SUBMISSION.md)
 
-- [`docs/FRONTEND_PRD.md`](docs/FRONTEND_PRD.md) — full product requirements, design system, real-data mandate
-- [`docs/WORKING_MECHANISM.md`](docs/WORKING_MECHANISM.md) — end-to-end frontend/backend/AI mechanism
-- [`docs/BACKEND_AND_AI.md`](docs/BACKEND_AND_AI.md) — backend architecture, key setup, assistant grounding & eval
-- [`docs/RESEARCH_AND_IMPLEMENTATION_PLAN.md`](docs/RESEARCH_AND_IMPLEMENTATION_PLAN.md) — research and build plan
-- [`data/external/README_DATASETS.md`](data/external/README_DATASETS.md) — dataset provenance and licences
+## License
 
-## 🤖 AI Tools & Credits
-
-Built during the hackathon build window with **Muse (Meta AI)** for research, planning and code assistance, as allowed by the hackathon rules. Assistant LLM providers (user-supplied API keys required — no offline Assistant): Groq, Google Gemini, NVIDIA NIM, OpenRouter. Database: Supabase (Postgres). Data: Global Forest Watch, Our World in Data, GBIF, NASA POWER, FAO, geoBoundaries, Open-Meteo/ERA5. UI: Leaflet, OpenStreetMap contributors, Chart.js, Lucide.
-
-## ⚠️ Disclaimer
-
-Wild Escape is a hackathon prototype for conservation decision support. Curated species/habitat profiles are prototype model inputs, not official real-time measurements. Predictions are model-based suitability and stress assessments under user-configured scenarios — not confirmed migration or survival forecasts, and not an official government alert system. Field verification by qualified conservation authorities is essential before real-world action.
+Hackathon prototype for education and conservation decision support. No open-source licence is granted yet — ask Team Stallion before reuse. Dataset licences remain with their publishers (see dataset docs; e.g. CC BY 4.0 where noted). Wild Escape is not an official government alert system; field verification by qualified conservation authorities is essential before real-world action.
 
 ---
 
