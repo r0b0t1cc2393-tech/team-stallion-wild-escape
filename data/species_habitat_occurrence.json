@@ -1,0 +1,343 @@
+{
+ "verified": "2026-12-20",
+ "rule": "Animals shown only where reliable scientific/official records establish occurrence. Potential/historical/corridor labelled separately, never as confirmed resident presence. No record = Distribution information not sufficiently verified.",
+ "categories": {
+  "confirmed_resident": "Confirmed resident / established population",
+  "confirmed_occurrence": "Confirmed occurrence / documented sighting",
+  "corridor_surrounding": "Wildlife corridor / surrounding habitat",
+  "historical": "Historical record",
+  "potential_not_confirmed": "Potential habitat (not confirmed)"
+ },
+ "records": [
+  {
+   "species": "Bengal Tiger",
+   "habitat": "Chitwan National Park",
+   "category": "confirmed_resident",
+   "source_name": "DNPWC/WWF Nepal tiger survey; IUCN",
+   "source_url": "https://www.worldwildlife.org/news/press-releases/nepal-nearly-triples-wild-tiger-population/",
+   "evidence_type": "National survey / camera trap",
+   "verification_date": "2026-12-20",
+   "note": "Established Terai population in national tiger survey."
+  },
+  {
+   "species": "Bengal Tiger",
+   "habitat": "Bardia National Park",
+   "category": "confirmed_resident",
+   "source_name": "DNPWC/WWF Nepal tiger survey; IUCN",
+   "source_url": "https://www.worldwildlife.org/news/press-releases/nepal-nearly-triples-wild-tiger-population/",
+   "evidence_type": "National survey / camera trap",
+   "verification_date": "2026-12-20",
+   "note": "Established Terai population in national tiger survey."
+  },
+  {
+   "species": "Bengal Tiger",
+   "habitat": "Parsa National Park",
+   "category": "confirmed_resident",
+   "source_name": "DNPWC/WWF Nepal tiger survey; IUCN",
+   "source_url": "https://www.worldwildlife.org/news/press-releases/nepal-nearly-triples-wild-tiger-population/",
+   "evidence_type": "National survey / camera trap",
+   "verification_date": "2026-12-20",
+   "note": "Established Terai population in national tiger survey."
+  },
+  {
+   "species": "Bengal Tiger",
+   "habitat": "Banke National Park",
+   "category": "confirmed_resident",
+   "source_name": "DNPWC/WWF Nepal tiger survey; IUCN",
+   "source_url": "https://www.worldwildlife.org/news/press-releases/nepal-nearly-triples-wild-tiger-population/",
+   "evidence_type": "National survey / camera trap",
+   "verification_date": "2026-12-20",
+   "note": "Established Terai population in national tiger survey."
+  },
+  {
+   "species": "Bengal Tiger",
+   "habitat": "Shuklaphanta National Park",
+   "category": "confirmed_resident",
+   "source_name": "DNPWC/WWF Nepal tiger survey; IUCN",
+   "source_url": "https://www.worldwildlife.org/news/press-releases/nepal-nearly-triples-wild-tiger-population/",
+   "evidence_type": "National survey / camera trap",
+   "verification_date": "2026-12-20",
+   "note": "Established Terai population in national tiger survey."
+  },
+  {
+   "species": "Greater One-horned Rhino",
+   "habitat": "Chitwan National Park",
+   "category": "confirmed_resident",
+   "source_name": "NTNC National Rhino Count 2021 (DNPWC)",
+   "source_url": "https://www.ntnc.org.np/news/752-one-horned-rhinos-nepal-determined-national-rhino-count-2021",
+   "evidence_type": "National count",
+   "verification_date": "2026-12-20",
+   "note": "694 counted 2021"
+  },
+  {
+   "species": "Greater One-horned Rhino",
+   "habitat": "Bardia National Park",
+   "category": "confirmed_resident",
+   "source_name": "NTNC National Rhino Count 2021 (DNPWC)",
+   "source_url": "https://www.ntnc.org.np/news/752-one-horned-rhinos-nepal-determined-national-rhino-count-2021",
+   "evidence_type": "National count",
+   "verification_date": "2026-12-20",
+   "note": "38 counted 2021"
+  },
+  {
+   "species": "Greater One-horned Rhino",
+   "habitat": "Shuklaphanta National Park",
+   "category": "confirmed_resident",
+   "source_name": "NTNC National Rhino Count 2021 (DNPWC)",
+   "source_url": "https://www.ntnc.org.np/news/752-one-horned-rhinos-nepal-determined-national-rhino-count-2021",
+   "evidence_type": "National count",
+   "verification_date": "2026-12-20",
+   "note": "17 counted 2021"
+  },
+  {
+   "species": "Greater One-horned Rhino",
+   "habitat": "Parsa National Park",
+   "category": "confirmed_resident",
+   "source_name": "NTNC National Rhino Count 2021 (DNPWC)",
+   "source_url": "https://www.ntnc.org.np/news/752-one-horned-rhinos-nepal-determined-national-rhino-count-2021",
+   "evidence_type": "National count",
+   "verification_date": "2026-12-20",
+   "note": "3 counted 2021 — small population"
+  },
+  {
+   "species": "Asian Elephant",
+   "habitat": "Chitwan National Park",
+   "category": "confirmed_resident",
+   "source_name": "NTNC Asian Elephant; DNPWC populations",
+   "source_url": "https://www.ntnc.org.np/thematic-area/asian-elephant",
+   "evidence_type": "Official population review",
+   "verification_date": "2026-12-20",
+   "note": "One of four documented Nepal elephant populations."
+  },
+  {
+   "species": "Asian Elephant",
+   "habitat": "Parsa National Park",
+   "category": "confirmed_resident",
+   "source_name": "NTNC Asian Elephant; DNPWC populations",
+   "source_url": "https://www.ntnc.org.np/thematic-area/asian-elephant",
+   "evidence_type": "Official population review",
+   "verification_date": "2026-12-20",
+   "note": "One of four documented Nepal elephant populations."
+  },
+  {
+   "species": "Asian Elephant",
+   "habitat": "Bardia National Park",
+   "category": "confirmed_resident",
+   "source_name": "NTNC Asian Elephant; DNPWC populations",
+   "source_url": "https://www.ntnc.org.np/thematic-area/asian-elephant",
+   "evidence_type": "Official population review",
+   "verification_date": "2026-12-20",
+   "note": "One of four documented Nepal elephant populations."
+  },
+  {
+   "species": "Asian Elephant",
+   "habitat": "Koshi Tappu Wildlife Reserve",
+   "category": "confirmed_resident",
+   "source_name": "NTNC Asian Elephant; DNPWC populations",
+   "source_url": "https://www.ntnc.org.np/thematic-area/asian-elephant",
+   "evidence_type": "Official population review",
+   "verification_date": "2026-12-20",
+   "note": "One of four documented Nepal elephant populations."
+  },
+  {
+   "species": "Asian Elephant",
+   "habitat": "Shuklaphanta National Park",
+   "category": "confirmed_resident",
+   "source_name": "NTNC Asian Elephant; DNPWC populations",
+   "source_url": "https://www.ntnc.org.np/thematic-area/asian-elephant",
+   "evidence_type": "Official population review",
+   "verification_date": "2026-12-20",
+   "note": "One of four documented Nepal elephant populations."
+  },
+  {
+   "species": "Asian Elephant",
+   "habitat": "Banke National Park",
+   "category": "corridor_surrounding",
+   "source_name": "Ram & Acharya 2020 DNPWC bulletin survey",
+   "source_url": "https://www.researchgate.net/publication/344453321_Status_distribution_and_habitat_use_by_Asian_elephants_in_Nepal",
+   "evidence_type": "Peer-reviewed/official survey",
+   "verification_date": "2026-12-20",
+   "note": "Banke–Bardia complex; corridor/surrounding range, not listed as separate resident population."
+  },
+  {
+   "species": "Red Panda",
+   "habitat": "Langtang National Park",
+   "category": "confirmed_resident",
+   "source_name": "Ghimire et al. 2019 J Threatened Taxa (protected areas known)",
+   "source_url": "https://www.threatenedtaxa.org/index.php/JoTT/article/download/4828/6475?inline=1",
+   "evidence_type": "Peer-reviewed review",
+   "verification_date": "2026-12-20",
+   "note": "Protected area known to occur in peer-reviewed review / action plan."
+  },
+  {
+   "species": "Red Panda",
+   "habitat": "Sagarmatha National Park",
+   "category": "confirmed_resident",
+   "source_name": "Ghimire et al. 2019 J Threatened Taxa (protected areas known)",
+   "source_url": "https://www.threatenedtaxa.org/index.php/JoTT/article/download/4828/6475?inline=1",
+   "evidence_type": "Peer-reviewed review",
+   "verification_date": "2026-12-20",
+   "note": "Protected area known to occur in peer-reviewed review / action plan."
+  },
+  {
+   "species": "Red Panda",
+   "habitat": "Makalu Barun National Park",
+   "category": "confirmed_resident",
+   "source_name": "Ghimire et al. 2019 J Threatened Taxa (protected areas known)",
+   "source_url": "https://www.threatenedtaxa.org/index.php/JoTT/article/download/4828/6475?inline=1",
+   "evidence_type": "Peer-reviewed review",
+   "verification_date": "2026-12-20",
+   "note": "Protected area known to occur in peer-reviewed review / action plan."
+  },
+  {
+   "species": "Red Panda",
+   "habitat": "Kanchenjunga Conservation Area",
+   "category": "confirmed_resident",
+   "source_name": "Ghimire et al. 2019 J Threatened Taxa (protected areas known)",
+   "source_url": "https://www.threatenedtaxa.org/index.php/JoTT/article/download/4828/6475?inline=1",
+   "evidence_type": "Peer-reviewed review",
+   "verification_date": "2026-12-20",
+   "note": "Protected area known to occur in peer-reviewed review / action plan."
+  },
+  {
+   "species": "Red Panda",
+   "habitat": "Annapurna Conservation Area",
+   "category": "confirmed_resident",
+   "source_name": "Ghimire et al. 2019 J Threatened Taxa (protected areas known)",
+   "source_url": "https://www.threatenedtaxa.org/index.php/JoTT/article/download/4828/6475?inline=1",
+   "evidence_type": "Peer-reviewed review",
+   "verification_date": "2026-12-20",
+   "note": "Protected area known to occur in peer-reviewed review / action plan."
+  },
+  {
+   "species": "Red Panda",
+   "habitat": "Manaslu Conservation Area",
+   "category": "confirmed_resident",
+   "source_name": "Ghimire et al. 2019 J Threatened Taxa (protected areas known)",
+   "source_url": "https://www.threatenedtaxa.org/index.php/JoTT/article/download/4828/6475?inline=1",
+   "evidence_type": "Peer-reviewed review",
+   "verification_date": "2026-12-20",
+   "note": "Protected area known to occur in peer-reviewed review / action plan."
+  },
+  {
+   "species": "Red Panda",
+   "habitat": "Shey Phoksundo National Park",
+   "category": "potential_not_confirmed",
+   "source_name": "Bista et al. 2017 PLoS ONE; Red Panda Action Plan",
+   "source_url": "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0178797",
+   "evidence_type": "Peer-reviewed sign survey",
+   "verification_date": "2026-12-20",
+   "note": "Dolpa district record exists; park-level established occurrence not sufficiently verified — potential only, not confirmed presence."
+  },
+  {
+   "species": "Snow Leopard",
+   "habitat": "Sagarmatha National Park",
+   "category": "confirmed_resident",
+   "source_name": "Lama et al. 2026 Snow Leopard Reports / DNPWC 2025 assessment",
+   "source_url": "https://www.cambridge.org/core/journals/oryx/article/first-cameratrap-record-of-the-snow-leopard-panthera-uncia-in-gaurishankar-conservation-area-nepal/C16204BB925D6E4416F45D06C656A714",
+   "evidence_type": "Camera trap/genetic assessment review",
+   "verification_date": "2026-12-20",
+   "note": "High-Himalayan PA with camera-trap/genetic/sign evidence in national assessment."
+  },
+  {
+   "species": "Snow Leopard",
+   "habitat": "Makalu Barun National Park",
+   "category": "confirmed_resident",
+   "source_name": "Lama et al. 2026 Snow Leopard Reports / DNPWC 2025 assessment",
+   "source_url": "https://www.cambridge.org/core/journals/oryx/article/first-cameratrap-record-of-the-snow-leopard-panthera-uncia-in-gaurishankar-conservation-area-nepal/C16204BB925D6E4416F45D06C656A714",
+   "evidence_type": "Camera trap/genetic assessment review",
+   "verification_date": "2026-12-20",
+   "note": "High-Himalayan PA with camera-trap/genetic/sign evidence in national assessment."
+  },
+  {
+   "species": "Snow Leopard",
+   "habitat": "Kanchenjunga Conservation Area",
+   "category": "confirmed_resident",
+   "source_name": "Lama et al. 2026 Snow Leopard Reports / DNPWC 2025 assessment",
+   "source_url": "https://www.cambridge.org/core/journals/oryx/article/first-cameratrap-record-of-the-snow-leopard-panthera-uncia-in-gaurishankar-conservation-area-nepal/C16204BB925D6E4416F45D06C656A714",
+   "evidence_type": "Camera trap/genetic assessment review",
+   "verification_date": "2026-12-20",
+   "note": "High-Himalayan PA with camera-trap/genetic/sign evidence in national assessment."
+  },
+  {
+   "species": "Snow Leopard",
+   "habitat": "Annapurna Conservation Area",
+   "category": "confirmed_resident",
+   "source_name": "Lama et al. 2026 Snow Leopard Reports / DNPWC 2025 assessment",
+   "source_url": "https://www.cambridge.org/core/journals/oryx/article/first-cameratrap-record-of-the-snow-leopard-panthera-uncia-in-gaurishankar-conservation-area-nepal/C16204BB925D6E4416F45D06C656A714",
+   "evidence_type": "Camera trap/genetic assessment review",
+   "verification_date": "2026-12-20",
+   "note": "High-Himalayan PA with camera-trap/genetic/sign evidence in national assessment."
+  },
+  {
+   "species": "Snow Leopard",
+   "habitat": "Manaslu Conservation Area",
+   "category": "confirmed_resident",
+   "source_name": "Lama et al. 2026 Snow Leopard Reports / DNPWC 2025 assessment",
+   "source_url": "https://www.cambridge.org/core/journals/oryx/article/first-cameratrap-record-of-the-snow-leopard-panthera-uncia-in-gaurishankar-conservation-area-nepal/C16204BB925D6E4416F45D06C656A714",
+   "evidence_type": "Camera trap/genetic assessment review",
+   "verification_date": "2026-12-20",
+   "note": "High-Himalayan PA with camera-trap/genetic/sign evidence in national assessment."
+  },
+  {
+   "species": "Snow Leopard",
+   "habitat": "Shey Phoksundo National Park",
+   "category": "confirmed_resident",
+   "source_name": "Lama et al. 2026 Snow Leopard Reports / DNPWC 2025 assessment",
+   "source_url": "https://www.cambridge.org/core/journals/oryx/article/first-cameratrap-record-of-the-snow-leopard-panthera-uncia-in-gaurishankar-conservation-area-nepal/C16204BB925D6E4416F45D06C656A714",
+   "evidence_type": "Camera trap/genetic assessment review",
+   "verification_date": "2026-12-20",
+   "note": "High-Himalayan PA with camera-trap/genetic/sign evidence in national assessment."
+  },
+  {
+   "species": "Snow Leopard",
+   "habitat": "Langtang National Park",
+   "category": "confirmed_occurrence",
+   "source_name": "Lama et al. 2026 Snow Leopard Reports / DNPWC 2025 assessment",
+   "source_url": "https://www.cambridge.org/core/journals/oryx/article/first-cameratrap-record-of-the-snow-leopard-panthera-uncia-in-gaurishankar-conservation-area-nepal/C16204BB925D6E4416F45D06C656A714",
+   "evidence_type": "Camera trap/genetic assessment review",
+   "verification_date": "2026-12-20",
+   "note": "Sign/sighting records; no recent camera-trap/genetic confirmation in 2026 status review."
+  },
+  {
+   "species": "Gharial",
+   "habitat": "Chitwan National Park",
+   "category": "confirmed_resident",
+   "source_name": "Dhami et al. 2023 Ecology and Evolution",
+   "source_url": "https://onlinelibrary.wiley.com/doi/10.1002/ece3.10661?cookieSet=1",
+   "evidence_type": "Peer-reviewed river survey",
+   "verification_date": "2026-12-20",
+   "note": "Narayani–Rapti remnant breeding population."
+  },
+  {
+   "species": "Gharial",
+   "habitat": "Bardia National Park",
+   "category": "confirmed_resident",
+   "source_name": "Dhami et al. 2023 Ecology and Evolution",
+   "source_url": "https://onlinelibrary.wiley.com/doi/10.1002/ece3.10661?cookieSet=1",
+   "evidence_type": "Peer-reviewed river survey",
+   "verification_date": "2026-12-20",
+   "note": "Babai/Karnali resident breeding groups surveyed 2017–2023."
+  },
+  {
+   "species": "Gharial",
+   "habitat": "Koshi Tappu Wildlife Reserve",
+   "category": "historical",
+   "source_name": "Dhami et al. 2023 Ecology and Evolution",
+   "source_url": "https://onlinelibrary.wiley.com/doi/10.1002/ece3.10661?cookieSet=1",
+   "evidence_type": "Peer-reviewed river survey",
+   "verification_date": "2026-12-20",
+   "note": "Koshi population reported extinct in IUCN-cited review; historical/reintroduction area, not established resident."
+  },
+  {
+   "species": "Gharial",
+   "habitat": "Shuklaphanta National Park",
+   "category": "confirmed_occurrence",
+   "source_name": "Dhami et al. 2023 Ecology and Evolution",
+   "source_url": "https://onlinelibrary.wiley.com/doi/10.1002/ece3.10661?cookieSet=1",
+   "evidence_type": "Peer-reviewed river survey",
+   "verification_date": "2026-12-20",
+   "note": "25 translocated to Chaudhar River Mar 2024; occurrence, not yet established breeding population."
+  }
+ ]
+}

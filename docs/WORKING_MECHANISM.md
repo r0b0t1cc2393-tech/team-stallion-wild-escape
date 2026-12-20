@@ -14,7 +14,7 @@
 > legacy history, not the current app. See README.md for full setup.
 
 
-Team Stallion · Himalayan White House Pre-Hackathon · AI for Climate Change
+Team Stallion · AI for Climate Change
 
 Wild Escape: Critical Habitat Detector & Alternative Finder for Nepal.
 

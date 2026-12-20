@@ -36,6 +36,17 @@ const habImg = (name, i = 0) => HABITAT_IMG[name] || FALLBACK_IMGS[i % FALLBACK_
 const fmt = n => Number(n).toLocaleString('en-US');
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const statusClass = s => 'status status-' + s.toLowerCase();
+const OCC_LABEL = { confirmed_resident:'Confirmed resident / established population', confirmed_occurrence:'Confirmed occurrence / documented sighting', corridor_surrounding:'Wildlife corridor / surrounding habitat', historical:'Historical record', potential_not_confirmed:'Potential habitat (not confirmed)' };
+const occFor = (species,habitat) => (OFFLINE.occurrence||[]).find(o=>o.species===species&&o.habitat===habitat);
+function OccurrenceGroups({ records, linkKey }) {
+  if (!records || !records.length) return <p style={{color:'var(--muted)'}}>Distribution information not sufficiently verified.</p>;
+  return <>{Object.keys(OCC_LABEL).filter(c=>records.some(r=>r.category===c)).map(c=>(
+    <div key={c} style={{marginTop:14}}><h4>{OCC_LABEL[c]}</h4>
+      <div className="tag-list" style={{marginTop:8}}>{records.filter(r=>r.category===c).map(r=>(
+        <span key={r.species+r.habitat} className="chip" title={r.note+' Source: '+r.source_name+' ('+r.verification_date+')'}>
+          <a href={'#/'+(linkKey==='species'?'species/':'habitats/')+slug(r[linkKey])}>{r[linkKey]}</a>{' · '}<a href={r.source_url} target="_blank" rel="noreferrer">source</a>
+        </span>))}</div></div>))}</>;
+}
 const stressColor = v => v >= 70 ? 'var(--critical)' : v >= 45 ? 'var(--warning)' : 'var(--safe)';
 
 const ICONS = {
@@ -114,7 +125,7 @@ function normalizeResult(d) {
 const normalizeAlt = a => ({
   habitat: a.habitat, region: a.region, matchPct: a.match_pct != null ? a.match_pct : a.matchPct,
   riskScore: a.risk_score != null ? a.risk_score : a.riskScore, status: a.status,
-  knownHabitat: a.known_habitat != null ? a.known_habitat : a.knownHabitat,
+  knownHabitat: a.known_habitat != null ? a.known_habitat : a.knownHabitat, occurrenceCategory: a.occurrence_category || a.occurrenceCategory || null,
   elevationM: a.elevation_m != null ? a.elevation_m : a.elevationM,
   areaKm2: a.area_km2 != null ? a.area_km2 : a.areaKm2,
   lat: a.lat, lon: a.lon, explanation: a.explanation || ''
@@ -461,6 +472,9 @@ function Detector({ state, setState, analyze, busy, toast }) {
               ))}
             </div>
           </section>
+          {(()=>{ const occ=occFor(state.species,state.habitat); return occ
+            ? <div className="callout" style={{marginBottom:16}}><strong>{OCC_LABEL[occ.category]}:</strong> {state.species} in {state.habitat}. {occ.note} <a href={occ.source_url} target="_blank" rel="noreferrer">Evidence source</a> (verified {occ.verification_date}).{occ.category==='potential_not_confirmed'?' This is NOT confirmed presence.':''}</div>
+            : <div className="callout" style={{marginBottom:16,borderColor:'var(--critical)'}}><strong>Not documented:</strong> Distribution information not sufficiently verified for {state.species} in {state.habitat}. This combination is not a confirmed resident population — result is a hypothetical climate-suitability projection only.</div>; })()}
           <section className="card detector-step">
             <div className="num-label">03 · Scenario</div><h2>Set the projected climate scenario</h2>
             <p className="sub">A climate scenario projection based on actual researched inputs — projected, not an observed future or a forecast. Presets or fine-tune each pressure.</p>
@@ -568,7 +582,7 @@ function Alternatives({ state, setState, go }) {
       <div className="page-head">
         <div className="eyebrow">Alternative Finder · Same scenario</div>
         <h1>Discover the Refuge</h1>
-        <p className="lede">Safer Nepal habitats for {state.species} under the identical climate scenario that makes {state.habitat} {current ? current.status + ' (' + current.riskScore + '/100)' : 'stressed'}.</p>
+        <p className="lede">Documented/corridor/potential habitats only (labelled by evidence) for {state.species} under the identical climate scenario that makes {state.habitat} {current ? current.status + ' (' + current.riskScore + '/100)' : 'stressed'}.</p>
       </div>
       {alts.some(a => a.status === 'CRITICAL') && (
         <div className="callout" style={{ marginBottom: 18 }}><strong>Read honestly:</strong> only refuges marked SAFE are safe under this scenario — lower-ranked habitats can still be CRITICAL, shown red so the ranking never oversells them.</div>
@@ -588,7 +602,7 @@ function Alternatives({ state, setState, go }) {
               <div className="meta-row">
                 <span className="chip">{fmt(a.elevationM)} m</span>
                 <span className="chip">{fmt(a.areaKm2)} km²</span>
-                {a.knownHabitat && <span className="chip">Known habitat</span>}
+                {a.occurrenceCategory && <span className="chip">{OCC_LABEL[a.occurrenceCategory]}</span>}
               </div>
               <div style={{ display: 'flex', gap: 9, marginTop: 8 }}>
                 <button type="button" className="btn btn-navy btn-sm" onClick={() => { setState({ habitat: a.habitat }); go('map'); }}>View on Map</button>
@@ -601,7 +615,7 @@ function Alternatives({ state, setState, go }) {
       <SectionHead num="Comparison" title="Side by side, same projected scenario" sub="Risk and match computed from the same grounded ecological inputs for every habitat; Detector AI model analysis is on the Detector page." />
       <div className="card table-wrap">
         <table className="data">
-          <thead><tr><th>Habitat</th><th>Region</th><th>Match</th><th>Risk</th><th>Status</th><th>Elevation</th><th>Area</th><th>Known habitat</th></tr></thead>
+          <thead><tr><th>Habitat</th><th>Region</th><th>Match</th><th>Risk</th><th>Status</th><th>Elevation</th><th>Area</th><th>Occurrence evidence</th></tr></thead>
           <tbody>
             {state.alternatives.map(a => (
               <tr key={a.habitat}>
@@ -609,7 +623,7 @@ function Alternatives({ state, setState, go }) {
                 <td><strong>{a.matchPct}%</strong></td><td>{a.riskScore}/100</td>
                 <td><span className={statusClass(a.status)}>{a.status}</span></td>
                 <td>{fmt(a.elevationM)} m</td><td>{fmt(a.areaKm2)} km²</td>
-                <td>{a.knownHabitat ? 'Yes' : '—'}</td>
+                <td>{a.occurrenceCategory ? OCC_LABEL[a.occurrenceCategory] : 'Not sufficiently verified'}</td>
               </tr>
             ))}
           </tbody>
@@ -668,7 +682,7 @@ function MapPage({ state, setState }) {
     addGeo('provinces', { color: '#103A5C', weight: 1.4, fillOpacity: 0 });
     addGeo('occurrences', {});
     const riskLayer = L.layerGroup();
-    OFFLINE.habitats.forEach(h => {
+    OFFLINE.habitats.filter(h=>occFor(state.species,h.name)).forEach(h => {
       const r = risks[h.name];
       const color = !r ? '#68737D' : r.status === 'CRITICAL' ? '#C94C4C' : r.status === 'WARNING' ? '#D99A32' : '#347A58';
       L.circleMarker([h.lat, h.lon], { radius: h.name === state.habitat ? 13 : 10, color: '#fff', weight: 2.5, fillColor: color, fillOpacity: .95 })
@@ -861,10 +875,9 @@ function SpeciesDetail({ name, state, setState, go }) {
           </>}
         </div>
         <aside className="card panel">
-          <h3>Known habitats</h3>
-          <div className="tag-list" style={{ margin: '13px 0 18px' }}>
-            {s.knownHabitats.map(h => <a className="chip" key={h} href={'#/habitats/' + slug(h)}>{h}</a>)}
-          </div>
+          <h3>Verified distribution</h3>
+          <p style={{color:'var(--muted)',fontSize:12.5}}>Only locations with reliable scientific/official records. Potential/historical/corridor shown separately — never as confirmed presence.</p>
+          <OccurrenceGroups records={(OFFLINE.occurrence||[]).filter(o=>o.species===s.name)} linkKey="habitat" />
           <button type="button" className="btn btn-primary" style={{ width: '100%' }}
             onClick={() => { setState({ species: s.name }); go('detector'); }}>Run Detector for {s.name}</button>
           <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>GBIF records are historical occurrence evidence, not population size.</p>
@@ -940,11 +953,9 @@ function HabitatDetail({ name, state, setState, go }) {
               ['Encroachment (prototype)', h.encroachment + '/100'], ['Coordinates', h.lat + ', ' + h.lon]]
               .map(([k, v]) => <div className="spec" key={k}><small>{k}</small><strong>{v}</strong></div>)}
           </div>
-          <h3 style={{ marginTop: 22 }}>Species known here</h3>
-          <div className="tag-list" style={{ marginTop: 11 }}>
-            {speciesHere.length ? speciesHere.map(s => <a className="chip" key={s.name} href={'#/species/' + slug(s.name)}>{s.name}</a>)
-              : <span style={{ color: 'var(--muted)' }}>No focal species profile lists this as a known habitat.</span>}
-          </div>
+          <h3 style={{ marginTop: 22 }}>Documented focal species here</h3>
+          <p style={{color:'var(--muted)',fontSize:12.5}}>Only animals with reliable records in this protected area, grouped by evidence category.</p>
+          <OccurrenceGroups records={(OFFLINE.occurrence||[]).filter(o=>o.habitat===h.name)} linkKey="species" />
           {h.research && <>
             <h3 style={{ marginTop: 22 }}>Researched profile <span className="chip chip-source">DNPWC · UNESCO · NTNC</span></h3>
             <div className="spec-grid" style={{ marginTop: 12 }}>
@@ -1927,7 +1938,7 @@ export default function App() {
         </aside>
         <div className="main-wrap">
           <header className="topbar">
-            <div className="topbar-badge">Himalayan White House Pre-Hackathon · AI for Climate Change</div>
+            <div className="topbar-badge">AI for Climate Change</div>
             <div className="topbar-actions">
               <button type="button" className="search-btn" onClick={() => setPaletteOpen(true)}>
                 <Icon name="search" size={16} /><span>Search habitats or species</span><kbd>Ctrl K</kbd>

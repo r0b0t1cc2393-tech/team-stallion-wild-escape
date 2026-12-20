@@ -14,7 +14,7 @@
 > legacy history, not the current app. See README.md for full setup.
 
 
-Team Stallion | Himalayan White House Pre-Hackathon | AI for Climate Change
+Team Stallion | AI for Climate Change
 Repo: https://github.com/r0b0t1cc2393-tech/team-stallion-wild-escape
 
 ## Drive submission Doc (copy exactly, fill members)

@@ -1,5 +1,5 @@
 # Wild Escape — Research & Implementation Plan
-Team Stallion | Himalayan White House Pre-Hackathon | Theme: AI for Climate Change
+Team Stallion | Theme: AI for Climate Change
 Topic: Wild Escape: Critical Habitat Detector & Alternative Finder
 Date: 2026-12-20 | Status: PLAN ONLY — project build not started on Aayush's instruction
 

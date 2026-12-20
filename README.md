@@ -2,7 +2,7 @@
 
 ### Understand the Risk. Discover the Refuge. Protect the Wild.
 
-**Team Stallion** · Himalayan White House Pre-Hackathon · Theme: **AI for Climate Change** · Nepal 🇳🇵
+**Team Stallion** · Hackathon · Theme: **AI for Climate Change** · Nepal 🇳🇵
 
 ## 🌐 Live Website — Open Here (No Download Needed)
 
@@ -444,7 +444,7 @@ Image chat uses `attachments: [{ "name": "photo.jpg", "mime": "image/jpeg", "dat
 4. **Assistant (30 s):** ask in Nepali/Roman Nepali, attach a habitat photo; show grounded answer (provider details hidden for security).
 5. **Action (15 s):** ranger report download; honesty line — real data, labelled prototype, decision support not official alert.
 
-Submission context: Himalayan White House Pre-Hackathon, build window 2026-12-20 11:00–17:00 NPT, feature freeze 16:30, GitHub + Drive submission by 16:50, top teams pitch next day (3 min pitch + 3 min demo + 1 min Q&A). AI tools and public data allowed when named — see Credits.
+Submission context: build window 2026-12-20 11:00–17:00 NPT, feature freeze 16:30, GitHub + Drive submission by 16:50, top teams pitch next day (3 min pitch + 3 min demo + 1 min Q&A). AI tools and public data allowed when named — see Credits.
 
 ## Security & Privacy
 
@@ -480,7 +480,7 @@ Never screenshot or share key values when asking for help — health/provider JS
 
 ## Team & Hackathon Context
 
-**Team Stallion** — Himalayan White House Pre-Hackathon, theme **AI for Climate Change**, project **Wild Escape: Critical Habitat Detector & Alternative Finder for Nepal**. Built during the hackathon build window on 2026-12-20 with AI assistance and public data, as allowed by the rules and credited below.
+**Team Stallion** — Theme **AI for Climate Change**, project **Wild Escape: Critical Habitat Detector & Alternative Finder for Nepal**. Built during the hackathon build window on 2026-12-20 with AI assistance and public data, as allowed by the rules and credited below.
 
 ## Credits & Sources
 
@@ -500,3 +500,8 @@ Hackathon prototype for education and conservation decision support. No open-sou
 ---
 
 **Team Stallion** 🐎 — *Understand the Risk. Discover the Refuge. Protect the Wild.* 🇳🇵
+
+
+## Species–location accuracy rule
+
+Animals are displayed **only** where reliable scientific/official records establish occurrence (`data/species_habitat_occurrence.json`, verified 2026-12-20; DNPWC/NTNC/IUCN/peer-reviewed sources per record). Categories are shown separately: confirmed resident, confirmed occurrence, corridor/surrounding, historical, and potential habitat (not confirmed). Potential/historical/corridor is never presented as confirmed presence. No record means: **"Distribution information not sufficiently verified."** Examples: Bengal tiger only Chitwan/Bardia/Parsa/Banke/Shuklaphanta (not Sagarmatha/Langtang resident); snow leopard high Himalaya only (not Terai); rhino Chitwan/Bardia/Shuklaphanta/Parsa; gharial resident Chitwan/Bardia, Koshi historical, Shuklaphanta translocated occurrence; red panda Shey Phoksundo potential only. Uncertain assignments are excluded rather than invented.

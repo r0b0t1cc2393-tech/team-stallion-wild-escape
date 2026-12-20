@@ -17,6 +17,7 @@ function loadProfiles() {
   return sandbox.window.WE.DATA;
 }
 const PROFILES = loadProfiles();
+const OCCURRENCE = JSON.parse(fs.readFileSync(path.join(ROOT,'data/species_habitat_occurrence.json'),'utf8')).records;
 
 function loadSpecies() {
   const gbif = {};
@@ -34,7 +35,7 @@ function loadSpecies() {
       gbifNepalRecords: p.gbifNepalRecords != null ? p.gbifNepalRecords : (gbif[genus] || 0),
       description: p.description || '', mainThreats: p.mainThreats || '',
       conservationAction: p.conservationAction || '', research: p.research || null,
-      knownHabitats: r.known_habitats.split(';').map(s => s.trim()).filter(Boolean)
+      knownHabitats: OCCURRENCE.filter(o=>o.species===r.species&&['confirmed_resident','confirmed_occurrence'].includes(o.category)).map(o=>o.habitat), occurrence: OCCURRENCE.filter(o=>o.species===r.species)
     };
   });
 }
@@ -47,7 +48,7 @@ function loadHabitats() {
       rainfallMm: num(r.rainfall_mm), forestCoverPct: num(r.forest_cover_pct),
       waterScore: num(r.water_score), fireRisk: num(r.fire_risk),
       floodRisk: num(r.flood_risk), encroachment: num(r.encroachment), areaKm2: num(r.area_km2),
-      research: p.research || null
+      research: p.research || null, occurrence: OCCURRENCE.filter(o=>o.habitat===r.habitat)
     };
   });
 }
@@ -77,7 +78,7 @@ function loadAll() {
   const forestShare = series('data/external/nepal_forest-area-as-share-of-land-area.csv', 'Share of land covered by forest', 'pct', 1990);
   const totalLoss = Math.round(treeCoverLoss.reduce((a, r) => a + r.hectares, 0));
   return {
-    species, habitats, datasets: DATASETS, treeCoverLoss, temperatureAnomaly, forestShare,
+    species, habitats, occurrence: OCCURRENCE, datasets: DATASETS, treeCoverLoss, temperatureAnomaly, forestShare,
     stats: {
       tree_cover_loss_ha_2001_2024: totalLoss, agriculture_loss_ha: 23320, wildfire_loss_ha: 4845,
       peak_year: 2009, peak_loss_ha: 5028, loss_2024_ha: 2579,

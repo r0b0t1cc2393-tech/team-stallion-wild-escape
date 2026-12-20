@@ -255,6 +255,7 @@ module.exports = function createDetector(DATA) {
       futureForestPct: round(future.forestPct, 1),
       reasons: reasons,
       knownHabitat: species.knownHabitats.indexOf(habitat.name) !== -1,
+      occurrence: ((DATA.occurrence||[]).find(function(o){return o.species===species.name&&o.habitat===habitat.name;})||null),
       actions: []
     };
     result.actions = rangerActions(result.status, species);
@@ -268,9 +269,10 @@ module.exports = function createDetector(DATA) {
       throw new Error('Unknown species: ' + speciesName);
     }
     var scenario = validateScenario(rawScenario);
+    var occ = DATA.occurrence || [];
     var ranked = DATA.habitats
       .filter(function (habitat) {
-        return habitat.name !== currentHabitat;
+        return habitat.name !== currentHabitat && occ.some(function(o){return o.species===speciesName&&o.habitat===habitat.name;});
       })
       .map(function (habitat) {
         var result = predict(speciesName, habitat.name, scenario);
@@ -292,6 +294,7 @@ module.exports = function createDetector(DATA) {
           riskScore: result.riskScore,
           status: result.status,
           knownHabitat: known,
+          occurrenceCategory: (occ.find(function(o){return o.species===speciesName&&o.habitat===habitat.name;})||{}).category || null,
           elevationFit: elevationFit,
           elevationM: habitat.elevationM,
           areaKm2: habitat.areaKm2,

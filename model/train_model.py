@@ -1,6 +1,6 @@
 """
 Wild Escape - Critical Habitat Detector
-Team Stallion | Himalayan White House Pre-Hackathon | AI for Climate Change
+Team Stallion | AI for Climate Change
 
 Trains a decision-tree classifier (pure Python, no dependencies) that
 predicts habitat status: SAFE / WARNING / CRITICAL.

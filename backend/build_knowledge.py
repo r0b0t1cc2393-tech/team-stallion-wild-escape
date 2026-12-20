@@ -40,7 +40,7 @@ def build():
         "project_overview", "What Wild Escape is",
         ["wild escape", "project", "team stallion", "hackathon", "purpose", "what is"],
         "Wild Escape is Team Stallion's Critical Habitat Detector and Alternative Finder for Nepal, "
-        "built for the Himalayan White House Pre-Hackathon on the theme AI for Climate Change. "
+        "built for the hackathon on the theme AI for Climate Change. "
         "A user selects one of 6 species and one of 13 Nepal habitats, sets a climate scenario, "
         "and the Detector AI returns SAFE, WARNING or CRITICAL with a 0-100 risk score, stress "
         "reasons, ranked alternative habitats, map and chart evidence, ranger actions and a "

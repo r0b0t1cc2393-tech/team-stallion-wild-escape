@@ -1,6 +1,6 @@
 # External datasets stored for Wild Escape
 
-Downloaded 2026-12-20 for the Himalayan White House Pre-Hackathon.
+Downloaded 2026-12-20 for the hackathon.
 Team Stallion. All datasets below are public/open data; credit the
 sources in the app, README and slides.
 

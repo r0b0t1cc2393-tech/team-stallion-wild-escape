@@ -625,7 +625,7 @@ WE.DATA = {
         "areaNote": "2,711.61 km² current — 843.36 km² split to Chhayanath NP in 2025 (was 3,555 km²)",
         "elevationRange": "2,130–6,885 m (Kanjiroba Himal)",
         "districts": "Dolpa (Mugu part removed 2025)",
-        "keySpecies": "Snow leopard (~90, 2019–22 study), blue sheep, musk deer, grey wolf, argali, red panda",
+        "keySpecies": "Snow leopard (~90, 2019–22 study), blue sheep, musk deer, grey wolf, argali",
         "threats": "Grazing, musk poaching, blue-sheep hunting, medicinal-plant collection, retaliatory killing, limited infrastructure",
         "management": "DNPWC",
         "climateNote": "Regional proxy Jumla (2,363 m): 13.1°C, 804 mm/yr — arid interior drier; not park normal",

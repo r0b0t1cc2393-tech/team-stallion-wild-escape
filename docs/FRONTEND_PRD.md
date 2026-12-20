@@ -17,7 +17,7 @@
 Full PRD text was provided by Aayush in chat on 2026-12-20 12:38 NPT (21 sections). This file records the binding requirements for implementation after he approves the Google Stitch design. Do not implement the new UI until he approves the Stitch design.
 
 ## Product
-Wild Escape — Critical Habitat Detector & Alternative Finder for Nepal. Team Stallion, Himalayan White House Pre-Hackathon, AI for Climate Change. Responsive web app, HTML5/CSS3/vanilla JS, Python stdlib backend. Users: rangers, conservationists, researchers, park teams, students, judges.
+Wild Escape — Critical Habitat Detector & Alternative Finder for Nepal. Team Stallion, AI for Climate Change. Responsive web app, HTML5/CSS3/vanilla JS, Python stdlib backend. Users: rangers, conservationists, researchers, park teams, students, judges.
 Journey: pick species (e.g. Red Panda) + habitat (Langtang) + climate scenario (+3C, -30% rain, 40% forest loss, fire/flood/encroachment) -> Detector SAFE/WARNING/CRITICAL (demo CRITICAL 72/100) -> Alternative Finder (demo Makalu Barun 89% SAFE) -> map/charts/board update -> Assistant explains -> ranger report download. Must feel connected, not unrelated widgets.
 Tagline: Understand the Risk. Discover the Refuge. Protect the Wild.
 

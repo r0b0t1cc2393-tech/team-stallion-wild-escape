@@ -294,3 +294,8 @@ Common area/elevation source: DNPWC (2019) protected-area table + DNPWC GIS Data
 - Species elevation: researched ranges shown separately; Detector tolerance ranges remain labelled prototype inputs (demo unchanged CRITICAL 72 / Makalu 89).
 - Tiger Nepal latest 429 (2026 survey) supersedes 355 (2022) as latest; both shown with years.
 - Red panda Nepal 317–552 estimate (no census) and gharial river count (not national total) labelled uncertain.
+
+
+## Species–location accuracy rule
+
+Animals are displayed **only** where reliable scientific/official records establish occurrence (`data/species_habitat_occurrence.json`, verified 2026-12-20; DNPWC/NTNC/IUCN/peer-reviewed sources per record). Categories are shown separately: confirmed resident, confirmed occurrence, corridor/surrounding, historical, and potential habitat (not confirmed). Potential/historical/corridor is never presented as confirmed presence. No record means: **"Distribution information not sufficiently verified."** Examples: Bengal tiger only Chitwan/Bardia/Parsa/Banke/Shuklaphanta (not Sagarmatha/Langtang resident); snow leopard high Himalaya only (not Terai); rhino Chitwan/Bardia/Shuklaphanta/Parsa; gharial resident Chitwan/Bardia, Koshi historical, Shuklaphanta translocated occurrence; red panda Shey Phoksundo potential only. Uncertain assignments are excluded rather than invented.

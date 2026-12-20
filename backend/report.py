@@ -25,7 +25,7 @@ def build_report(payload):
     report = {
         "project": "Wild Escape — Critical Habitat Detector & Alternative Finder for Nepal",
         "team": "Team Stallion",
-        "event": "Himalayan White House Pre-Hackathon — AI for Climate Change",
+        "event": "AI for Climate Change",
         "species": result["species"], "scientific_name": result["scientific_name"],
         "habitat": result["habitat"], "region": result["region"],
         "scenario": result["scenario"],

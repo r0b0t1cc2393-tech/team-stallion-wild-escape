@@ -15,7 +15,7 @@ PROJECT
 - Name: Wild Escape
 - Tagline: Critical Habitat Detector & Alternative Finder
 - Team: Team Stallion
-- Event: Himalayan White House Pre-Hackathon, theme AI for Climate Change
+- Event: Hackathon, theme AI for Climate Change
 - Country: Nepal only
 - Users: forest rangers, conservation teams, communities near protected areas
 - Problem: Climate change is making Nepal wildlife habitats unsafe through

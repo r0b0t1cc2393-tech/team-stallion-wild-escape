@@ -145,8 +145,8 @@ function predictPayload(body) {
     future_temp_c: r.futureTempC, future_rain_mm: r.futureRainMm, future_forest_pct: r.futureForestPct,
     current: { temp_c: r.current.tempC, rain_mm: r.current.rainMm, forest_pct: r.current.forestPct },
     stress_breakdown: r.stressBreakdown, reasons: r.reasons, ranger_actions: r.actions,
-    explanation: r.explanation, known_habitat: r.knownHabitat, scenario: r.scenario,
-    alternatives: alternatives.map(a => ({ ...a, match_pct: a.matchPct, risk_score: a.riskScore, known_habitat: a.knownHabitat }))
+    explanation: r.explanation, known_habitat: r.knownHabitat, occurrence: r.occurrence || null, occurrence_warning: r.occurrence ? (r.occurrence.category==='potential_not_confirmed' ? 'Potential habitat only — not confirmed presence.' : null) : 'Distribution information not sufficiently verified for this species in this habitat; not a confirmed resident population.', scenario: r.scenario,
+    alternatives: alternatives.map(a => ({ ...a, match_pct: a.matchPct, risk_score: a.riskScore, known_habitat: a.knownHabitat, occurrence_category: a.occurrenceCategory }))
   };
 }
 
@@ -243,6 +243,7 @@ app.get('/api/photos', (req, res) => {
       local: '/assets/' + file })) });
 });
 app.get('/api/stats', (req, res) => res.json(DATA.stats));
+app.get('/api/occurrence', (req, res) => res.json(DATA.occurrence || []));
 app.get('/api/species', (req, res) => res.json(liveSpecies));
 app.get('/api/habitats', (req, res) => res.json(liveHabitats));
 app.get('/api/datasets', (req, res) => res.json(liveDatasets));
