@@ -34,8 +34,11 @@ Team Stallion | Full-stack web app | AI for Climate Change
    Features: temperature rise, rainfall change, forest loss, fire, flood,
    encroachment, plus heat/rain/forest/water/elevation stress. A decision-tree
    classifier (scikit-learn) learns SAFE / WARNING / CRITICAL patterns and
-   predicts a 0-100 risk score with reasons. Prototype scenario data is
-   labelled honestly; production upgrade uses GBIF + WorldClim + Protected
+   predicts a 0-100 risk score with reasons. The 2,280 training rows
+   are model training scenarios generated from actual researched
+   profile ranges, not observed ecological data, and Detector output
+   is a climate scenario projection (projected, not an observed
+   future), labelled honestly; production upgrade uses GBIF + WorldClim + Protected
    Planet raster data.
 8. **Alternative Finder:** The same AI scores every other Nepal habitat for
    that species under the same climate scenario and ranks the best matches,

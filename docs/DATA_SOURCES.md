@@ -1,6 +1,6 @@
 # Wild Escape — Data Sources & Researched Facts
 
-Accessed **2026-12-20**. Authoritative sources first: IUCN Red List, Nepal DNPWC/government censuses, WWF/NTNC, UNESCO, GBIF, Global Forest Watch, FAO, NASA POWER, geoBoundaries. Observed facts are shown separately from prototype Detector model inputs in the UI. Unavailable data is marked unavailable, never invented.
+Accessed **2026-12-20**. Authoritative sources first: IUCN Red List, Nepal DNPWC/government censuses, WWF/NTNC, UNESCO, GBIF, Global Forest Watch, FAO, NASA POWER, geoBoundaries. Observed facts are shown separately from derived Detector model inputs in the UI. Labels are observed / derived / projection: Detector output is a climate scenario projection based on actual researched inputs, never presented as an observed future. Unavailable data is marked unavailable, never invented.
 
 ## Headline stats — recomputed from dataset files (all match)
 

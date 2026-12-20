@@ -104,8 +104,10 @@ other security headers. Request bodies are capped at 64 KB.
   45–<70, CRITICAL ≥70, plus hard ecological limits and the ecological
   squeeze rule. It needs no API key and is numerically identical in
   `backend/detector.py` and `frontend/js/detector.js` (verified on 6 cases).
-  A pure-Python decision tree trained on prototype scenarios
-  (`model/train_model.py`, 2,280 rows) reaches 91.89% test accuracy at
+  A pure-Python decision tree trained on 2,280 model training
+  scenarios generated from actual researched species/habitat profile
+  ranges (`model/train_model.py`; not observed ecological data) reaches
+  91.89% test accuracy at
   reproducing the prototype labelling — that is **not** field-validated
   ecological accuracy, and we say so.
 - **Assistant AI** is a pretrained LLM via the provider router, **grounded**
@@ -120,7 +122,7 @@ other security headers. Request bodies are capped at 64 KB.
   (why critical, alternatives, forest loss, warming, methodology, ranger
   actions, species) are answered in all three.
 
-Demo calibration (labelled simulated demo): Red Panda + Langtang,
+Demo calibration (labelled scenario-projection demo, based on actual researched inputs): Red Panda + Langtang,
 +3 °C / −30% rain / 40% forest loss / fire 10 / encroachment 10 →
 **CRITICAL 72/100**; top alternative **Makalu Barun 86% match, SAFE**,
 then Sagarmatha, Kanchenjunga, Annapurna.
@@ -131,8 +133,9 @@ Headline stats/charts are computed at startup from downloaded files in
 `data/external/` (GFW/OWID forest loss, FAO forest share, OWID anomaly/CO₂,
 GBIF occurrences, geoBoundaries maps, NASA POWER points annualised with
 least-squares trends: Sagarmatha +0.22 °C/decade, Kanchenjunga +0.20).
-Every response labels **Observed dataset / Derived indicator / Prototype
-estimate / Simulated scenario**. Curated species/habitat profiles are
+Every response labels **Observed dataset / Derived indicator /
+Climate scenario projection** (projected from actual researched
+inputs, never presented as an observed future). Curated species/habitat profiles are
 prototype model inputs, not real-time measurements. GBIF records are not
 population size or real-time locations. Tree cover loss ≠ deforestation.
 Match ≠ survival probability. Pending (shown unavailable, never invented):

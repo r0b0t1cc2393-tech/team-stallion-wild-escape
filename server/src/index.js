@@ -14,6 +14,7 @@ const createDetector = require('./detector');
 const assistant = require('./assistant');
 const supabase = require('./supabase');
 const { autoSeed, loadBoardPins } = require('./seed-data');
+const { loadLatestDaily } = require('./daily-data');
 
 const DATA = loadAll();
 let detector = createDetector(DATA);
@@ -172,6 +173,10 @@ app.get('/api/stats', (req, res) => res.json(DATA.stats));
 app.get('/api/species', (req, res) => res.json(liveSpecies));
 app.get('/api/habitats', (req, res) => res.json(liveHabitats));
 app.get('/api/datasets', (req, res) => res.json(liveDatasets));
+/* Daily actual data: GBIF counts + Open-Meteo habitat climate + NASA POWER,
+   refreshed by scripts/update-daily-data.mjs (GitHub Action, daily).
+   Honest unavailable payload when the bundled file is absent. */
+app.get('/api/data/latest', (req, res) => res.json(loadLatestDaily()));
 
 const findByName = (list, name) => list.find(x => x.name.toLowerCase() === String(name || '').trim().toLowerCase());
 app.get('/api/species/:name', (req, res) => {
@@ -275,9 +280,9 @@ app.post('/api/report', (req, res) => {
     res.type('text/plain').set('Content-Disposition', 'attachment; filename="wild-escape-ranger-handout.txt"').send([
       'WILD ESCAPE — RANGER HANDOUT', 'Team Stallion · Nepal Conservation Intelligence', 'Generated: ' + new Date().toISOString().slice(0, 10), '',
       `Species: ${out.species} (${out.scientific_name})`, `Habitat: ${out.habitat}, ${out.region}`,
-      `Status: ${out.status} · Risk score: ${out.risk_score}/100 (simulated scenario)`,
+      `Status: ${out.status} · Risk score: ${out.risk_score}/100 (climate scenario projection based on actual data; not an observed future)`,
       `Scenario: +${s.tempRise}°C, rainfall ${s.rainChange}%, forest loss ${s.forestLoss}%, fire ${s.fire}%, flood ${s.flood}%, encroachment ${s.encroachment}%`,
-      `Future climate: ${out.future_temp_c}°C, ${out.future_rain_mm} mm rainfall, ${out.future_forest_pct}% forest cover`, '',
+      `Projected future climate (not observed): ${out.future_temp_c}°C, ${out.future_rain_mm} mm rainfall, ${out.future_forest_pct}% forest cover`, '',
       out.explanation, '', 'Top alternative refuges:',
       ...out.alternatives.slice(0, 4).map((a, i) => `${i + 1}. ${a.habitat} — ${a.matchPct}% match, ${a.status} (risk ${a.riskScore}/100)`),
       '', 'Ranger actions:', ...out.ranger_actions.map(a => '- ' + a), '',

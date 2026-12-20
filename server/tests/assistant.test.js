@@ -123,3 +123,16 @@ test('sanitizeProviderMessage strips keys and truncates', () => {
   assert.match(out, /redacted/);
   assert.ok(a.sanitizeProviderMessage('x'.repeat(500)).length <= 240);
 });
+
+test('system prompt: clean markdown, capped tables, no HTML, source/date, observed vs projection', () => {
+  const sys = a.buildOpenAIMessages({ question: 'Compare habitats', context: '', history: [], attachments: [] })[0].content;
+  assert.match(sys, /clean Markdown only/);
+  assert.match(sys, /never HTML/);
+  assert.match(sys, /never <br> tags/);
+  assert.match(sys, /Markdown table when comparing or listing structured data/);
+  assert.match(sys, /at most 4 columns/);
+  assert.match(sys, /source and date or year range/);
+  assert.match(sys, /observed\/actual data versus simulated\/projected/);
+  const gem = a.buildGeminiBody({ question: 'Compare habitats', context: '', history: [], attachments: [] });
+  assert.equal(gem.systemInstruction.parts[0].text, sys);
+});

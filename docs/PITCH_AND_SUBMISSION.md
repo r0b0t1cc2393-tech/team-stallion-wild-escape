@@ -87,7 +87,9 @@ Start before demo: `RUN_WILD_ESCAPE.bat` → http://localhost:5000
 
 - "Is this real data?" — Forest, climate, occurrence and map data are real
   public datasets, credited in `data/external/README_DATASETS.md`. Species
-  and habitat profiles are curated for the one-day prototype.
+  and habitat profiles are curated from researched sources for the
+  one-day prototype. Detector output is a climate scenario projection
+  based on those actual inputs — projected, never an observed future.
 - "Is it an official alert?" — No. It is decision support / early-warning
   prototype. Production needs WDPA boundaries, WorldClim/ICIMOD rasters,
   district forest-loss layers and ranger validation.

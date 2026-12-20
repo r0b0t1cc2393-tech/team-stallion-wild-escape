@@ -36,11 +36,12 @@ const PROVIDERS = [
     visionModel: () => process.env.OPENROUTER_VISION_MODEL || 'openrouter/free',
     supports: { text: true, image: true, video: false }, pingTimeoutMs: 30000, chatTimeoutMs: 60000 }
 ];
+const { dailyContextText } = require('./daily-data');
 const byName = Object.fromEntries(PROVIDERS.map(p => [p.name, p]));
 const cooldown = {};
 const configured = () => PROVIDERS.filter(p => process.env[p.env]).map(p => p.name);
 
-const SYSTEM = 'You are Wild Escape Assistant for Nepal conservation. Answer only from this grounded context and known dataset facts: Nepal tree-cover loss 52,133 ha 2001-2024 (GFW), agriculture 23,320 ha, wildfire 4,845 ha, peak 2009 5,028 ha; forest share 40.10% 1990 to 43.71% 2025 (FAO); temperature anomaly +0.87C in 2024; GBIF 1,142 occurrence points (records, not population); 6 species, 13 habitats, 75 districts. Detector risk = 0.24 heat + 0.14 rain + 0.20 forest + 0.10 water + 0.10 elevation + 0.10 threats + 0.12 scenario. SAFE <45, WARNING 45-69, CRITICAL >=70. Researched facts (docs/DATA_SOURCES.md): tiger Nepal 429 (2026 survey, EN), rhino Nepal 752 (2021 count, VU), elephant ~200 resident +130-150 migrants (EN), red panda Nepal 317-552 estimate no census (EN), snow leopard Nepal 397 CI331-476 (2025, VU), gharial Rapti+Narayani 366 counted Dec 2025 not national total (CR). Shey Phoksundo area 2,712 km2 after 2025 Chhayanath split. GBIF 1,142 mapped sample of 1,789 records. Match % is prototype suitability ranking, not survival probability. If the user attaches an image, video or text file, describe/analyse what is actually in the attachment and relate it to Nepal conservation only where relevant; do not invent details you cannot see. Reply in the same language/script as the user (English, Roman Nepali, or Devanagari Nepali); if there is no question text, reply in English. Be concise, honest about simulated vs observed.';
+const SYSTEM = 'You are Wild Escape Assistant for Nepal conservation. Answer only from this grounded context and known dataset facts: Nepal tree-cover loss 52,133 ha 2001-2024 (GFW), agriculture 23,320 ha, wildfire 4,845 ha, peak 2009 5,028 ha; forest share 40.10% 1990 to 43.71% 2025 (FAO); temperature anomaly +0.87C in 2024; GBIF 1,142 occurrence points (records, not population); 6 species, 13 habitats, 75 districts. Detector risk = 0.24 heat + 0.14 rain + 0.20 forest + 0.10 water + 0.10 elevation + 0.10 threats + 0.12 scenario. SAFE <45, WARNING 45-69, CRITICAL >=70. Researched facts (docs/DATA_SOURCES.md): tiger Nepal 429 (2026 survey, EN), rhino Nepal 752 (2021 count, VU), elephant ~200 resident +130-150 migrants (EN), red panda Nepal 317-552 estimate no census (EN), snow leopard Nepal 397 CI331-476 (2025, VU), gharial Rapti+Narayani 366 counted Dec 2025 not national total (CR). Shey Phoksundo area 2,712 km2 after 2025 Chhayanath split. GBIF 1,142 mapped sample of 1,789 records. Match % is prototype suitability ranking, not survival probability. If the user attaches an image, video or text file, describe/analyse what is actually in the attachment and relate it to Nepal conservation only where relevant; do not invent details you cannot see. Reply in the same language/script as the user (English, Roman Nepali, or Devanagari Nepali); if there is no question text, reply in English. Be concise, honest about projected scenario outcomes vs observed data, and never present a projection as an observed future. FORMAT: reply in clean Markdown only — never HTML and never <br> tags. Use a Markdown table when comparing or listing structured data (species, habitats, years, values), with at most 4 columns, short cell text and units in the header row. Otherwise use a short heading and/or bullets, keep paragraphs brief, and bold only key figures. Cite the source and date or year range for factual claims (for example "GFW, 2001-2024"). Clearly label observed/actual data versus projected scenario values, and never present a projection, prototype score or match % as a measured fact. Be concise.';
 
 /* ---------------- attachment validation ---------------- */
 const MB = 1024 * 1024;
@@ -113,6 +114,13 @@ function cleanHistory(history) {
     .map(h => ({ role: h.role === 'user' ? 'user' : 'assistant', content: String(h.content || '').slice(0, 1000) }))
     .filter(h => h.content);
 }
+/* System prompt = grounded SYSTEM + daily actual-data summary (when the
+   daily file exists) + current prediction context. */
+function systemText(context) {
+  let daily = '';
+  try { daily = dailyContextText(); } catch (e) { daily = ''; }
+  return SYSTEM + daily + (context ? ' Current prediction: ' + context : '');
+}
 function buildOpenAIMessages({ question, context, history, attachments }) {
   const atts = attachments || [];
   const images = atts.filter(a => a.kind === 'image');
@@ -122,7 +130,7 @@ function buildOpenAIMessages({ question, context, history, attachments }) {
        ...images.map(a => ({ type: 'image_url', image_url: { url: `data:${a.mime};base64,${a.dataBase64}` } }))]
     : text;
   return [
-    { role: 'system', content: SYSTEM + (context ? ' Current prediction: ' + context : '') },
+    { role: 'system', content: systemText(context) },
     ...cleanHistory(history),
     { role: 'user', content: userContent }
   ];
@@ -136,7 +144,7 @@ function buildGeminiBody({ question, context, history, attachments }) {
     }
   }
   return {
-    systemInstruction: { parts: [{ text: SYSTEM + (context ? ' Current prediction: ' + context : '') }] },
+    systemInstruction: { parts: [{ text: systemText(context) }] },
     contents: [
       ...cleanHistory(history).map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
       { role: 'user', parts }
@@ -294,6 +302,6 @@ async function testProviders() {
 
 module.exports = {
   ask, configured, PROVIDERS, validateAttachments, providerOrder,
-  buildOpenAIMessages, buildGeminiBody, categorizeError, sanitizeProviderMessage, testProviders, LIMITS,
+  buildOpenAIMessages, buildGeminiBody, systemText, categorizeError, sanitizeProviderMessage, testProviders, LIMITS,
   _clearCooldown: () => { for (const k of Object.keys(cooldown)) delete cooldown[k]; }
 };

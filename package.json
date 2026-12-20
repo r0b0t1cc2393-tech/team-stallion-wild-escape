@@ -10,6 +10,7 @@
     "seed": "node server/seed.js",
     "setup-keys": "node server/setup-keys.js",
     "seed:supabase": "node server/seed-supabase.js",
+    "update:daily": "node scripts/update-daily-data.mjs",
     "test": "node --test \"server/tests/*.test.js\""
   },
   "devDependencies": {

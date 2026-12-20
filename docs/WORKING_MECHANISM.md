@@ -214,7 +214,7 @@ Climate scenario:
 - forest loss 0-60%
 - extra fire / flood / encroachment 0-50 each
 
-### 4.2 Future climate
+### 4.2 Projected future climate (scenario projection, not observed)
 
 ```text
 futureTemp   = habitatTemp + tempRise
@@ -267,8 +267,9 @@ Validation:
 - 2050 severe: 8 of 28 known pairs CRITICAL
 
 An earlier pure-Python decision-tree prototype also exists in
-`model/train_model.py` (2,280 generated scenarios, 91.89% test
-accuracy). The shipped detector uses the transparent stress model
+`model/train_model.py` (2,280 model training scenarios generated
+from actual researched species/habitat profile ranges — not observed
+ecological data — 91.89% test accuracy). The shipped detector uses the transparent stress model
 because judges and rangers can inspect every reason.
 
 ---
@@ -490,6 +491,9 @@ Report:
 - `.env` gitignored; `.env.example` empty.
 - Static file serving uses basename lookup only.
 - No fake readings presented as real. Curated profiles labelled.
+- Labels are observed / derived / projection: Detector output is a
+  climate scenario projection based on actual researched inputs,
+  never presented as an observed future.
 - Occurrence ≠ population. Correlation ≠ causation.
 - Prototype is decision support, not an official ranger alert.
 - Library and data credits in footer, README and dataset README.

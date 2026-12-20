@@ -85,7 +85,7 @@ Plus: a **real Nepal map** (geoBoundaries 7 provinces + 75 districts + 1,142 GBI
 | Step | Action | Result |
 |---|---|---|
 | 1 | Select **Red Panda** + **Langtang National Park** | Researched species & habitat profiles load |
-| 2 | Scenario: **+3 °C, −30% rainfall, 40% forest loss, fire 10%, flood 0%, encroachment 10%** | Climate stress simulated |
+| 2 | Scenario: **+3 °C, −30% rainfall, 40% forest loss, fire 10%, flood 0%, encroachment 10%** | Climate scenario projection based on actual researched inputs |
 | 3 | Run Detector | 🔴 **CRITICAL — 72/100** with stress reasons |
 | 4 | Open Alternative Finder | 🟢 **Makalu Barun — 86% match, SAFE**, ranked #1 |
 | 5 | Ask Assistant (EN / नेपाली / Roman Nepali), attach photo/video | Grounded explanation from real API |
@@ -98,14 +98,14 @@ This exact result is verified by automated tests and `POST /api/predict` (see [A
 | Page | What it does |
 |---|---|
 | **Home** | Evidence stats with source labels, Quick Detector, featured habitats, species strip, real forest-loss + temperature charts |
-| **Detector** | 01 Species → 02 Habitat → 03 Scenario sliders (temperature rise, rainfall change, forest loss, fire, flood, encroachment); animated risk ring, current-vs-future climate, 7 stress bars, reasons, ranger actions |
+| **Detector** | 01 Species → 02 Habitat → 03 Scenario sliders (temperature rise, rainfall change, forest loss, fire, flood, encroachment); animated risk ring, current-vs-projected-future climate, 7 stress bars, reasons, ranger actions |
 | **Alternatives** | Ranked refuges with match % + status, current-vs-alternative comparison table, map view |
 | **Map** | Leaflet real Nepal: country/province/district boundaries, 1,142 GBIF points, habitat risk markers; keyless Google Maps toggle for roads/terrain context (Data Map remains authoritative for risk/GBIF/districts) |
 | **Species** | Explorer + detail for 6 species: IUCN status, Nepal/global population, distribution, elevation, diet, size, lifespan, threats, conservation, climate sensitivity, source links |
 | **Habitats** | Explorer + detail for 13 habitats: category, area, established year, elevation range, districts, key species, threats, management, climate note |
 | **Discovery Board** | 25 curated pins; saving persists (Supabase when connected) |
 | **Assistant** | Bilingual chat, attach/drag-drop/paste image, video, text files; provider status pills; **Test API keys** button; honest error if no key works |
-| **Methodology & Datasets** | Formula, datasets, sources, observed/derived/prototype/simulated labelling, limitations |
+| **Methodology & Datasets** | Formula, datasets, sources, observed/derived/projection labelling, limitations |
 | **Report** | Ranger report download (text/JSON/CSV) + print handout |
 
 UI: premium Himalayan-editorial design (warm ivory, deep navy, Aegean, forest, gold), DM Serif Display / Inter / Caveat, custom CSS (no Tailwind CDN), inline SVG icons, left-rail navigation, Ctrl-K command palette, dark theme, mobile bottom navigation, toasts. Selection, scenario, theme and saved pins persist across pages.
@@ -124,8 +124,8 @@ SAFE < 45   ·   WARNING 45–69   ·   CRITICAL ≥ 70
 ```
 
 - **Hard ecological limits** (temperature far beyond tolerance, elevation mismatch) and an **ecological squeeze rule** (forest far below species minimum under a strong scenario) can force CRITICAL even when average stress looks moderate — in nature, one broken limit is enough.
-- Output includes the score, status, per-component stress, plain-language reasons, current-vs-future comparison and ranger actions.
-- A companion decision-tree model (`model/train_model.py`, 2,280 scenario rows, **91.89% prototype test accuracy**) validates detector logic locally. It is a prototype validation, not a field-validated ecological forecast.
+- Output includes the score, status, per-component stress, plain-language reasons, current-vs-projected-future comparison and ranger actions.
+- A companion decision-tree model (`model/train_model.py`, **91.89% prototype test accuracy**) validates detector logic locally. Its 2,280 training rows are model training scenarios generated from actual researched species/habitat profile ranges — not observed ecological data. It is a prototype validation, not a field-validated ecological forecast.
 - Detector tolerances/threat scores are **Team Stallion prototype inputs**, labelled separately from researched facts in the UI and docs.
 
 ## Alternative Finder
@@ -192,7 +192,7 @@ Every headline statistic and chart is **computed from downloaded public datasets
 
 Provenance/licences: [`data/external/README_DATASETS.md`](data/external/README_DATASETS.md). Pending and shown as unavailable: WDPA polygons, ICIMOD land cover, WorldClim/CMIP6 surfaces, district-level GFW loss (needs a GFW API key).
 
-**Honesty rules in the product:** observed ≠ derived ≠ simulated ≠ prototype, each labelled · tree-cover loss ≠ deforestation automatically · correlation ≠ causation · GBIF records ≠ population · match % ≠ survival probability · scenario output = simulated prototype assessment, not a validated forecast · decision support, **not** an official alert system.
+**Honesty rules in the product:** observed ≠ derived ≠ projection, each labelled · tree-cover loss ≠ deforestation automatically · correlation ≠ causation · GBIF records ≠ population · match % ≠ survival probability · scenario output = climate scenario projection based on actual researched inputs (projected, never an observed future), not a validated forecast · decision support, **not** an official alert system.
 
 ## Tech Stack
 
@@ -324,7 +324,7 @@ For a fresh Supabase project: create project → SQL Editor → run `supabase/sc
 
 ## AI Assistant — Providers & Multimodal
 
-- **Grounded:** retrieval over 49 sourced fact chunks from this repo's datasets + current prediction context; cite sources, label observed/prototype/simulated, say "unknown" instead of inventing. Retrieval-grounded assistance, not LLM fine-tuning.
+- **Grounded:** retrieval over 49 sourced fact chunks from this repo's datasets + current prediction context; cite sources, label observed/derived/projection, say "unknown" instead of inventing. Retrieval-grounded assistance, not LLM fine-tuning.
 - **Languages:** answers in the user's language — English, Roman Nepali, Devanagari.
 - **Routing:** text Groq → Gemini → NVIDIA NIM → OpenRouter · image Gemini → OpenRouter → Groq vision · **video Gemini only** · text files extracted into the prompt.
 - **Attachments:** paperclip / drag-drop / paste; max 4 per message; image ≤10 MB (auto-resized over 2 MB), video ≤50 MB locally (short clips recommended), text `.txt/.md/.csv/.json` ≤1 MB. Media is sent to the provider for that answer only; chat metadata (not raw media) may be saved to Supabase.
@@ -405,7 +405,7 @@ Image chat uses `attachments: [{ "name": "photo.jpg", "mime": "image/jpeg", "dat
 - Legacy Python backend: **12/12 pass**.
 - API QA sprint: **114 pass / 0 fail**; interaction QA **176/177** (only external map tiles blocked by sandbox proxy; offline-basemap notice added); 36 screenshots reviewed.
 - Assistant evaluation: **31/31** judge-style questions incl. 8 Nepali/Roman-Nepali (legacy harness).
-- Detector validation: decision tree **91.89%** prototype test accuracy on 2,280 scenario rows.
+- Detector validation: decision tree **91.89%** prototype test accuracy on 2,280 model training scenarios generated from actual researched profile ranges (not observed ecological data).
 - Fresh-extract ZIP verification: install OK, home 200, health honest, demo predict exact CRITICAL 72 / Makalu 86, secret scan clean, no `.env` in ZIP.
 - Not live-verified in the build VM (no real keys there): real provider answers incl. video, and Supabase seed/query against the live project — verify on the demo laptop/host with `/api/health`, **Test API keys**, and one text/image/video chat.
 

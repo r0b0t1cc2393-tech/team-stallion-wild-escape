@@ -188,6 +188,67 @@ const chartOpts = (unit) => {
   };
 };
 
+/* Daily actual data (GBIF + Open-Meteo + NASA POWER), refreshed daily by
+   scripts/update-daily-data.mjs and served at /api/data/latest. */
+function DailyData() {
+  const [daily, setDaily] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api('/api/data/latest').then(r => r.json())
+      .then(d => { if (live) setDaily(d); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, []);
+  const species = (daily && daily.gbif && daily.gbif.species) || [];
+  const habitats = ((daily && daily.climate && daily.climate.habitats) || [])
+    .filter(h => h.current && h.current.temperature_c != null);
+  const sorted = [...habitats].sort((a, b) => b.current.temperature_c - a.current.temperature_c);
+  const updated = daily && daily.fetched_at
+    ? new Date(daily.fetched_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : null;
+  return (
+    <section className="card panel" aria-label="Daily actual data" style={{ margin: '22px 0' }}>
+      <div className="panel-head">
+        <h3>Daily actual data</h3>
+        <span className="chip chip-source">
+          {updated ? 'Last updated ' + updated + ' · ' + daily.status : 'GBIF · Open-Meteo · NASA POWER'}
+        </span>
+      </div>
+      {failed || (daily && !daily.fetched_at) ? (
+        <p style={{ color: 'var(--muted)' }}>Daily data is unavailable in this deployment right now — nothing is invented to fill the gap. Bundled dataset figures elsewhere on this page still apply.</p>
+      ) : !daily ? (
+        <p style={{ color: 'var(--muted)' }}>Loading latest GBIF counts and habitat climate…</p>
+      ) : (
+        <>
+          {daily.briefing && daily.briefing.text && <p>{daily.briefing.text}</p>}
+          {daily.summary && <p style={{ color: 'var(--muted)' }}>{daily.summary}</p>}
+          <div className="spec-grid" style={{ marginTop: 14 }}>
+            {species.filter(s => s.occurrence_count != null).map(s => (
+              <div className="spec" key={s.scientific_name}>
+                <small>GBIF Nepal records · {s.species}{s.stale ? ' (last known)' : ''}</small>
+                <strong>{fmt(s.occurrence_count)}</strong>
+              </div>
+            ))}
+            {sorted.length > 0 && (
+              <div className="spec"><small>Warmest habitat now · {sorted[0].habitat}</small>
+                <strong>{sorted[0].current.temperature_c}°C</strong></div>
+            )}
+            {sorted.length > 1 && (
+              <div className="spec"><small>Coldest habitat now · {sorted[sorted.length - 1].habitat}</small>
+                <strong>{sorted[sorted.length - 1].current.temperature_c}°C</strong></div>
+            )}
+          </div>
+          <p style={{ color: 'var(--muted)', marginTop: 12 }}>
+            Refreshed daily from public APIs (GBIF occurrence search, Open-Meteo, NASA POWER).
+            GBIF counts are occurrence records, not population size.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Home({ state, setState, go, stats }) {
   const r = state.result, alt = state.alternatives[0];
   const featured = ['Langtang National Park', 'Makalu Barun National Park', 'Chitwan National Park']
@@ -206,7 +267,7 @@ function Home({ state, setState, go, stats }) {
             </div>
             <h3>Eastern &amp; Central Montane Shift</h3>
             <p>Under +3°C warming and −30% monsoon rainfall, mid-elevation bamboo corridors in Langtang face acute desiccation, shifting optimal Red Panda suitability eastward toward Makalu Barun.</p>
-            <a href="#/detector">Inspect Langtang simulation <Icon name="arrow" size={15} /></a>
+            <a href="#/detector">Inspect Langtang scenario projection <Icon name="arrow" size={15} /></a>
           </div>
           <div className="hero-actions">
             <a className="btn btn-primary" href="#/detector">Run Habitat Detector</a>
@@ -245,10 +306,12 @@ function Home({ state, setState, go, stats }) {
         ))}
       </section>
 
-      <SectionHead num="01 · Quick Detector" title="Launch a habitat simulation" sub="Pick a species, habitat and scenario. The full Detector shows stress breakdown, future climate and ranger actions." />
+      <DailyData />
+
+      <SectionHead num="01 · Quick Detector" title="Launch a climate scenario projection" sub="Pick a species, habitat and scenario. The Detector projects risk from actual researched species and habitat inputs — a projected outcome, not an observed future." />
       <div className="quick-grid">
         <div className="card quick-card">
-          <div className="panel-head"><h3>Quick Detector Launch</h3><span className="chip chip-source">Simulated scenario</span></div>
+          <div className="panel-head"><h3>Quick Detector Launch</h3><span className="chip chip-source">Scenario projection · actual data</span></div>
           <div className="field-grid">
             <label className="field">Species
               <select value={state.species} onChange={e => setState({ species: e.target.value })}>
@@ -267,7 +330,7 @@ function Home({ state, setState, go, stats }) {
           <a className="btn btn-primary" href="#/detector" style={{ width: '100%' }}><Icon name="detector" /> Run Detector</a>
         </div>
         <div className="card quick-card">
-          <div className="panel-head"><h3>Locked demo result</h3><span className="chip chip-source">Simulated · Red Panda</span></div>
+          <div className="panel-head"><h3>Locked demo result</h3><span className="chip chip-source">Projected · Red Panda</span></div>
           {r ? (
             <div className="demo-result">
               <span className="score">{r.riskScore}</span>
@@ -325,7 +388,7 @@ function Home({ state, setState, go, stats }) {
       <div className="steps">
         {[['01', 'Detect the risk', 'Choose species + habitat, set a climate scenario, and Detector AI scores seven ecological stresses with hard limits.'],
           ['02', 'Discover the refuge', 'Alternative Finder ranks safer Nepal habitats under the same scenario and compares them side by side on the real Nepal map.'],
-          ['03', 'Protect the wild', 'Ranger actions, a multimodal bilingual Assistant (image, video, text) and a printable handout turn the simulation into a field-ready plan.']]
+          ['03', 'Protect the wild', 'Ranger actions, a multimodal bilingual Assistant (image, video, text) and a printable handout turn the scenario projection into a field-ready plan.']]
           .map(([n, t, p]) => <div className="card step" key={n}><div className="step-num">{n}</div><h3>{t}</h3><p>{p}</p></div>)}
       </div>
       <div className="story-band">
@@ -337,7 +400,7 @@ function Home({ state, setState, go, stats }) {
         </div>
         <div className="card panel">
           <span className="eyebrow">Honest by design</span>
-          <h3 style={{ margin: '10px 0' }}>Observed, derived, prototype, simulated — labelled.</h3>
+          <h3 style={{ margin: '10px 0' }}>Observed, derived, projection — labelled.</h3>
           <p style={{ color: 'var(--muted)', margin: 0 }}>GBIF records are not population. Match % is not survival probability. Pending datasets (WDPA, ICIMOD, WorldClim) are marked unavailable, never invented.</p>
           <p style={{ marginTop: 14 }}><a href="#/methodology">Read methodology &amp; datasets</a></p>
         </div>
@@ -360,7 +423,7 @@ function Detector({ state, setState, analyze, busy, toast }) {
   return (
     <div className="fade-in">
       <div className="page-head">
-        <div className="eyebrow">Detector AI · Simulated scenario</div>
+        <div className="eyebrow">Detector AI · Climate scenario projection based on actual data</div>
         <h1>Habitat Detector</h1>
         <p className="lede">Seven ecological stresses, hard ecological limits, one honest risk score. Demo locked: Red Panda + Langtang at +3°C / −30% rain = CRITICAL 72.</p>
       </div>
@@ -393,8 +456,8 @@ function Detector({ state, setState, analyze, busy, toast }) {
             </div>
           </section>
           <section className="card detector-step">
-            <div className="num-label">03 · Scenario</div><h2>Set the climate future</h2>
-            <p className="sub">A user simulation, not a forecast. Presets or fine-tune each pressure.</p>
+            <div className="num-label">03 · Scenario</div><h2>Set the projected climate scenario</h2>
+            <p className="sub">A climate scenario projection based on actual researched inputs — projected, not an observed future or a forecast. Presets or fine-tune each pressure.</p>
             <div className="preset-row">
               {Object.keys(PRESETS).map(p => (
                 <button type="button" key={p} className={'preset' + (state.preset === p ? ' active' : '')}
@@ -417,12 +480,12 @@ function Detector({ state, setState, analyze, busy, toast }) {
             </div>
             <button type="button" className="btn btn-primary" style={{ width: '100%', marginTop: 22, padding: 15 }}
               disabled={busy} onClick={() => analyze(true)}>
-              <Icon name="detector" /> {busy ? 'Simulating ecological stress…' : 'Analyze Habitat'}
+              <Icon name="detector" /> {busy ? 'Projecting ecological stress…' : 'Analyze Habitat'}
             </button>
           </section>
         </div>
         <aside className="card result-panel" aria-live="polite">
-          <div className="panel-head"><h3>Risk verdict</h3><span className="chip chip-source">Simulated</span></div>
+          <div className="panel-head"><h3>Risk verdict</h3><span className="chip chip-source">Projected scenario</span></div>
           {r ? (<>
             <div className="ring-wrap">
               <RiskRing score={r.riskScore} status={r.status} />
@@ -438,7 +501,7 @@ function Detector({ state, setState, analyze, busy, toast }) {
                   <div className="row"><span>Temperature</span><strong>{r.current.tempC}°C</strong></div>
                   <div className="row"><span>Rainfall</span><strong>{fmt(r.current.rainMm)} mm</strong></div>
                   <div className="row"><span>Forest cover</span><strong>{r.current.forestPct}%</strong></div></div>
-                <div className="climate-box future"><h4>Future scenario</h4>
+                <div className="climate-box future"><h4>Projected future scenario</h4>
                   <div className="row"><span>Temperature</span><strong>{r.futureTempC}°C</strong></div>
                   <div className="row"><span>Rainfall</span><strong>{fmt(r.futureRainMm)} mm</strong></div>
                   <div className="row"><span>Forest cover</span><strong>{r.futureForestPct}%</strong></div></div>
@@ -508,7 +571,7 @@ function Alternatives({ state, setState, go }) {
           </article>
         ))}
       </div>
-      <SectionHead num="Comparison" title="Side by side, same future" sub="Risk and match computed by the same Detector AI formula for every habitat." />
+      <SectionHead num="Comparison" title="Side by side, same projected scenario" sub="Risk and match computed by the same Detector AI formula for every habitat." />
       <div className="card table-wrap">
         <table className="data">
           <thead><tr><th>Habitat</th><th>Region</th><th>Match</th><th>Risk</th><th>Status</th><th>Elevation</th><th>Area</th><th>Known habitat</th></tr></thead>
@@ -583,7 +646,7 @@ function MapPage({ state, setState }) {
       const color = !r ? '#68737D' : r.status === 'CRITICAL' ? '#C94C4C' : r.status === 'WARNING' ? '#D99A32' : '#347A58';
       L.circleMarker([h.lat, h.lon], { radius: h.name === state.habitat ? 13 : 10, color: '#fff', weight: 2.5, fillColor: color, fillOpacity: .95 })
         .bindPopup('<strong>' + h.name + '</strong><br>' + h.region + ' · ' + fmt(h.elevationM) + ' m<br>' +
-          (r ? state.species + ': <strong>' + r.status + ' ' + r.riskScore + '/100</strong> (simulated)' : ''))
+          (r ? state.species + ': <strong>' + r.status + ' ' + r.riskScore + '/100</strong> (projected scenario)' : ''))
         .on('click', () => setState({ habitat: h.name }))
         .bindTooltip(h.name.replace(' National Park', ' NP'), { permanent: h.name === state.habitat, direction: 'top', offset: [0, -12], className: 'map-selected-label' })
         .addTo(riskLayer);
@@ -661,7 +724,7 @@ function MapPage({ state, setState }) {
             <span><i style={{ background: '#D99A32' }} />WARNING</span>
             <span><i style={{ background: '#C94C4C' }} />CRITICAL</span>
             <span><i style={{ background: '#7FC3E8' }} />GBIF occurrence record</span>
-            <span>Risk = simulated scenario for {state.species}</span>
+            <span>Risk = climate scenario projection based on actual data for {state.species} (projected, not observed)</span>
             {tileMsg && <span role="status">{tileMsg}</span>}
             {tab === 'google' && <a href={'https://www.google.com/maps/search/' + encodeURIComponent(selected.name + ', Nepal')} target="_blank" rel="noreferrer">Open in Google Maps</a>}
           </div>
@@ -869,7 +932,7 @@ function HabitatDetail({ name, state, setState, go }) {
         <aside className="card panel">
           <h3>Current scenario risk</h3>
           {risk && <p style={{ margin: '12px 0' }}><span className={statusClass(risk.status)}>{risk.status} · {risk.riskScore}/100</span></p>}
-          <p style={{ color: 'var(--muted)' }}>{state.species} under +{state.scenario.tempRise}°C, {state.scenario.rainChange}% rain, {state.scenario.forestLoss}% forest loss (simulated).</p>
+          <p style={{ color: 'var(--muted)' }}>{state.species} under +{state.scenario.tempRise}°C, {state.scenario.rainChange}% rain, {state.scenario.forestLoss}% forest loss (projected scenario, not an observed future).</p>
           <button type="button" className="btn btn-primary" style={{ width: '100%', marginBottom: 10 }}
             onClick={() => { setState({ habitat: h.name }); go('detector'); }}>Run Detector here</button>
           <button type="button" className="btn btn-ghost" style={{ width: '100%' }}
@@ -900,7 +963,7 @@ const BOARD_PINS = [
   text: [
     'Field note: what the Detector scenario means on the ground here.',
     'Why this place matters for climate-resilient habitat planning.',
-    'Evidence, honestly labelled — observed, derived, prototype or simulated.',
+    'Evidence, honestly labelled — observed, derived or projection.',
     'A ranger-ready idea from the Wild Escape intelligence board.',
     'Corridors, elevation and monsoon shifts — the story in one pin.'
   ][i % 5] + ' (' + subject + ')'
@@ -1019,13 +1082,372 @@ function AttachmentPreview({ a, onRemove }) {
     </div>
   );
 }
-const DB_STATUS = {
-  supabase: ['Supabase connected', 'ok', 'Database is connected and reachable.'],
-  'not-configured': ['Supabase not configured', 'warn', 'Run SETUP_KEYS.bat, add your Supabase URL and key, then restart the server.'],
-  unreachable: ['Supabase unreachable', 'bad', 'Check the Supabase URL/key (SETUP_KEYS.bat) and your internet, then press Test API keys again.']
-};
+/* ---- Assistant markdown: parsed to React elements, never raw HTML ----
+   Raw <br> becomes a line break; other HTML tags are stripped (paired
+   strong/em/code/li/heading tags become their markdown equivalents) and
+   all remaining text is rendered as React text nodes, so it is escaped.
+   Links render only for http/https URLs, with rel="noopener noreferrer". */
+const MD_BR = '\u0001';
+function mdDecodeEntities(s) {
+  return String(s).replace(/&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos|nbsp);/g, (m, e) => {
+    if (e[0] === '#') {
+      const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : m;
+    }
+    return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' }[e] || m;
+  });
+}
+function mdPreprocess(src) {
+  let s = String(src == null ? '' : src).replace(/\r\n?/g, '\n');
+  s = s.replace(/<!--[\s\S]*?-->/g, '');
+  s = s.replace(/<a\s[^>]*href\s*=\s*["'](https?:\/\/[^"'\s<>]+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi,
+    (m, url, label) => '[' + label.replace(/[[\]]/g, '') + '](' + url + ')');
+  s = s.replace(/<(https?:\/\/[^>\s]+)>/gi, '$1');
+  s = s.replace(/<br\s*\/?>/gi, MD_BR);
+  s = s.replace(/<hr\s*\/?>/gi, '\n\n---\n\n');
+  s = s.replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi,
+    (m, level, t) => '\n\n' + '#'.repeat(Number(level)) + ' ' + t.trim() + '\n\n');
+  s = s.replace(/<\/tr\s*>/gi, '\n').replace(/<t[dh]\b[^>]*>/gi, ' | ').replace(/<\/t[dh]\s*>/gi, '');
+  s = s.replace(/<li\b[^>]*>([\s\S]*?)<\/li\s*>/gi, '\n- $1');
+  s = s.replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, '**$2**');
+  s = s.replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, '*$2*');
+  s = s.replace(/<code\b[^>]*>([\s\S]*?)<\/code\s*>/gi, '`$1`');
+  s = s.replace(/<(s|del)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi, '~~$2~~');
+  s = s.replace(/<\/?(p|div|section|article|blockquote|ul|ol|table|thead|tbody|tr)\b[^>]*>/gi, '\n\n');
+  s = s.replace(/<\/?[a-zA-Z][^>]*>/g, '');
+  return s;
+}
+function mdSafeUrl(url) {
+  try {
+    const u = new URL(String(url || '').trim());
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null;
+  } catch (e) { return null; }
+}
+function mdParseLink(s, i) {
+  let depth = 0, j = i;
+  for (; j < s.length; j++) {
+    if (s[j] === '\\') { j++; continue; }
+    if (s[j] === '[') depth++;
+    else if (s[j] === ']' && --depth === 0) break;
+  }
+  if (j >= s.length || s[j + 1] !== '(') return null;
+  let pdepth = 0, k = j + 1;
+  for (; k < s.length; k++) {
+    if (s[k] === '\\') { k++; continue; }
+    if (s[k] === '(') pdepth++;
+    else if (s[k] === ')' && --pdepth === 0) break;
+  }
+  if (k >= s.length) return null;
+  const inside = s.slice(j + 2, k).trim();
+  const m = inside.match(/^<?([^\s<>]+)>?(?:\s+["'(][\s\S]*)?$/);
+  if (!m) return null;
+  return { label: s.slice(i + 1, j), url: m[1], end: k + 1 };
+}
+function mdFindClosing(s, from, delim) {
+  let idx = s.indexOf(delim, from);
+  while (idx !== -1) {
+    const before = s[idx - 1], after = s[idx + delim.length] || '';
+    const escaped = before === '\\';
+    const flanking = before && !/\s/.test(before);
+    const singleStarPartOfDouble = delim === '*' && (before === '*' || after === '*');
+    const singleUnderPartOfDouble = delim === '_' && (before === '_' || after === '_');
+    const underInsideWord = delim.includes('_') && /[A-Za-z0-9]/.test(after);
+    if (!escaped && flanking && !singleStarPartOfDouble && !singleUnderPartOfDouble && !underInsideWord) return idx;
+    idx = s.indexOf(delim, idx + 1);
+  }
+  return -1;
+}
+function renderInline(text, key) {
+  const s = String(text == null ? '' : text);
+  const out = [];
+  let buf = '', i = 0, n = 0;
+  const nextKey = () => key + '-' + (n++);
+  const flush = () => { if (buf) { out.push(mdDecodeEntities(buf)); buf = ''; } };
+  const push = node => { flush(); out.push(node); };
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === MD_BR) { push(<br key={nextKey()} />); i++; continue; }
+    if (ch === '\\' && i + 1 < s.length && '\\`*_[]()#+-.!|~<>'.includes(s[i + 1])) {
+      buf += s[i + 1]; i += 2; continue;
+    }
+    if (ch === '`') {
+      const run = s.slice(i).match(/^`+/)[0];
+      const end = s.indexOf(run, i + run.length);
+      if (end > i) {
+        const code = s.slice(i + run.length, end).split(MD_BR).join('\n');
+        push(<code className="md-code" key={nextKey()}>{mdDecodeEntities(code)}</code>);
+        i = end + run.length; continue;
+      }
+    }
+    if (ch === '!' && s[i + 1] === '[') {
+      const link = mdParseLink(s, i + 1);
+      if (link) {
+        const safe = mdSafeUrl(link.url), nodeKey = nextKey();
+        push(safe
+          ? <a className="md-link" key={nodeKey} href={safe} target="_blank" rel="noopener noreferrer">{renderInline(link.label, nodeKey + 'x')}</a>
+          : <span key={nodeKey}>{renderInline(link.label, nodeKey + 'x')}</span>);
+        i = link.end; continue;
+      }
+    }
+    if (ch === '[') {
+      const link = mdParseLink(s, i);
+      if (link) {
+        const safe = mdSafeUrl(link.url);
+        if (safe) {
+          const nodeKey = nextKey();
+          push(<a className="md-link" key={nodeKey} href={safe} target="_blank" rel="noopener noreferrer">{renderInline(link.label, nodeKey + 'x')}</a>);
+        } else buf += link.label;
+        i = link.end; continue;
+      }
+    }
+    if ((s.startsWith('http://', i) || s.startsWith('https://', i)) &&
+        (i === 0 || /[\s(]/.test(s[i - 1]))) {
+      const m = s.slice(i).match(/^https?:\/\/[^\s<>()[\]{}"']+/);
+      if (m) {
+        const url = m[0].replace(/[.,;:!?]+$/, '');
+        const safe = mdSafeUrl(url);
+        if (safe) {
+          push(<a className="md-link" key={nextKey()} href={safe} target="_blank" rel="noopener noreferrer">{url}</a>);
+          i += url.length; continue;
+        }
+      }
+    }
+    const delim = ['***', '___', '**', '__', '~~', '*', '_'].find(d => s.startsWith(d, i));
+    if (delim) {
+      const prevOk = !delim.includes('_') || i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]);
+      const nextCh = s[i + delim.length] || '';
+      if (prevOk && nextCh && !/\s/.test(nextCh)) {
+        const end = mdFindClosing(s, i + delim.length, delim);
+        if (end > i + delim.length) {
+          const nodeKey = nextKey();
+          const inner = renderInline(s.slice(i + delim.length, end), nodeKey + 'x');
+          push(delim.length === 3
+            ? <strong className="md-strong" key={nodeKey}><em>{inner}</em></strong>
+            : (delim === '**' || delim === '__')
+              ? <strong className="md-strong" key={nodeKey}>{inner}</strong>
+              : delim === '~~'
+                ? <del key={nodeKey}>{inner}</del>
+                : <em key={nodeKey}>{inner}</em>);
+          i = end + delim.length; continue;
+        }
+      }
+    }
+    buf += ch; i++;
+  }
+  flush();
+  return out;
+}
+const MD_LIST_RE = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+const MD_HEADING_RE = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+const MD_FENCE_RE = /^\s*(```+|~~~+)\s*([\w+-]*)\s*$/;
+const MD_HR_RE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
+const MD_QUOTE_RE = /^\s{0,3}>\s?(.*)$/;
+const mdIsBlank = line => !String(line).trim();
+function mdSplitRow(line) {
+  let s = String(line).trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+  const cells = [];
+  let cur = '', inCode = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '\\' && s[i + 1] === '|') { cur += '\\|'; i++; continue; }
+    if (ch === '`') inCode = !inCode;
+    if (ch === '|' && !inCode) { cells.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  cells.push(cur);
+  return cells.map(c => c.trim());
+}
+function mdTableAlign(line) {
+  if (!String(line).includes('-')) return null;
+  const cells = mdSplitRow(line);
+  if (!cells.length || !cells.every(c => /^:?-{1,}:?$/.test(c.replace(/\s/g, '')))) return null;
+  return cells.map(c => {
+    const t = c.replace(/\s/g, '');
+    return t.startsWith(':') && t.endsWith(':') ? 'center' : t.endsWith(':') ? 'right' : 'left';
+  });
+}
+function mdLooksTableRow(line) {
+  const t = String(line).trim();
+  return t.includes('|') && !mdTableAlign(t) && mdSplitRow(t).length >= 2;
+}
+function mdRenderTable(header, rows, aligns, key) {
+  const cols = header.length;
+  const cell = (text, idx, rowKey) => renderInline(text == null ? '' : text, rowKey + 'c' + idx);
+  return (
+    <div className="md-table-wrap" key={key} tabIndex={0} role="region" aria-label="Table, scroll sideways for more columns">
+      <table className="md-table">
+        <thead><tr>{header.map((h, idx) => (
+          <th key={idx} scope="col" style={{ textAlign: (aligns && aligns[idx]) || 'left' }}>{cell(h, idx, key + 'h')}</th>
+        ))}</tr></thead>
+        <tbody>{rows.map((row, r) => (
+          <tr key={r}>{Array.from({ length: cols }, (_, idx) => (
+            <td key={idx} style={{ textAlign: (aligns && aligns[idx]) || 'left' }}>{cell(row[idx], idx, key + 'r' + r)}</td>
+          ))}</tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
+function mdParseList(lines, start, key, depth) {
+  const first = lines[start].match(MD_LIST_RE);
+  const baseIndent = first[1].length;
+  const ordered = /\d/.test(first[2]);
+  const startNum = ordered ? parseInt(first[2], 10) : null;
+  const items = [];
+  let i = start;
+  while (i < lines.length) {
+    const m = lines[i].match(MD_LIST_RE);
+    if (m && m[1].length === baseIndent && (/\d/.test(m[2]) === ordered)) {
+      items.push({ text: m[3], children: [] }); i++; continue;
+    }
+    if (mdIsBlank(lines[i])) {
+      let j = i + 1;
+      while (j < lines.length && mdIsBlank(lines[j])) j++;
+      const nm = j < lines.length ? lines[j].match(MD_LIST_RE) : null;
+      if (nm && nm[1].length >= baseIndent && items.length) { i = j; continue; }
+      break;
+    }
+    const indent = lines[i].match(/^\s*/)[0].length;
+    if (items.length && indent > baseIndent) {
+      items[items.length - 1].children.push(lines[i].slice(Math.min(indent, baseIndent + 2)));
+      i++; continue;
+    }
+    break;
+  }
+  const Tag = ordered ? 'ol' : 'ul';
+  const node = (
+    <Tag className={'md-list ' + (ordered ? 'md-ol' : 'md-ul')} key={key}
+      start={ordered && startNum !== 1 ? startNum : undefined}>
+      {items.map((item, idx) => {
+        const task = item.text.match(/^\[([ xX])\]\s+(.*)$/);
+        const text = task ? task[2] : item.text;
+        return (
+          <li className="md-li" key={idx}>
+            {task && <input type="checkbox" className="md-task" checked={task[1].toLowerCase() === 'x'}
+              readOnly disabled aria-label={task[1].toLowerCase() === 'x' ? 'Done' : 'Not done'} />}
+            {renderInline(text, key + 'i' + idx)}
+            {item.children.length > 0 && renderMarkdownBlocks(item.children.join('\n'), key + 'c' + idx, depth + 1)}
+          </li>
+        );
+      })}
+    </Tag>
+  );
+  return { node, next: i };
+}
+function mdStartsBlock(lines, j) {
+  const line = lines[j];
+  if (MD_HEADING_RE.test(line) || MD_FENCE_RE.test(line) || MD_HR_RE.test(line) ||
+      MD_QUOTE_RE.test(line) || MD_LIST_RE.test(line)) return true;
+  return mdLooksTableRow(line) && j + 1 < lines.length && !!mdTableAlign(lines[j + 1]);
+}
+function renderMarkdownBlocks(src, key, depth) {
+  const lines = String(src == null ? '' : src).split('\n');
+  if (depth > 6) return [<p className="md-p" key={key}>{renderInline(lines.join(' '), key)}</p>];
+  const blocks = [];
+  let i = 0, n = 0;
+  const nextKey = () => key + 'b' + (n++);
+  while (i < lines.length) {
+    const line = lines[i];
+    if (mdIsBlank(line)) { i++; continue; }
+    const fence = line.match(MD_FENCE_RE);
+    if (fence) {
+      const marker = fence[1][0], lang = fence[2];
+      const body = [];
+      i++;
+      while (i < lines.length && !new RegExp('^\\s*' + (marker === '`' ? '```+' : '~~~+') + '\\s*$').test(lines[i])) {
+        body.push(lines[i]); i++;
+      }
+      if (i < lines.length) i++;
+      const nodeKey = nextKey();
+      blocks.push(
+        <div className="md-codeblock" key={nodeKey}>
+          {lang && <span className="md-code-lang">{lang}</span>}
+          <pre className="md-pre"><code>{mdDecodeEntities(body.join('\n').split(MD_BR).join('\n'))}</code></pre>
+        </div>
+      );
+      continue;
+    }
+    const heading = line.match(MD_HEADING_RE);
+    if (heading) {
+      const level = Math.min(6, heading[1].length + 2);
+      const Tag = 'h' + level, nodeKey = nextKey();
+      blocks.push(<Tag className={'md-h md-h' + heading[1].length} key={nodeKey}>{renderInline(heading[2], nodeKey)}</Tag>);
+      i++; continue;
+    }
+    if (i + 1 < lines.length && /^=+\s*$/.test(lines[i + 1]) && !line.includes('|')) {
+      const nodeKey = nextKey();
+      blocks.push(<h3 className="md-h md-h1" key={nodeKey}>{renderInline(line.trim(), nodeKey)}</h3>);
+      i += 2; continue;
+    }
+    if (MD_HR_RE.test(line)) { blocks.push(<hr className="md-hr" key={nextKey()} />); i++; continue; }
+    if (MD_QUOTE_RE.test(line)) {
+      const quoted = [];
+      while (i < lines.length && MD_QUOTE_RE.test(lines[i])) {
+        quoted.push(lines[i].match(MD_QUOTE_RE)[1]); i++;
+      }
+      const nodeKey = nextKey();
+      blocks.push(
+        <blockquote className="md-blockquote" key={nodeKey}>
+          {renderMarkdownBlocks(quoted.join('\n'), nodeKey, depth + 1)}
+        </blockquote>
+      );
+      continue;
+    }
+    if (mdLooksTableRow(line) && i + 1 < lines.length && mdTableAlign(lines[i + 1])) {
+      const header = mdSplitRow(line);
+      const aligns = mdTableAlign(lines[i + 1]);
+      const rows = [];
+      i += 2;
+      while (i < lines.length && !mdIsBlank(lines[i]) && lines[i].includes('|') &&
+             !MD_HEADING_RE.test(lines[i]) && !(MD_LIST_RE.test(lines[i]) && !lines[i].trim().startsWith('|'))) {
+        rows.push(mdSplitRow(lines[i])); i++;
+      }
+      blocks.push(mdRenderTable(header, rows, aligns, nextKey()));
+      continue;
+    }
+    if (MD_LIST_RE.test(line)) {
+      const parsed = mdParseList(lines, i, nextKey(), depth);
+      blocks.push(parsed.node);
+      i = parsed.next;
+      continue;
+    }
+    if (mdLooksTableRow(line) && i + 1 < lines.length && mdLooksTableRow(lines[i + 1]) &&
+        mdSplitRow(line).length === mdSplitRow(lines[i + 1]).length) {
+      const header = mdSplitRow(line);
+      const rows = [];
+      i++;
+      while (i < lines.length && mdLooksTableRow(lines[i]) && mdSplitRow(lines[i]).length === header.length) {
+        rows.push(mdSplitRow(lines[i])); i++;
+      }
+      blocks.push(mdRenderTable(header, rows, null, nextKey()));
+      continue;
+    }
+    const para = [line.replace(/\\\s*$/, '')];
+    i++;
+    while (i < lines.length && !mdIsBlank(lines[i]) && !mdStartsBlock(lines, i)) {
+      para.push(lines[i].replace(/\\\s*$/, '')); i++;
+    }
+    const nodeKey = nextKey();
+    blocks.push(
+      <p className="md-p" key={nodeKey}>
+        {para.map((l, idx) => (
+          <React.Fragment key={idx}>
+            {idx > 0 && <br />}
+            {renderInline(l.trim(), nodeKey + 'l' + idx)}
+          </React.Fragment>
+        ))}
+      </p>
+    );
+  }
+  return blocks;
+}
+function MarkdownMessage({ text }) {
+  return <div className="md">{renderMarkdownBlocks(mdPreprocess(text), 'm', 0)}</div>;
+}
 
-function Assistant({ state, health, toast }) {
+function Assistant({ state, toast }) {
   const [messages, setMessages] = useState([
     { role: 'bot', text: 'Namaste! I am the Wild Escape Assistant, powered only by your configured AI API providers. Ask about the current result, alternatives, forest loss or species — or attach an image, video or text file. English, Roman Nepali or Devanagari.', meta: 'API-powered AI · multimodal', greeting: true }
   ]);
@@ -1037,31 +1459,20 @@ function Assistant({ state, health, toast }) {
   const [providers, setProviders] = useState(null);
   const [providersError, setProvidersError] = useState('');
   const [testing, setTesting] = useState(false);
-  const [dbHealth, setDbHealth] = useState(null);
   const scrollRef = useRef(null), fileRef = useRef(null), dragDepth = useRef(0);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [messages, busy]);
 
   const testKeys = async () => {
     setTesting(true); setProvidersError('');
-    const [prov, hlth] = await Promise.allSettled([
-      fetch('/api/health/providers').then(async r => {
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-        return d;
-      }),
-      fetch('/api/health').then(async r => {
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-        return d;
-      })
-    ]);
-    if (prov.status === 'fulfilled') {
-      setProviders(Array.isArray(prov.value.providers) ? prov.value.providers : []);
-    } else {
+    try {
+      const r = await fetch('/api/health/providers');
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      setProviders(Array.isArray(d.providers) ? d.providers : []);
+    } catch (e) {
       setProviders([]);
-      setProvidersError('Could not test providers: ' + prov.reason.message + '. Make sure the server is running, run SETUP_KEYS.bat to add API keys, then test again.');
+      setProvidersError('Could not test providers: ' + e.message + '. Make sure the server is running, run SETUP_KEYS.bat to add API keys, then test again.');
     }
-    if (hlth.status === 'fulfilled') setDbHealth(hlth.value);
     setTesting(false);
   };
   useEffect(() => { testKeys(); }, []);
@@ -1145,10 +1556,6 @@ function Assistant({ state, health, toast }) {
   const suggestions = ['Why is this habitat critical?', 'red panda kina critical cha?', 'नेपालमा कति जङ्गल हरायो?',
     'Which alternative is best?', 'How does the model work?', 'What data sources do you use?'];
   const working = (providers || []).filter(p => p.working);
-  const db = (dbHealth && dbHealth.db) || (health && health.db) || null;
-  const dbInfo = db && DB_STATUS[db] ? DB_STATUS[db]
-    : db ? ['Database: ' + db, 'warn', 'Run SETUP_KEYS.bat to configure Supabase, then restart and test again.']
-    : ['Checking database…', 'warn', ''];
   return (
     <div className="fade-in">
       <div className="page-head"><div className="eyebrow">Assistant AI · Multimodal · Bilingual</div>
@@ -1176,8 +1583,9 @@ function Assistant({ state, health, toast }) {
             {messages.map((m, i) => (
               <div className={'msg ' + m.role} key={i}>
                 {m.role === 'error' && <span className="msg-error-head"><Icon name="alert" size={16} /> Assistant unavailable</span>}
-                {m.text || (m.attachments && m.attachments.length
-                  ? <em className="msg-default-prompt">Analyze this attachment for Nepal conservation context</em> : '')}
+                {m.text ? <MarkdownMessage text={m.text} />
+                  : (m.attachments && m.attachments.length
+                    ? <em className="msg-default-prompt">Analyze this attachment for Nepal conservation context</em> : '')}
                 {m.attachments && m.attachments.length > 0 && (
                   <div className="msg-attachments">
                     {m.attachments.map(a => <AttachmentPreview key={a.id} a={a} />)}
@@ -1241,13 +1649,6 @@ function Assistant({ state, health, toast }) {
             {state.alternatives[0] && <div className="kv"><span>Top refuge</span><strong>{state.alternatives[0].habitat} {state.alternatives[0].matchPct}%</strong></div>}
           </>) : <p style={{ color: 'var(--muted)' }}>Run the Detector to attach context.</p>}
 
-          <h3 style={{ marginTop: 22 }}>Backend status</h3>
-          <div className="kv"><span>Stack</span><strong>Supabase · Express · React</strong></div>
-          <div className="kv"><span>Database</span>
-            <strong className={'db-status db-' + dbInfo[1]}><Icon name="database" size={15} /> {dbInfo[0]}</strong></div>
-          <div className="kv"><span>API keys</span><strong>Server .env only</strong></div>
-          {dbInfo[2] && <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>{dbInfo[2]}</p>}
-          <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>Keys never reach the browser. Answers come only from the providers listed here — there is no offline assistant, and no answer is invented when keys are missing or failing.</p>
           <div className="provider-head">
             <h3>AI providers</h3>
             <button type="button" className="btn btn-navy btn-sm" disabled={testing} onClick={testKeys}>
@@ -1301,8 +1702,8 @@ const DATASETS_UI = [
   ['Nepal boundaries', 'geoBoundaries', 'Current', 'Observed', 'Country, 7 provinces, 75 districts — the real map outline.'],
   ['Species status & censuses', 'IUCN · DNPWC · WWF/NTNC', '2015–2026', 'Observed', 'Tiger 429 (2026 survey), rhino 752 (2021), snow leopard 397 (2025); red panda/gharial totals honestly uncertain.'],
   ['Protected-area profiles', 'DNPWC · UNESCO · NTNC', 'Current', 'Observed', 'Area, established, elevation, districts, key species, management for 13 habitats. Shey Phoksundo 2,712 km² after 2025 split.'],
-  ['Species & habitat profiles', 'Team Stallion curated', 'Hackathon', 'Prototype', 'Detector tolerances and threat scores only. Model inputs, not measurements — researched facts shown separately.'],
-  ['Climate scenario', 'Detector sliders', 'Simulated', 'Simulated', 'User-chosen future pressures. A simulation, not a forecast.'],
+  ['Species & habitat profiles', 'Team Stallion curated from researched sources', 'Hackathon', 'Derived', 'Detector tolerances and threat scores derived from actual researched profile ranges. Derived model inputs, not direct measurements — researched facts shown separately.'],
+  ['Climate scenario projection', 'Detector sliders + actual researched inputs', 'Projected', 'Projection', 'User-chosen future pressures applied to actual researched species and habitat data. Projected outcome — not an observed future and not a forecast.'],
   ['WDPA · ICIMOD · WorldClim', 'Pending integration', '—', 'Unavailable', 'Protected-area polygons, land cover, CMIP6 — honestly unavailable, never invented.']
 ];
 function Methodology() {
@@ -1313,6 +1714,7 @@ function Methodology() {
       <div className="page-head"><div className="eyebrow">Methodology &amp; Datasets</div>
         <h1>How Wild Escape thinks</h1>
         <p className="lede">Transparent formula, traceable datasets, honest limitations — built for judges to interrogate.</p></div>
+      <DailyData />
       <div className="chart-grid">
         <div className="card panel">
           <h3>Detector AI formula</h3>
@@ -1330,22 +1732,23 @@ function Methodology() {
           <h3>Model honesty</h3>
           <div className="spec-grid" style={{ marginTop: 14 }}>
             <div className="spec"><small>Prototype test accuracy</small><strong>91.89%</strong></div>
-            <div className="spec"><small>Training rows</small><strong>2,280 simulated</strong></div>
+            <div className="spec"><small>Training scenarios</small><strong>2,280 generated</strong></div>
             <div className="spec"><small>Field validated</small><strong>No — prototype</strong></div>
             <div className="spec"><small>Match % meaning</small><strong>Suitability rank</strong></div>
           </div>
+          <p style={{ color: 'var(--muted)', marginTop: 14 }}>The 2,280 training rows are model training scenarios generated from actual researched species and habitat profile ranges to validate Detector logic — they are not observed ecological data, and projected outcomes are not observed futures.</p>
           <h3 style={{ marginTop: 20 }}>Limitations</h3>
           <ul className="action-list">
             {['GBIF records reflect observer effort, not true distribution or population.',
               'Habitat threat scores are curated prototype inputs, not sensor measurements.',
               'No corridor, prey, bamboo-phenology or conflict modelling yet.',
-              'Scenario is user-chosen; Wild Escape does not forecast climate.',
+              'Scenario is user-chosen; the result is a projection from actual researched inputs, not an observed future, and Wild Escape does not forecast climate.',
               'Decision support only — not an official government alert system.']
               .map(t => <li key={t}><Icon name="shield" size={18} /><span>{t}</span></li>)}
           </ul>
         </div>
       </div>
-      <SectionHead num="Datasets" title="Traceable evidence" sub="Every number on this site traces to one of these sources, or is labelled prototype/simulated." />
+      <SectionHead num="Datasets" title="Traceable evidence" sub="Observed inputs, derived indicators and scenario projections are labelled separately — projections are never presented as observed futures." />
       <div className="dataset-grid">
         {DATASETS_UI.map(([title, source, period, kind, desc]) => (
           <article className="card dataset-card" key={title}>
@@ -1397,12 +1800,12 @@ function Report({ state, toast }) {
         <p className="lede">One-page handout from the current prediction — download or print for rangers and judges.</p></div>
       <div className="report-grid">
         <article className="card handout">
-          <span className="chip chip-source">Simulated scenario · Team Stallion</span>
+          <span className="chip chip-source">Climate scenario projection · Team Stallion</span>
           <h2>{state.species} — {state.habitat}</h2>
           <p style={{ margin: 0 }}><span className={statusClass(r.status)}>{r.status} · Risk {r.riskScore}/100</span></p>
           <div className="rule" />
           <p><strong>Scenario:</strong> +{s.tempRise}°C, rainfall {s.rainChange}%, forest loss {s.forestLoss}%, fire +{s.fire}%, flood +{s.flood}%, encroachment +{s.encroachment}%.</p>
-          <p><strong>Future climate:</strong> {r.futureTempC}°C, {fmt(r.futureRainMm)} mm rainfall, {r.futureForestPct}% forest cover.</p>
+          <p><strong>Projected future climate (not observed):</strong> {r.futureTempC}°C, {fmt(r.futureRainMm)} mm rainfall, {r.futureForestPct}% forest cover.</p>
           <p style={{ color: 'var(--muted)' }}>{r.explanation}</p>
           <h3 style={{ marginTop: 20 }}>Top alternative refuges</h3>
           <ol>
@@ -1436,9 +1839,9 @@ function handoutText(state) {
   if (!r) return 'Wild Escape report — run the Detector first.';
   return ['WILD ESCAPE — RANGER HANDOUT', 'Team Stallion · Nepal Conservation Intelligence', '',
     'Species: ' + state.species, 'Habitat: ' + state.habitat,
-    'Status: ' + r.status + ' · Risk ' + r.riskScore + '/100 (simulated)',
+    'Status: ' + r.status + ' · Risk ' + r.riskScore + '/100 (climate scenario projection based on actual data; not an observed future)',
     'Scenario: +' + s.tempRise + 'C, rain ' + s.rainChange + '%, forest loss ' + s.forestLoss + '%',
-    'Future: ' + r.futureTempC + 'C, ' + r.futureRainMm + ' mm, ' + r.futureForestPct + '% forest', '',
+    'Projected future (not observed): ' + r.futureTempC + 'C, ' + r.futureRainMm + ' mm, ' + r.futureForestPct + '% forest', '',
     r.explanation, '', 'Top refuges:',
     ...state.alternatives.slice(0, 4).map((a, i) => (i + 1) + '. ' + a.habitat + ' — ' + a.matchPct + '% match, ' + a.status),
     '', 'Ranger actions:', ...r.actions.map(a => '- ' + a), '',
@@ -1539,7 +1942,7 @@ export default function App() {
   else if (page === 'habitats' && param) content = <HabitatDetail name={param} state={state} setState={setState} go={go} />;
   else if (page === 'habitats') content = <HabitatExplorer state={state} setState={setState} go={go} />;
   else if (page === 'board') content = <Board state={state} setState={setState} toast={toast} />;
-  else if (page === 'assistant') content = <Assistant state={state} health={health} toast={toast} />;
+  else if (page === 'assistant') content = <Assistant state={state} toast={toast} />;
   else if (page === 'methodology') content = <Methodology />;
   else if (page === 'report') content = <Report state={state} toast={toast} />;
   else content = <Home state={state} setState={setState} go={go} stats={stats} />;
@@ -1590,7 +1993,7 @@ export default function App() {
             <div className="footer-links">
               <a href="#/methodology">Methodology</a><a href="#/report">Ranger Report</a><a href="#/assistant">Assistant</a>
             </div>
-            <p>Supabase + Express + React decision-support prototype, with an API-powered multimodal Assistant (image, video, text — no offline assistant). Not an official government alert system. Observed, derived, prototype and simulated data are labelled throughout.</p>
+            <p>Supabase + Express + React decision-support prototype, with an API-powered multimodal Assistant (image, video, text — no offline assistant). Not an official government alert system. Observed data, derived indicators and climate scenario projections based on actual data are labelled throughout; projections are never presented as observed futures.</p>
           </footer>
         </div>
       </div>

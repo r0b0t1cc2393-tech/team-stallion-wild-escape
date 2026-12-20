@@ -19,6 +19,7 @@
   included_files = [
     "data/species_profiles.csv",
     "data/nepal_habitats.csv",
+    "data/daily/latest.json",
     "data/external/gbif_nepal_species_occurrence_summary.csv",
     "data/external/nepal_tree-cover-loss.csv",
     "data/external/nepal_forest-area-as-share-of-land-area.csv",
