@@ -9,18 +9,18 @@ const detector = createDetector(OFFLINE);
 const PHOTO_BASE = 'https://qimzttezwjptoxrjznjj.supabase.co/storage/v1/object/public/wild-escape-photos/';
 const photoSrc = local => PHOTO_BASE + String(local).split('/').pop();
 const SPECIES_IMG_LOCAL = {
-  'Red Panda': 'assets/img-0f59571b.webp', 'Bengal Tiger': 'assets/img-914126f0.webp',
-  'Greater One-horned Rhino': 'assets/img-6aba8c2e.webp', 'Asian Elephant': 'assets/img-73882d9c.webp',
-  'Snow Leopard': 'assets/img-5c634f81.webp', 'Gharial': 'assets/img-d9b72d5a.webp'
+  'Red Panda': 'assets/species-red-panda.webp', 'Bengal Tiger': 'assets/species-bengal-tiger.webp',
+  'Greater One-horned Rhino': 'assets/species-rhino.webp', 'Asian Elephant': 'assets/species-asian-elephant.webp',
+  'Snow Leopard': 'assets/species-snow-leopard.webp', 'Gharial': 'assets/species-gharial.webp'
 };
 const HABITAT_IMG_LOCAL = {
-  'Langtang National Park': 'assets/img-73aebae5.webp', 'Makalu Barun National Park': 'assets/img-00597a29.webp',
-  'Sagarmatha National Park': 'assets/img-3c29e517.webp', 'Kanchenjunga Conservation Area': 'assets/img-bbe590c4.webp',
-  'Annapurna Conservation Area': 'assets/img-2d21bdca.webp', 'Chitwan National Park': 'assets/img-7bbc98f7.webp',
-  'Bardia National Park': 'assets/img-73882d9c.webp', 'Shuklaphanta National Park': 'assets/img-914126f0.webp',
-  'Parsa National Park': 'assets/img-d9b72d5a.webp', 'Banke National Park': 'assets/img-0f59571b.webp',
-  'Koshi Tappu Wildlife Reserve': 'assets/img-6aba8c2e.webp', 'Manaslu Conservation Area': 'assets/img-5c634f81.webp',
-  'Shey Phoksundo National Park': 'assets/img-8496f9cd.webp'
+  'Langtang National Park': 'assets/habitat-langtang.webp', 'Makalu Barun National Park': 'assets/habitat-makalu-barun.webp',
+  'Sagarmatha National Park': 'assets/habitat-sagarmatha.webp', 'Kanchenjunga Conservation Area': 'assets/habitat-kanchenjunga.webp',
+  'Annapurna Conservation Area': 'assets/habitat-annapurna.webp', 'Chitwan National Park': 'assets/habitat-chitwan.webp',
+  'Bardia National Park': 'assets/habitat-bardia.webp', 'Shuklaphanta National Park': 'assets/habitat-shuklaphanta.webp',
+  'Parsa National Park': 'assets/habitat-parsa.webp', 'Banke National Park': 'assets/habitat-banke.webp',
+  'Koshi Tappu Wildlife Reserve': 'assets/habitat-koshi-tappu.webp', 'Manaslu Conservation Area': 'assets/habitat-manaslu.webp',
+  'Shey Phoksundo National Park': 'assets/habitat-shey-phoksundo.webp'
 };
 const SPECIES_IMG = Object.fromEntries(Object.entries(SPECIES_IMG_LOCAL).map(([k,v])=>[k,photoSrc(v)]));
 const HABITAT_IMG = Object.fromEntries(Object.entries(HABITAT_IMG_LOCAL).map(([k,v])=>[k,photoSrc(v)]));

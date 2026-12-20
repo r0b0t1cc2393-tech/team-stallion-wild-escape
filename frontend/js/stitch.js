@@ -23,14 +23,14 @@
     severe: { tempRise: 4, rainChange: -45, forestLoss: 55, fire: 30, flood: 15, encroachment: 25 }
   };
   var SPECIES_IMG = {
-    'Red Panda': '../assets/stitch/img-0f59571b.webp', 'Bengal Tiger': '../assets/stitch/img-914126f0.webp',
-    'Greater One-horned Rhino': '../assets/stitch/img-6aba8c2e.webp', 'Asian Elephant': '../assets/stitch/img-73882d9c.webp',
-    'Snow Leopard': '../assets/stitch/img-5c634f81.webp', 'Gharial': '../assets/stitch/img-d9b72d5a.webp'
+    'Red Panda': '../assets/stitch/species-red-panda.webp', 'Bengal Tiger': '../assets/stitch/species-bengal-tiger.webp',
+    'Greater One-horned Rhino': '../assets/stitch/species-rhino.webp', 'Asian Elephant': '../assets/stitch/species-asian-elephant.webp',
+    'Snow Leopard': '../assets/stitch/species-snow-leopard.webp', 'Gharial': '../assets/stitch/species-gharial.webp'
   };
   var HABITAT_IMG = {
-    'Langtang National Park': '../assets/stitch/img-73aebae5.webp', 'Makalu Barun National Park': '../assets/stitch/img-00597a29.webp',
-    'Sagarmatha National Park': '../assets/stitch/img-3c29e517.webp', 'Kanchenjunga Conservation Area': '../assets/stitch/img-bbe590c4.webp',
-    'Annapurna Conservation Area': '../assets/stitch/img-2d21bdca.webp', 'Chitwan National Park': '../assets/stitch/img-7bbc98f7.webp'
+    'Langtang National Park': '../assets/stitch/habitat-langtang.webp', 'Makalu Barun National Park': '../assets/stitch/habitat-makalu-barun.webp',
+    'Sagarmatha National Park': '../assets/stitch/habitat-sagarmatha.webp', 'Kanchenjunga Conservation Area': '../assets/stitch/habitat-kanchenjunga.webp',
+    'Annapurna Conservation Area': '../assets/stitch/habitat-annapurna.webp', 'Chitwan National Park': '../assets/stitch/habitat-chitwan.webp'
   };
   function storeGet(k, fb) { try { var v = localStorage.getItem('wild-escape:' + k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
   function storeSet(k, v) { try { localStorage.setItem('wild-escape:' + k, JSON.stringify(v)); } catch (e) {} }

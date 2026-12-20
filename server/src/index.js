@@ -245,7 +245,7 @@ app.get('/api/health/providers', providerCheckRateLimit, async (req, res) => {
   res.json({ assistant_ready: checks.some(c => c.working === true), checked_at: new Date().toISOString() });
 });
 
-const PHOTO_FILES = ['img-00597a29.webp', 'img-0f59571b.webp', 'img-2d21bdca.webp', 'img-3c29e517.webp', 'img-5c634f81.webp', 'img-6aba8c2e.webp', 'img-6dcc9de9.webp', 'img-6de7093a.webp', 'img-73882d9c.webp', 'img-73aebae5.webp', 'img-7bbc98f7.webp', 'img-8496f9cd.webp', 'img-914126f0.webp', 'img-985b78b4.webp', 'img-99e32501.webp', 'img-bbe590c4.webp', 'img-d9b72d5a.webp'];
+const PHOTO_FILES = ['habitat-annapurna.webp', 'habitat-banke.webp', 'habitat-bardia.webp', 'habitat-chitwan.webp', 'habitat-kanchenjunga.webp', 'habitat-koshi-tappu.webp', 'habitat-langtang.webp', 'habitat-makalu-barun.webp', 'habitat-manaslu.webp', 'habitat-parsa.webp', 'habitat-sagarmatha.webp', 'habitat-shey-phoksundo.webp', 'habitat-shuklaphanta.webp', 'hero-pokhara-himalaya.webp', 'species-asian-elephant.webp', 'species-bengal-tiger.webp', 'species-gharial.webp', 'species-red-panda.webp', 'species-rhino.webp', 'species-snow-leopard.webp'];
 app.get('/api/photos', (req, res) => {
   const base = supabase.supabaseUrl().replace(/\/$/, '');
   res.json({

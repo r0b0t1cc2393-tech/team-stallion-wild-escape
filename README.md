@@ -494,7 +494,7 @@ Current limitations include:
 - **AI services integrated into the application:** Groq, Google Gemini, NVIDIA NIM, and OpenRouter.
 - **Data and research:** Global Forest Watch, Our World in Data, GBIF, NASA POWER, Open-Meteo / ERA5, FAO, IUCN Red List, Nepal DNPWC, WWF, NTNC, UNESCO, and geoBoundaries.
 - **Technology:** React, Vite, Node.js, Express, Supabase, Leaflet, OpenStreetMap, and Chart.js.
-- **Photography:** Real photographs sourced from Wikimedia Commons. Individual authors, source pages, and licences are listed in [`docs/IMAGE_CREDITS.md`](docs/IMAGE_CREDITS.md). The project photographs are not AI-generated.
+- **Photography:** Real photographs sourced from Wikimedia Commons (unique real photo per species/habitat, no reuse — see docs/IMAGE_CREDITS.md). Individual authors, source pages, and licences are listed in [`docs/IMAGE_CREDITS.md`](docs/IMAGE_CREDITS.md). The project photographs are not AI-generated.
 
 Please consult the referenced source files for attribution requirements and dataset-specific licences.
 
