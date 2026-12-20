@@ -4,7 +4,7 @@
   "framework": null,
   "functions": {
     "api/index.js": {
-      "includeFiles": "{data/**,frontend/js/data.js,client/src/App.jsx}",
+      "includeFiles": "{data/**,client/src/App.jsx}",
       "maxDuration": 60,
       "memory": 1024
     }
