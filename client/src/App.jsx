@@ -6,13 +6,6 @@ import DISTRICTS_SIMPLIFIED from './nepal-districts-simplified.json';
 import createDetector from './detector.js';
 
 const detector = createDetector(OFFLINE);
-const DEMO = { tempRise: 3, rainChange: -30, forestLoss: 40, fire: 10, flood: 0, encroachment: 10 };
-const PRESETS = {
-  Current: { tempRise: 0, rainChange: 0, forestLoss: 0, fire: 0, flood: 0, encroachment: 0 },
-  Moderate: { tempRise: 1.5, rainChange: -15, forestLoss: 15, fire: 5, flood: 5, encroachment: 5 },
-  Demo: DEMO,
-  Severe: { tempRise: 4, rainChange: -45, forestLoss: 55, fire: 30, flood: 15, encroachment: 25 }
-};
 const PHOTO_BASE = 'https://qimzttezwjptoxrjznjj.supabase.co/storage/v1/object/public/wild-escape-photos/';
 const photoSrc = local => PHOTO_BASE + String(local).split('/').pop();
 const SPECIES_IMG_LOCAL = {
@@ -119,7 +112,8 @@ function normalizeResult(d) {
     reasons: d.reasons || [], actions: d.ranger_actions || d.actions || [],
     explanation: d.explanation || '', aiAnalysis: d.ai_analysis || null,
     aiAnalysisStatus: d.ai_analysis_status || (d.ai_analysis ? 'ready' : 'unavailable'),
-    aiAnalysisMessage: d.ai_analysis_message || '', actualData: d.actual_data || null
+    aiAnalysisMessage: d.ai_analysis_message || '', actualData: d.actual_data || null,
+    scenario: d.scenario || null, autoScenario: d.auto_scenario || null, scenarioSource: d.scenario_source || null
   };
 }
 const normalizeAlt = a => ({
@@ -131,18 +125,32 @@ const normalizeAlt = a => ({
   lat: a.lat, lon: a.lon, explanation: a.explanation || ''
 });
 async function runPredict(state, withAi) {
-  const s = state.scenario;
   try {
     const res = await api('/api/predict', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ species: state.species, habitat: state.habitat, temp_rise: s.tempRise, rain_change: s.rainChange, forest_loss: s.forestLoss, fire: s.fire, flood: s.flood, encroachment: s.encroachment, include_ai_analysis: withAi !== false })
+      body: JSON.stringify({ species: state.species, habitat: state.habitat, auto_scenario: true, include_ai_analysis: withAi !== false })
     });
     const d = await res.json();
-    return { result: normalizeResult(d), alternatives: (d.alternatives || []).map(normalizeAlt), source: d.ai_analysis ? 'Detector AI model via external API' : 'Ecological detector score' };
+    return { result: normalizeResult(d), alternatives: (d.alternatives || []).map(normalizeAlt), scenario: d.scenario, source: d.ai_analysis ? 'Detector AI model via external API' : 'AI auto-filled scenario · ecological detector score' };
   } catch (e) {
-    const r = detector.predict(state.species, state.habitat, s);
-    return { result: normalizeResult(r), alternatives: detector.alternatives(state.species, state.habitat, s, 6).map(normalizeAlt), source: 'Ecological detector score (AI analysis unavailable)' };
+    const auto = detector.autoScenario(state.species, state.habitat);
+    const r = detector.predict(state.species, state.habitat, auto.scenario);
+    r.auto_scenario = auto; r.scenario_source = 'ai_auto_filled';
+    return { result: normalizeResult(r), alternatives: detector.alternatives(state.species, state.habitat, auto.scenario, 6).map(normalizeAlt), scenario: auto.scenario, source: 'AI auto-filled scenario (AI analysis unavailable)' };
   }
+}
+function AutoScenarioTable({ auto }) {
+  if (!auto || !auto.rows) return null;
+  return (<div className="auto-scenario">
+    <div className="table-wrap"><table className="data auto-table">
+      <thead><tr><th>Pressure</th><th>AI-filled value</th><th>Data type</th><th>Source / basis</th></tr></thead>
+      <tbody>{auto.rows.map(row => (
+        <tr key={row.key}><td><strong>{row.pressure}</strong></td><td><span className="auto-value">{row.display}</span></td>
+        <td><span className="chip chip-source">{row.data_type}</span><small className="basis-type">Basis: {row.basis_type}</small></td>
+        <td className="basis-cell">{row.source_basis}</td></tr>))}
+      </tbody></table></div>
+    <p className="auto-method">{auto.method}{auto.daily_basis ? ' ' + auto.daily_basis : ''}</p>
+  </div>);
 }
 function SectionHead({ num, title, sub, action }) {
   return (
@@ -280,11 +288,11 @@ function Home({ state, setState, go, stats }) {
           <div className="card insight-card">
             <div className="insight-top">
               <span className="chip chip-source">Derived Indicator · GFW &amp; curated profiles</span>
-              {r && <span className={statusClass(r.status)}>{r.status} · {r.riskScore}</span>}
+              
             </div>
             <h3>Eastern &amp; Central Montane Shift</h3>
-            <p>Under +3°C warming and −30% monsoon rainfall, mid-elevation bamboo corridors in Langtang face acute desiccation, shifting optimal Red Panda suitability eastward toward Makalu Barun.</p>
-            <a href="#/detector">Inspect Langtang scenario projection <Icon name="arrow" size={15} /></a>
+            <p>Choose a species and habitat, then run Detector AI — it auto-fills the climate pressures from actual data and shows the result only when you ask.</p>
+            <a href="#/detector">Open Detector AI <Icon name="arrow" size={15} /></a>
           </div>
           <div className="hero-actions">
             <a className="btn btn-primary" href="#/detector">Run Habitat Detector</a>
@@ -302,7 +310,7 @@ function Home({ state, setState, go, stats }) {
             </div>
           </div>
           <div className="hero-thumbs">
-            {[['Makalu Barun National Park', '89% Match · SAFE'], ['Sagarmatha National Park', 'High Alpine'], ['Chitwan National Park', 'Terai Floodplain']].map(([n, s], i) => (
+            {[['Makalu Barun National Park', 'Eastern Himalaya'], ['Sagarmatha National Park', 'High Alpine'], ['Chitwan National Park', 'Terai Floodplain']].map(([n, s], i) => (
               <a className="hero-thumb" key={n} href={'#/habitats/' + slug(n)}>
                 <img src={habImg(n, i)} alt={n} />
                 <span><strong>{n.replace(' National Park', '')}</strong><small>{s}</small></span>
@@ -325,10 +333,10 @@ function Home({ state, setState, go, stats }) {
 
       <DailyData />
 
-      <SectionHead num="01 · Quick Detector" title="Launch a climate scenario projection" sub="Pick a species, habitat and scenario. The Detector projects risk from actual researched species and habitat inputs — a projected outcome, not an observed future." />
+      <SectionHead num="01 · Quick Detector" title="Launch a climate scenario projection" sub="Pick only a species and habitat. Detector AI automatically fills the future pressures from actual researched data — a projected outcome, not an observed future." />
       <div className="quick-grid">
         <div className="card quick-card">
-          <div className="panel-head"><h3>Quick Detector Launch</h3><span className="chip chip-source">Scenario projection · actual data</span></div>
+          <div className="panel-head"><h3>Quick Detector Launch</h3><span className="chip chip-source">AI auto-filled · actual data</span></div>
           <div className="field-grid">
             <label className="field">Species
               <select value={state.species} onChange={e => setState({ species: e.target.value })}>
@@ -338,16 +346,12 @@ function Home({ state, setState, go, stats }) {
               <select value={state.habitat} onChange={e => setState({ habitat: e.target.value })}>
                 {OFFLINE.habitats.map(h => <option key={h.name}>{h.name}</option>)}
               </select></label>
-            <label className="field">Preset
-              <select value={state.preset} onChange={e => PRESETS[e.target.value] && setState({ preset: e.target.value, scenario: { ...PRESETS[e.target.value] } })}>
-                {Object.keys(PRESETS).map(p => <option key={p} value={p}>{p}{p === 'Demo' ? ' (+3°C / −30%)' : ''}</option>)}
-                <option value="Custom">Custom</option>
-              </select></label>
+            <div className="field auto-note"><span>Climate scenario</span><strong>AI fills it automatically</strong><small>No sliders or presets to manage.</small></div>
           </div>
           <a className="btn btn-primary" href="#/detector" style={{ width: '100%' }}><Icon name="detector" /> Run Detector</a>
         </div>
         <div className="card quick-card">
-          <div className="panel-head"><h3>Locked demo result</h3><span className="chip chip-source">Projected · Red Panda</span></div>
+          <div className="panel-head"><h3>Detector result</h3><span className="chip chip-source">Only after you run it</span></div>
           {r ? (
             <div className="demo-result">
               <span className="score">{r.riskScore}</span>
@@ -357,7 +361,7 @@ function Home({ state, setState, go, stats }) {
                 <a href="#/alternatives">See ranked alternatives</a>
               </div>
             </div>
-          ) : <div className="skeleton" />}
+          ) : <div className="empty-state"><h3>No prediction yet</h3><p>Nothing is shown by default. Pick a species and habitat, then run Detector AI to see a result.</p></div>}
         </div>
       </div>
 
@@ -403,8 +407,8 @@ function Home({ state, setState, go, stats }) {
 
       <SectionHead num="05 · How It Works" title="Understand. Discover. Protect." />
       <div className="steps">
-        {[['01', 'Detect the risk', 'Choose species + habitat, set a climate scenario, and Detector AI scores seven ecological stresses, then an external AI model explains the grounded result.'],
-          ['02', 'Discover the refuge', 'Alternative Finder ranks safer Nepal habitats under the same scenario and compares them side by side on the real Nepal map.'],
+        {[['01', 'Detect the risk', 'Choose species + habitat only. Detector AI automatically fills the climate pressures from actual data, scores seven ecological stresses, then an external AI model validates and explains the grounded result.'],
+          ['02', 'Discover the refuge', 'Alternative Finder ranks safer Nepal habitats under the same AI auto-filled scenario and compares them side by side on the real Nepal map.'],
           ['03', 'Protect the wild', 'Ranger actions, a multimodal bilingual Assistant (image, video, text) and a printable handout turn the scenario projection into a field-ready plan.']]
           .map(([n, t, p]) => <div className="card step" key={n}><div className="step-num">{n}</div><h3>{t}</h3><p>{p}</p></div>)}
       </div>
@@ -426,23 +430,15 @@ function Home({ state, setState, go, stats }) {
   );
 }
 
-const SLIDERS = [
-  ['tempRise', 'Temperature rise', 0, 4, 0.1, v => '+' + v + '°C', 'Added to habitat mean temperature'],
-  ['rainChange', 'Rainfall change', -50, 20, 1, v => v + '%', 'Monsoon rainfall shift vs today'],
-  ['forestLoss', 'Forest loss', 0, 60, 1, v => v + '%', 'Share of current forest cover lost'],
-  ['fire', 'Fire pressure', 0, 50, 1, v => '+' + v + '%', 'Extra wildfire pressure score'],
-  ['flood', 'Flood pressure', 0, 50, 1, v => '+' + v + '%', 'Extra flood pressure score'],
-  ['encroachment', 'Encroachment', 0, 50, 1, v => '+' + v + '%', 'Human encroachment pressure']
-];
 function Detector({ state, setState, analyze, busy, toast }) {
   const r = state.result, alt = state.alternatives[0];
-  const setScenario = (k, v) => setState({ scenario: { ...state.scenario, [k]: Number(v) }, preset: 'Custom' });
+  const autoPreview = (r && r.autoScenario) || detector.autoScenario(state.species, state.habitat);
   return (
     <div className="fade-in">
       <div className="page-head">
         <div className="eyebrow">Detector AI model via external API · Climate scenario projection based on actual data</div>
         <h1>Habitat Detector</h1>
-        <p className="lede">Seven ecological stresses and hard limits compute the grounded risk score from actual data; an external AI model then analyses that exact result — drivers, refuge rationale, ranger actions and uncertainty. Demo: Red Panda + Langtang = CRITICAL 72, Makalu Barun 89%.</p>
+        <p className="lede">Seven ecological stresses and hard limits compute the grounded risk score from actual data; an external AI model then analyses that exact result — drivers, refuge rationale, ranger actions and uncertainty.</p>
       </div>
       <div className="detector-grid">
         <div>
@@ -476,36 +472,17 @@ function Detector({ state, setState, analyze, busy, toast }) {
             ? <div className="callout" style={{marginBottom:16}}><strong>{OCC_LABEL[occ.category]}:</strong> {state.species} in {state.habitat}. {occ.note} <a href={occ.source_url} target="_blank" rel="noreferrer">Evidence source</a> (verified {occ.verification_date}).{occ.category==='potential_not_confirmed'?' This is NOT confirmed presence.':''}</div>
             : <div className="callout" style={{marginBottom:16,borderColor:'var(--critical)'}}><strong>Not documented:</strong> Distribution information not sufficiently verified for {state.species} in {state.habitat}. This combination is not a confirmed resident population — result is a hypothetical climate-suitability projection only.</div>; })()}
           <section className="card detector-step">
-            <div className="num-label">03 · Scenario</div><h2>Set the projected climate scenario</h2>
-            <p className="sub">A climate scenario projection based on actual researched inputs — projected, not an observed future or a forecast. Presets or fine-tune each pressure.</p>
-            <div className="preset-row">
-              {Object.keys(PRESETS).map(p => (
-                <button type="button" key={p} className={'preset' + (state.preset === p ? ' active' : '')}
-                  onClick={() => setState({ preset: p, scenario: { ...PRESETS[p] } })}>{p}</button>
-              ))}
-            </div>
-            <div className="slider-list">
-              {SLIDERS.map(([key, label, min, max, step, format, hint]) => {
-                const v = state.scenario[key];
-                return (
-                  <div className="slider-field" key={key}>
-                    <label htmlFor={'sl-' + key}>{label}<span className="val">{format(v)}</span></label>
-                    <input id={'sl-' + key} type="range" min={min} max={max} step={step} value={v}
-                      style={{ '--fill': ((v - min) / (max - min) * 100) + '%' }}
-                      onChange={e => setScenario(key, e.target.value)} />
-                    <small>{hint}</small>
-                  </div>
-                );
-              })}
-            </div>
+            <div className="num-label">03 · AI Auto-Filled Scenario</div><h2>AI fills the pressures for you</h2>
+            <p className="sub">No custom sliders to manage. Detector AI automatically fills each future pressure from actual species, habitat, occurrence and national evidence data. Every value is a <strong>Projection</strong>; its basis is labelled Observed or Derived. Projected — not an observed future or forecast.</p>
+            <AutoScenarioTable auto={autoPreview} />
             <button type="button" className="btn btn-primary" style={{ width: '100%', marginTop: 22, padding: 15 }}
               disabled={busy} onClick={() => analyze(true)}>
-              <Icon name="detector" /> {busy ? 'AI model analysing…' : 'Analyze with Detector AI'}
+              <Icon name="detector" /> {busy ? 'AI filling scenario + analysing…' : 'Analyze with Detector AI'}
             </button>
           </section>
         </div>
         <aside className="card result-panel" aria-live="polite">
-          <div className="panel-head"><h3>Risk verdict</h3><span className="chip chip-source">Projected scenario</span></div>
+          <div className="panel-head"><h3>Risk verdict</h3><span className="chip chip-source">AI auto-filled projection</span></div>
           {r ? (<>
             <div className="ring-wrap">
               <RiskRing score={r.riskScore} status={r.status} />
@@ -531,7 +508,7 @@ function Detector({ state, setState, analyze, busy, toast }) {
             <StressBars items={r.stressBreakdown} />
             <div className="ai-analysis">
               <div className="panel-head"><h3 style={{ fontSize: 19, margin: 0 }}>AI model analysis</h3><span className="chip chip-source">External AI API</span></div>
-              {busy ? <p className="ai-loading">AI model analysing the grounded detector result…</p>
+              {busy ? <p className="ai-loading">AI model validating the auto-filled scenario and analysing the grounded detector result…</p>
               : r.aiAnalysis ? (<>
                 <p>{r.aiAnalysis.summary}</p>
                 <h4>Key drivers</h4>
@@ -567,7 +544,7 @@ function Detector({ state, setState, analyze, busy, toast }) {
               <a className="btn btn-ghost btn-sm" href="#/assistant">Ask Assistant</a>
             </div>
             <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 14 }}>Source: {state.resultSource}. Match % is a prototype suitability ranking, not survival probability.</p>
-          </>) : <div className="skeleton" />}
+          </>) : <div className="empty-state"><h3>No prediction yet</h3><p>Select a species and habitat, then press Analyze with Detector AI. No result, top refuge or prediction context is shown by default.</p></div>}
         </aside>
       </div>
     </div>
@@ -577,12 +554,13 @@ function Detector({ state, setState, analyze, busy, toast }) {
 function Alternatives({ state, setState, go }) {
   const alts = state.alternatives.slice(0, 4);
   const current = state.result;
+  if (!current) return (<div className="fade-in"><div className="page-head"><div className="eyebrow">Alternative Finder</div><h1>Discover the Refuge</h1></div><div className="empty-state"><h3>No prediction yet</h3><p>Run Detector AI first — alternative refuges are shown only after you ask for a prediction.</p><p><a className="btn btn-primary" href="#/detector">Open Detector</a></p></div></div>);
   return (
     <div className="fade-in">
       <div className="page-head">
         <div className="eyebrow">Alternative Finder · Same scenario</div>
         <h1>Discover the Refuge</h1>
-        <p className="lede">Documented/corridor/potential habitats only (labelled by evidence) for {state.species} under the identical climate scenario that makes {state.habitat} {current ? current.status + ' (' + current.riskScore + '/100)' : 'stressed'}.</p>
+        <p className="lede">Documented/corridor/potential habitats only (labelled by evidence) for {state.species} under the identical AI auto-filled climate scenario that makes {state.habitat} {current ? current.status + ' (' + current.riskScore + '/100)' : 'stressed'}.</p>
       </div>
       {alts.some(a => a.status === 'CRITICAL') && (
         <div className="callout" style={{ marginBottom: 18 }}><strong>Read honestly:</strong> only refuges marked SAFE are safe under this scenario — lower-ranked habitats can still be CRITICAL, shown red so the ranking never oversells them.</div>
@@ -612,7 +590,7 @@ function Alternatives({ state, setState, go }) {
           </article>
         ))}
       </div>
-      <SectionHead num="Comparison" title="Side by side, same projected scenario" sub="Risk and match computed from the same grounded ecological inputs for every habitat; Detector AI model analysis is on the Detector page." />
+      <SectionHead num="Comparison" title="Side by side, same AI auto-filled projection" sub="Risk and match computed from the same grounded ecological inputs for every habitat; Detector AI model analysis is on the Detector page." />
       <div className="card table-wrap">
         <table className="data">
           <thead><tr><th>Habitat</th><th>Region</th><th>Match</th><th>Risk</th><th>Status</th><th>Elevation</th><th>Area</th><th>Occurrence evidence</th></tr></thead>
@@ -642,9 +620,10 @@ function MapPage({ state, setState }) {
   const selected = OFFLINE.habitats.find(h => h.name === state.habitat) || OFFLINE.habitats[0];
   const risks = useMemo(() => {
     const out = {};
+    if (!state.result) return out;
     OFFLINE.habitats.forEach(h => { try { out[h.name] = detector.predict(state.species, h.name, state.scenario); } catch (e) {} });
     return out;
-  }, [state.species, JSON.stringify(state.scenario)]);
+  }, [state.species, JSON.stringify(state.scenario), !!state.result]);
 
   useEffect(() => {
     if (tab !== 'data' || !mapRef.current || leafletRef.current) return;
@@ -931,7 +910,7 @@ function HabitatDetail({ name, state, setState, go }) {
     <p>No protected habitat matches "{name}".</p><p><a href="#/habitats">Back to Habitat Explorer</a></p></div></div>);
   const speciesHere = OFFLINE.species.filter(s => s.knownHabitats.includes(h.name));
   let risk = null;
-  try { risk = detector.predict(state.species, h.name, state.scenario); } catch (e) {}
+  if (state.result && state.habitat === h.name) { try { risk = detector.predict(state.species, h.name, state.scenario); } catch (e) {} }
   return (
     <div className="fade-in">
       <div className="detail-hero">
@@ -968,9 +947,8 @@ function HabitatDetail({ name, state, setState, go }) {
           </>}
         </div>
         <aside className="card panel">
-          <h3>Current scenario risk</h3>
-          {risk && <p style={{ margin: '12px 0' }}><span className={statusClass(risk.status)}>{risk.status} · {risk.riskScore}/100</span></p>}
-          <p style={{ color: 'var(--muted)' }}>{state.species} under +{state.scenario.tempRise}°C, {state.scenario.rainChange}% rain, {state.scenario.forestLoss}% forest loss (projected scenario, not an observed future).</p>
+          <h3>Detector result</h3>
+          {risk ? <><p style={{ margin: '12px 0' }}><span className={statusClass(risk.status)}>{risk.status} · {risk.riskScore}/100</span></p><p style={{ color: 'var(--muted)' }}>{state.species} under +{state.scenario.tempRise}°C, {state.scenario.rainChange}% rain, {state.scenario.forestLoss}% forest loss (AI auto-filled projected scenario, not an observed future).</p></> : <p style={{ color: 'var(--muted)' }}>No prediction shown by default. Run Detector AI to see a result here.</p>}
           <button type="button" className="btn btn-primary" style={{ width: '100%', marginBottom: 10 }}
             onClick={() => { setState({ habitat: h.name }); go('detector'); }}>Run Detector here</button>
           <button type="button" className="btn btn-ghost" style={{ width: '100%' }}
@@ -1487,7 +1465,7 @@ function MarkdownMessage({ text }) {
 
 function Assistant({ state, toast }) {
   const [messages, setMessages] = useState([
-    { role: 'bot', text: 'Namaste! I am the Wild Escape Assistant. Ask about the current result, alternatives, forest loss or species — or attach an image, video or text file. English, Roman Nepali or Devanagari.', greeting: true }
+    { role: 'bot', text: 'Namaste! I am the Wild Escape Assistant. Ask about species, habitats, forest loss or alternatives — or attach an image, video or text file. English, Roman Nepali or Devanagari.', greeting: true }
   ]);
   const [input, setInput] = useState(''), [busy, setBusy] = useState(false);
   const [attachments, setAttachments] = useState([]);
@@ -1499,7 +1477,7 @@ function Assistant({ state, toast }) {
 
 
   const context = state.result
-    ? state.species + ' in ' + state.habitat + ': ' + state.result.status + ' ' + state.result.riskScore + '/100. Scenario +' +
+    ? state.species + ' in ' + state.habitat + ': ' + state.result.status + ' ' + state.result.riskScore + '/100. AI auto-filled scenario +' +
       state.scenario.tempRise + 'C, rain ' + state.scenario.rainChange + '%, forest loss ' + state.scenario.forestLoss + '%.' +
       (state.alternatives[0] ? ' Top alternative ' + state.alternatives[0].habitat + ' ' + state.alternatives[0].matchPct + '% ' + state.alternatives[0].status + '.' : '')
     : '';
@@ -1576,7 +1554,7 @@ function Assistant({ state, toast }) {
     <div className="fade-in">
       <div className="page-head"><div className="eyebrow">Assistant AI · Multimodal · Bilingual</div>
         <h1>Ask the wild</h1>
-        <p className="lede">Answers are grounded in Wild Escape data and your current prediction. Attach an image, video or text file, in English, Roman Nepali or Devanagari.</p></div>
+        <p className="lede">Answers are grounded in Wild Escape data. Prediction context is attached only after you run Detector AI. Attach an image, video or text file, in English, Roman Nepali or Devanagari.</p></div>
       <div className="assistant-grid">
         <div className={'card chat-card' + (dragging ? ' dragging' : '')}
           onDragEnter={e => { e.preventDefault(); dragDepth.current++; setDragging(true); }}
@@ -1652,9 +1630,9 @@ function Assistant({ state, toast }) {
             <p style={{ margin: '13px 0' }}><span className={statusClass(state.result.status)}>{state.result.status} · {state.result.riskScore}/100</span></p>
             <div className="kv"><span>Species</span><strong>{state.species}</strong></div>
             <div className="kv"><span>Habitat</span><strong>{state.habitat}</strong></div>
-            <div className="kv"><span>Scenario</span><strong>+{state.scenario.tempRise}°C · {state.scenario.rainChange}% rain</strong></div>
+            <div className="kv"><span>AI auto-filled scenario</span><strong>+{state.scenario.tempRise}°C · {state.scenario.rainChange}% rain</strong></div>
             {state.alternatives[0] && <div className="kv"><span>Top refuge</span><strong>{state.alternatives[0].habitat} {state.alternatives[0].matchPct}%</strong></div>}
-          </>) : <p style={{ color: 'var(--muted)' }}>Run the Detector to attach context.</p>}
+          </>) : <p style={{ color: 'var(--muted)' }}>No prediction context by default. Ask a question, or run Detector AI first to attach a result.</p>}
 
         </aside>
       </div>
@@ -1672,7 +1650,7 @@ const DATASETS_UI = [
   ['Species status & censuses', 'IUCN · DNPWC · WWF/NTNC', '2015–2026', 'Observed', 'Tiger 429 (2026 survey), rhino 752 (2021), snow leopard 397 (2025); red panda/gharial totals honestly uncertain.'],
   ['Protected-area profiles', 'DNPWC · UNESCO · NTNC', 'Current', 'Observed', 'Area, established, elevation, districts, key species, management for 13 habitats. Shey Phoksundo 2,712 km² after 2025 split.'],
   ['Species & habitat profiles', 'Team Stallion curated from researched sources', 'Hackathon', 'Derived', 'Detector tolerances and threat scores derived from actual researched profile ranges. Derived model inputs, not direct measurements — researched facts shown separately.'],
-  ['Climate scenario projection', 'Detector sliders + actual researched inputs', 'Projected', 'Projection', 'User-chosen future pressures applied to actual researched species and habitat data. Projected outcome — not an observed future and not a forecast.'],
+  ['Climate scenario projection', 'Detector AI auto-filled from actual researched inputs', 'Projected', 'Projection', 'Future pressures automatically filled from species sensitivity, habitat climate/threats, occurrence and national evidence; each row shows Projection type with Observed/Derived basis. Projected outcome — not an observed future and not a forecast.'],
   ['WDPA · ICIMOD · WorldClim', 'Pending integration', '—', 'Unavailable', 'Protected-area polygons, land cover, CMIP6 — honestly unavailable, never invented.']
 ];
 function Methodology() {
@@ -1695,7 +1673,7 @@ function Methodology() {
               <div className="stress-bar"><div className="stress-fill" style={{ width: (w / .24 * 100) + '%', background: 'var(--aegean)' }} /></div>
               <span>{w.toFixed(2)}</span></div>
           ))}
-          <p style={{ color: 'var(--muted)' }}>The ecological formula computes the grounded score from actual researched inputs; an external AI model (via API, source hidden for security) then explains only those supplied values — summary, drivers, refuge rationale, ranger actions, uncertainty — and must not invent numbers. If every AI API fails, the score still shows with an honest AI-unavailable message.</p><p style={{ color: 'var(--muted)' }}>SAFE &lt;45 · WARNING 45–69 · CRITICAL ≥70. Hard limits force CRITICAL when future temperature exceeds species maximum +2°C or elevation mismatch is extreme; an ecological-squeeze rule catches forest collapse for heat-sensitive species.</p>
+          <p style={{ color: 'var(--muted)' }}>Detector AI first auto-fills the six future pressures from actual researched inputs (no manual sliders), the ecological formula computes the grounded score, and an external AI model (via API, source hidden for security) validates/explains only those supplied values and basis rows — summary, drivers, refuge rationale, ranger actions, uncertainty — and must not invent numbers. If every AI API fails, the score still shows with an honest AI-unavailable message.</p><p style={{ color: 'var(--muted)' }}>SAFE &lt;45 · WARNING 45–69 · CRITICAL ≥70. Hard limits force CRITICAL when future temperature exceeds species maximum +2°C or elevation mismatch is extreme; an ecological-squeeze rule catches forest collapse for heat-sensitive species.</p>
         </div>
         <div className="card panel">
           <h3>Model honesty</h3>
@@ -1711,7 +1689,7 @@ function Methodology() {
             {['GBIF records reflect observer effort, not true distribution or population.',
               'Habitat threat scores are curated prototype inputs, not sensor measurements.',
               'No corridor, prey, bamboo-phenology or conflict modelling yet.',
-              'Scenario is user-chosen; the result is a projection from actual researched inputs, not an observed future, and Wild Escape does not forecast climate.',
+              'Scenario is AI auto-filled as a future-pressure stress test from actual researched inputs; the result is a projection, not an observed future, and Wild Escape does not forecast climate.',
               'Decision support only — not an official government alert system.']
               .map(t => <li key={t}><Icon name="shield" size={18} /><span>{t}</span></li>)}
           </ul>
@@ -1735,7 +1713,7 @@ function Methodology() {
 function Report({ state, toast }) {
   const r = state.result, s = state.scenario;
   const download = async format => {
-    const payload = { species: state.species, habitat: state.habitat, temp_rise: s.tempRise, rain_change: s.rainChange, forest_loss: s.forestLoss, fire: s.fire, flood: s.flood, encroachment: s.encroachment, format };
+    const payload = { species: state.species, habitat: state.habitat, auto_scenario: true, format };
     try {
       const res = await api('/api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const blob = await res.blob();
@@ -1761,7 +1739,7 @@ function Report({ state, toast }) {
     if (area) area.innerHTML = '<pre style="font-family:Inter,sans-serif;white-space:pre-wrap">' + handoutText(state).replace(/</g, '&lt;') + '</pre>';
     window.print();
   };
-  if (!r) return <div className="skeleton" />;
+  if (!r) return (<div className="fade-in"><div className="page-head"><div className="eyebrow">Report Generator</div><h1>Take it to the field</h1></div><div className="empty-state"><h3>No prediction yet</h3><p>Run Detector AI first — no report or top refuge is shown by default.</p><p><a className="btn btn-primary" href="#/detector">Open Detector</a></p></div></div>);
   return (
     <div className="fade-in">
       <div className="page-head"><div className="eyebrow">Report Generator · Ranger handout</div>
@@ -1773,7 +1751,8 @@ function Report({ state, toast }) {
           <h2>{state.species} — {state.habitat}</h2>
           <p style={{ margin: 0 }}><span className={statusClass(r.status)}>{r.status} · Risk {r.riskScore}/100</span></p>
           <div className="rule" />
-          <p><strong>Scenario:</strong> +{s.tempRise}°C, rainfall {s.rainChange}%, forest loss {s.forestLoss}%, fire +{s.fire}%, flood +{s.flood}%, encroachment +{s.encroachment}%.</p>
+          <p><strong>AI auto-filled scenario (Projection):</strong> +{s.tempRise}°C, rainfall {s.rainChange}%, forest loss {s.forestLoss}%, fire +{s.fire}%, flood +{s.flood}%, encroachment +{s.encroachment}%.</p>
+          {r.autoScenario && <AutoScenarioTable auto={r.autoScenario} />}
           <p><strong>Projected future climate (not observed):</strong> {r.futureTempC}°C, {fmt(r.futureRainMm)} mm rainfall, {r.futureForestPct}% forest cover.</p>
           <p style={{ color: 'var(--muted)' }}>{r.explanation}</p>
           <h3 style={{ marginTop: 20 }}>Top alternative refuges</h3>
@@ -1797,7 +1776,7 @@ function Report({ state, toast }) {
             <button type="button" className="btn btn-ghost" onClick={() => download('csv')}><Icon name="download" size={16} /> Alternatives CSV</button>
             <button type="button" className="btn btn-ghost" onClick={print}><Icon name="print" size={16} /> Print handout</button>
           </div>
-          <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>Change species, habitat or scenario in the Detector and this handout updates instantly.</p>
+          <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>Change species or habitat in the Detector — AI refills the scenario and this handout updates.</p>
         </aside>
       </div>
     </div>
@@ -1809,7 +1788,8 @@ function handoutText(state) {
   return ['WILD ESCAPE — RANGER HANDOUT', 'Team Stallion · Nepal Conservation Intelligence', '',
     'Species: ' + state.species, 'Habitat: ' + state.habitat,
     'Status: ' + r.status + ' · Risk ' + r.riskScore + '/100 (climate scenario projection based on actual data; not an observed future)',
-    'Scenario: +' + s.tempRise + 'C, rain ' + s.rainChange + '%, forest loss ' + s.forestLoss + '%',
+    'AI auto-filled scenario (Projection): +' + s.tempRise + 'C, rain ' + s.rainChange + '%, forest loss ' + s.forestLoss + '%, fire +' + s.fire + '%, flood +' + s.flood + '%, encroachment +' + s.encroachment + '%',
+    ...((r.autoScenario && r.autoScenario.rows) || []).map(row => '- ' + row.pressure + ': ' + row.display + ' [' + row.data_type + '; basis ' + row.basis_type + '] ' + row.source_basis),
     'Projected future (not observed): ' + r.futureTempC + 'C, ' + r.futureRainMm + ' mm, ' + r.futureForestPct + '% forest', '',
     r.explanation, '', 'Top refuges:',
     ...state.alternatives.slice(0, 4).map((a, i) => (i + 1) + '. ' + a.habitat + ' — ' + a.matchPct + '% match, ' + a.status),
@@ -1835,20 +1815,22 @@ export default function App() {
   const [toasts, setToasts] = useState([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQ, setPaletteQ] = useState('');
-  const [state, setStateRaw] = useState(() => ({
-    species: store('species', 'Red Panda'),
-    habitat: store('habitat', 'Langtang National Park'),
-    scenario: { ...DEMO, ...store('scenario', {}) },
-    preset: store('preset', 'Demo'),
-    saved: store('saved', []),
-    result: null, alternatives: [], resultSource: ''
-  }));
+  const [state, setStateRaw] = useState(() => {
+    const species = 'Red Panda';
+    const habitat = 'Langtang National Park';
+    let scenario;
+    try { scenario = detector.autoScenario(species, habitat).scenario; }
+    catch (e) { scenario = detector.autoScenario('Red Panda', 'Langtang National Park').scenario; }
+    return { species, habitat, scenario, saved: store('saved', []), result: null, alternatives: [], resultSource: '' };
+  });
   const setState = patch => setStateRaw(prev => {
     const next = { ...prev, ...patch };
     if (patch.species) save('species', patch.species);
     if (patch.habitat) save('habitat', patch.habitat);
-    if (patch.scenario) save('scenario', patch.scenario);
-    if (patch.preset) save('preset', patch.preset);
+    if (patch.species || patch.habitat) {
+      try { next.scenario = detector.autoScenario(next.species, next.habitat).scenario; } catch (e) {}
+      next.result = null; next.alternatives = []; next.resultSource = '';
+    }
     return next;
   });
   const toast = msg => {
@@ -1860,22 +1842,12 @@ export default function App() {
   const analyze = async (announce) => {
     setBusy(true);
     const out = await runPredict(state, true);
-    setStateRaw(prev => ({ ...prev, result: out.result, alternatives: out.alternatives, resultSource: out.source }));
+    setStateRaw(prev => ({ ...prev, scenario: out.scenario || prev.scenario, result: out.result, alternatives: out.alternatives, resultSource: out.source }));
     setBusy(false);
     if (announce) toast(out.result.status + ' ' + out.result.riskScore + '/100 · ' + out.source);
     return out;
   };
-  const analyzeSeq = useRef(0);
-  useEffect(() => {
-    const seq = ++analyzeSeq.current;
-    const t = setTimeout(async () => {
-      const out = await runPredict(state, false);
-      if (analyzeSeq.current === seq) {
-        setStateRaw(prev => ({ ...prev, result: out.result, alternatives: out.alternatives, resultSource: out.source }));
-      }
-    }, 180);
-    return () => clearTimeout(t);
-  }, [state.species, state.habitat, JSON.stringify(state.scenario)]);
+  /* No default prediction: result/context appear only after explicit Analyze. */
   useEffect(() => {
     const onHash = () => { setRoute((location.hash || '#/home').replace(/^#\//, '')); window.scrollTo({ top: 0 }); };
     window.addEventListener('hashchange', onHash);

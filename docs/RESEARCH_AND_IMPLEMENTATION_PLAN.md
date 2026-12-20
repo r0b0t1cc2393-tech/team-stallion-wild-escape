@@ -73,7 +73,7 @@ One user, one dataset, one AI part, one screen (per info-session PDF).
 
 User: ranger / conservation team / community near a protected area.
 1. Select species (6-species selector) and current Nepal habitat.
-2. Set climate scenario sliders: temperature rise (0 to +4 C), rainfall
+2. Detector AI auto-fills climate pressures (temperature rise, rainfall
    change (-50% to +30%), forest loss (0-60%), plus fire / flood /
    encroachment risk.
 3. AI detector: model trained on species x habitat x scenario data predicts
@@ -109,10 +109,10 @@ User: ranger / conservation team / community near a protected area.
 
 ### Phase 3 — Web app, one screen (90 min)
 - index.html single file, works offline from laptop (demo safety).
-- Species + habitat selectors, climate sliders, risk gauge, reasons,
+- Species + habitat selectors, AI auto-filled scenario table, risk gauge, reasons,
   ranked alternative-habitat cards, Nepal habitat map dots.
 - Same scoring logic as Python model so app and model agree.
-- Test every species/habitat/slider path before delivery; no fake live data.
+- Test every species/habitat auto-scenario path before delivery; no fake live data.
 
 ### Phase 4 — README + slides + pitch (45 min)
 - README: team, problem, what it does, how to run, data sources, AI tools used.

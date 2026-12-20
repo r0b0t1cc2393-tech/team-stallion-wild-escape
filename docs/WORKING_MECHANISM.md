@@ -22,7 +22,7 @@ Wild Escape: Critical Habitat Detector & Alternative Finder for Nepal.
 
 ## 1. One-line mechanism
 
-User selects species + habitat + climate scenario → Detector AI scores
+User selects species + habitat only; Detector AI auto-fills the climate scenario → Detector AI scores
 ecological stress → status SAFE / WARNING / CRITICAL → Alternative
 Finder ranks safer habitats → map, charts, pins and explorer update →
 Assistant AI explains → ranger report downloads.
@@ -170,7 +170,7 @@ Every change runs one pipeline:
 
 ```text
 user action
-  → read sliders / selection
+  → read species/habitat selection; AI auto-fills scenario
   → Detector.predict(species, habitat, scenario)
   → Detector.alternatives(...)
   → render result ring, gauge, future cells, stress bars, actions
@@ -512,10 +512,10 @@ python3 backend/app.py
 ```
 
 Demo script:
-1. Press Demo preset or Upcoming Demo Patrol card.
+1. Select Red Panda + Langtang (default) and press Analyze with Detector AI.
 2. Red Panda Langtang becomes CRITICAL 72.
 3. Show Makalu Barun alternative 86%.
-4. Move sliders, watch map markers and pins change.
+4. Change species/habitat — AI refills the scenario; watch map markers and pins change.
 5. Ask assistant why red pandas are at risk.
 6. Download ranger report.
 

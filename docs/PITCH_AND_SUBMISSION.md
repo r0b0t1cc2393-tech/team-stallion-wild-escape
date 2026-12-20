@@ -47,10 +47,10 @@ share can rise while a specific habitat is being destroyed — that is why
 detection must be habitat-level, not country-level."
 
 1:30 Solution — "Wild Escape: pick one of 6 species and its Nepal habitat,
-set a climate scenario, and our local detector AI scores heat, rain,
+Detector AI auto-fills the climate scenario and scores heat, rain,
 forest, water, elevation and threats against that species' sensitivity.
 It returns SAFE, WARNING or CRITICAL with reasons. Then the Alternative
-Finder rescores every other Nepal habitat under the same scenario and ranks
+Finder rescores every other Nepal habitat under the same AI auto-filled scenario and ranks
 where that species could survive next."
 
 2:20 AI + data — "Two AI parts: a transparent, explainable detector that
@@ -67,12 +67,12 @@ becomes critical."
 
 1. Open app, show Nepal map + species selector (20s).
 2. Select Red Panda → Langtang National Park (10s).
-3. Click the severe / 2050 preset: +3°C, −30% rain, 40% forest loss (20s).
+3. Click Analyze with Detector AI — it auto-fills +3°C, −30% rain, 40% forest loss, fire +10%, flood +0%, encroachment +10% and shows each data type/source (20s).
 4. Result: CRITICAL 72/100. Read top reasons: forest loss, scenario
    intensity, threats (40s).
 5. Alternative Finder: Makalu Barun 89% match, SAFE. Say why: cooler,
    wetter, more forest, correct elevation (40s).
-6. Switch to Bengal Tiger, Chitwan, mild scenario → SAFE. Proves it is not
+6. Switch to Bengal Tiger + Chitwan and Analyze — AI refills the scenario for that pair. Proves it is not
    always red (20s).
 7. Show evidence charts: tree-cover loss + warming anomaly (20s).
 8. Ask assistant chat one question; download ranger report (10s).
@@ -115,6 +115,6 @@ Start before demo: `RUN_WILD_ESCAPE.bat` → http://localhost:5000
       `data/external/maps/nepal_provinces.geojson` 6.0 MB, under GitHub limits
 - [ ] Add team member names/roles to README + Drive Doc
 - [ ] Test on demo laptop: clone, create local `.env`, run backend,
-      click demo preset, check chat provider answers
+      click Analyze with Detector AI, check assistant answers
 - [ ] Slides on laptop + this script printed/open
 - [ ] Rotate the Groq key that was pasted in chat, after the hackathon

@@ -22,7 +22,7 @@ PROJECT
   warming, rainfall change, forest loss, wildfire, flood and encroachment.
   Rangers may learn a habitat is critical too late and may not know which
   alternative habitat to protect next.
-- Solution: User selects a species and habitat, sets a climate scenario,
+- Solution: User selects a species and habitat only; Detector AI auto-fills the climate scenario,
   detector AI returns SAFE / WARNING / CRITICAL with a 0-100 risk score,
   and Alternative Finder ranks safer habitats for the same species.
 - Demo moment: Red Panda in Langtang National Park at +3°C, -30% rainfall,
@@ -70,7 +70,7 @@ Never copy paid/pro components.
    dialog, popover, separator, badge, button variants, card structure.
 2. Mantine - https://mantine.dev/
    Use for: stepper, notification, ring progress, segmented control,
-   slider, select/combobox, modal, tooltip patterns.
+   select/combobox, modal, tooltip patterns.
 3. Material UI (MUI) - https://mui.com/
    Use for: snackbar, floating action button, chip, linear progress,
    avatar group, elevation/shadow system.
@@ -167,8 +167,8 @@ FRONT PAGE LAYOUT - BUILD IN THIS ORDER
 6. Detector workspace (front page core)
    - Left column: 01 Species selector (6 cards with scientific name
      and IUCN status), 02 Habitat dropdown with profile info,
-     03 Climate scenario sliders (temperature, rainfall, forest loss,
-     fire, flood, encroachment), segmented presets Today/2035/2050/Demo,
+     03 AI auto-filled climate scenario (temperature, rainfall, forest loss,
+     fire, flood, encroachment), AI auto-filled scenario table,
      Detect button, Report/JSON/CSV download buttons
    - Centre column: Leaflet Nepal map (75 districts, 1,142 species
      points, 13 risk markers, switch toggle, legend), Chart.js forest
@@ -193,7 +193,7 @@ FRONT PAGE LAYOUT - BUILD IN THIS ORDER
     - Six profile cards with facts, threats, GBIF records, test button
 12. Habitat explorer + scenario comparison tabs
     - Search, region filter, table with live risk, select buttons
-    - Comparison table Today / 2035 / 2050 / custom scenario
+    - Comparison table current baseline / AI auto-filled scenario
 13. Pinterest discovery board
     - Masonry pins for species and habitats, filter pills
       All/Species/Habitats/Saved, search pill, hover Save button,
@@ -206,11 +206,11 @@ FRONT PAGE LAYOUT - BUILD IN THIS ORDER
 16. Roadmap, FAQ accordion, Team Stallion, footer with library credits
 17. Overlays
     - Command palette modal, help drawer, toast, snackbar,
-      floating action button, curtain transition on preset change
+      floating action button, curtain transition on page change
 
 INTERACTIONS
 - Every button must work. No dead buttons.
-- Species/habitat/slider changes update result, alternatives, map
+- Species/habitat changes (AI refills scenario) update result, alternatives, map
   markers, explorer table and pins immediately.
 - Presets animate with curtain wipe and toast result.
 - Search finds habitats and scrolls to detector.

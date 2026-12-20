@@ -24,7 +24,7 @@ Team Stallion | Full-stack web app | AI for Climate Change
 4. **Species & place:** Multi-species selector — Tiger, Rhino, Elephant,
    Red Panda, Snow Leopard, Gharial. Nepal habitats only.
 5. **Frontend (what user sees):** HTML + CSS + JavaScript dashboard — species
-   selector, Nepal map, climate sliders, risk gauge, alternative habitat
+   selector, Nepal map, AI auto-filled scenario, risk gauge, alternative habitat
    cards, ranger report. No build step, fast and demo-safe.
 6. **Backend (server brain):** Python + FastAPI. APIs: /api/species,
    /api/habitats, /api/predict, /api/alternatives, /api/reports. It receives

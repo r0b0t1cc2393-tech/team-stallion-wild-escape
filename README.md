@@ -75,14 +75,14 @@ Nepal spans ~60 m Terai grasslands to 8,848 m Himalayan peaks in about 200 km. T
 
 Six flagship species are caught in this squeeze — **Bengal Tiger, Greater One-horned Rhino, Asian Elephant, Red Panda, Snow Leopard, Gharial** — across **13 Nepal habitats** from Chitwan to Kanchenjunga.
 
-**Who it is for:** rangers and park teams deciding where to patrol/protect next · conservationists testing climate scenarios · policymakers who need habitat-level risk · students learning Nepal biodiversity from real data · judges who want explainable AI, not a black box.
+**Who it is for:** rangers and park teams deciding where to patrol/protect next · conservationists reviewing AI auto-filled climate scenarios · policymakers who need habitat-level risk · students learning Nepal biodiversity from real data · judges who want explainable AI, not a black box.
 
 ## Solution
 
 Three working parts, one mission:
 
-1. **Detector AI model through external API** — species × habitat × climate scenario → grounded ecological score from actual data (SAFE / WARNING / CRITICAL, 0–100 risk, 7-part stress breakdown, alternatives), then an external AI model via API analyses that exact result: verdict summary, key drivers, alternative-refuge rationale, ranger actions, uncertainty. The AI must not invent numbers; if every AI API fails, the score still shows with an honest AI-unavailable message.
-2. **Alternative Finder** — rescores every other habitat for the same species under the same scenario and ranks safer refuges with match %, status, comparison and map.
+1. **Detector AI model through external API** — species × habitat only → Detector AI automatically fills the six future pressures from actual data → grounded ecological score from actual data (SAFE / WARNING / CRITICAL, 0–100 risk, 7-part stress breakdown, alternatives), then an external AI model via API validates/explains the auto-filled scenario and that exact result: verdict summary, key drivers, alternative-refuge rationale, ranger actions, uncertainty. The AI must not invent numbers; if every AI API fails, the score still shows with an honest AI-unavailable message.
+2. **Alternative Finder** — rescores every other habitat for the same species under the same AI auto-filled scenario and ranks safer refuges with match %, status, comparison and map.
 3. **Assistant AI (API-only, bilingual, multimodal)** — English / Roman Nepali / Devanagari answers grounded in this repo's real data, with text + image + video attachments, routed across Groq → Gemini → NVIDIA NIM → OpenRouter. There is **no offline/canned assistant**: without a working API key it shows an honest error.
 
 Plus: a **real Nepal map** (geoBoundaries 7 provinces + 75 districts + 1,142 GBIF occurrence points), evidence charts computed from downloaded datasets, species/habitat explorers, a discovery board, methodology pages, and ranger reports (text / JSON / CSV / print).
@@ -92,7 +92,7 @@ Plus: a **real Nepal map** (geoBoundaries 7 provinces + 75 districts + 1,142 GBI
 | Step | Action | Result |
 |---|---|---|
 | 1 | Select **Red Panda** + **Langtang National Park** | Researched species & habitat profiles load |
-| 2 | Scenario: **+3 °C, −30% rainfall, 40% forest loss, fire 10%, flood 0%, encroachment 10%** | Climate scenario projection based on actual researched inputs |
+| 2 | Click **Analyze with Detector AI** — no sliders to manage | AI auto-fills **+3 °C, −30% rainfall, 40% forest loss, fire +10%, flood +0%, encroachment +10%**; each row shows **Projection** type with Observed/Derived source basis |
 | 3 | Run Detector | 🔴 **CRITICAL — 72/100** with stress reasons |
 | 4 | Open Alternative Finder | 🟢 **Makalu Barun — 89% match, SAFE**, ranked #1 |
 | 5 | Ask Assistant (EN / नेपाली / Roman Nepali), attach photo/video | Grounded explanation from real API |
@@ -105,7 +105,7 @@ This exact result is verified by automated tests and `POST /api/predict` (see [A
 | Page | What it does |
 |---|---|
 | **Home** | Evidence stats with source labels, Quick Detector, featured habitats, species strip, real forest-loss + temperature charts |
-| **Detector** | 01 Species → 02 Habitat → 03 Scenario sliders (temperature rise, rainfall change, forest loss, fire, flood, encroachment); animated risk ring, current-vs-projected-future climate, 7 stress bars, reasons, ranger actions |
+| **Detector** | 01 Species → 02 Habitat → 03 AI auto-filled scenario table (Pressure | AI-filled value | Data type | Source/basis; no manual sliders/presets); animated risk ring, current-vs-projected-future climate, 7 stress bars, reasons, ranger actions |
 | **Alternatives** | Ranked refuges with match % + status, current-vs-alternative comparison table, map view |
 | **Map** | Leaflet real Nepal: country/province/district boundaries, 1,142 GBIF points, habitat risk markers; keyless Google Maps toggle for roads/terrain context (Data Map remains authoritative for risk/GBIF/districts) |
 | **Species** | Explorer + detail for 6 species: IUCN status, Nepal/global population, distribution, elevation, diet, size, lifespan, threats, conservation, climate sensitivity, source links |
@@ -115,7 +115,7 @@ This exact result is verified by automated tests and `POST /api/predict` (see [A
 | **Methodology & Datasets** | Formula, datasets, sources, observed/derived/projection labelling, limitations |
 | **Report** | Ranger report download (text/JSON/CSV) + print handout |
 
-UI: premium Himalayan-editorial design (warm ivory, deep navy, Aegean, forest, gold), DM Serif Display / Inter / Caveat, custom CSS (no Tailwind CDN), inline SVG icons, left-rail navigation, Ctrl-K command palette, dark theme, mobile bottom navigation, toasts. Selection, scenario, theme and saved pins persist across pages.
+UI: premium Himalayan-editorial design (warm ivory, deep navy, Aegean, forest, gold), DM Serif Display / Inter / Caveat, custom CSS (no Tailwind CDN), inline SVG icons, left-rail navigation, Ctrl-K command palette, dark theme, mobile bottom navigation, toasts. No prediction, top refuge or Assistant prediction context is shown by default — results appear only after the user explicitly runs Detector AI; changing species/habitat clears the old result across pages.
 
 > 📷 **Photos note:** the 17 species/habitat `.webp` photos are included in `wild-escape-full-code.zip`. They could not be pushed to GitHub through the text-only push tool, so a GitHub/Vercel/Render/Netlify deploy may show gradient placeholders until the photos are uploaded once to Supabase Storage bucket `wild-escape-photos` (run `supabase/storage.sql`, upload the 17 `img-*.webp` files) or via GitHub web UI into `client/public/assets/`. The client tries Supabase Storage public URLs first, then local `/assets/`, then a gradient placeholder. The local ZIP demo always shows real photos.
 
@@ -222,7 +222,7 @@ Provenance/licences: [`data/external/README_DATASETS.md`](data/external/README_D
 | External API / service | Used for | When it is called |
 |---|---|---|
 | AI assistant APIs (multiple providers with automatic fallback) | Bilingual text answers, image understanding, video understanding, grounded in Wild Escape data | When a user asks the Assistant; text/image/video routed to a working provider automatically |
-| Detector AI model API (same external AI routing) | AI analysis of grounded detector result: summary, drivers, refuge rationale, ranger actions, uncertainty — no invented numbers | `POST /api/predict` Analyze with Detector AI (cached 10 min per scenario) |
+| Detector AI model API (same external AI routing) | AI validates/explains the auto-filled scenario + grounded detector result: summary, drivers, refuge rationale, ranger actions, uncertainty — no invented numbers | `POST /api/predict` with `auto_scenario:true` (cached 10 min per scenario) |
 | GBIF API | Nepal species occurrence record counts (daily update) | Daily GitHub Action + manual `npm run update:daily` |
 | Open-Meteo API | Current temperature/weather across 13 habitats (daily update) | Daily GitHub Action |
 | NASA POWER API | Climate data / Nepal grid temperature + rainfall | Daily update + bundled climate datasets |
@@ -402,9 +402,9 @@ Base URL locally: `http://localhost:5000`. All responses JSON unless noted. Keys
 | `/api/charts/forest-loss` · `/api/charts/temperature` · `/api/charts/climate` | GET | Chart series from real files |
 | `/api/map/:layer` | GET | Real Nepal GeoJSON layers + GBIF occurrences |
 | `/api/board` | GET / POST | Discovery board pins (validated writes via service role) |
-| `/api/predict` | POST | Detector AI: grounded score + `ai_analysis` from external AI API (`include_ai_analysis:false` skips AI) |
+| `/api/predict` | POST | Detector AI: send species + habitat + `auto_scenario:true`; returns AI-filled scenario rows (Projection type, Observed/Derived basis), grounded score + `ai_analysis` from external AI API (`include_ai_analysis:false` skips AI explanation) |
 | `/api/predictions` | GET / POST | Recent saved predictions / save prediction |
-| `/api/compare` | POST | Scenario comparison; `include_ai_analysis:true` adds Detector AI analysis |
+| `/api/compare` | POST | Current baseline vs AI auto-filled scenario comparison; `include_ai_analysis:true` adds Detector AI analysis |
 | `/api/report` | POST | Ranger report text/JSON/CSV incl. AI model analysis when available |
 | `/api/chat` | POST | Bilingual multimodal assistant (API-only); honest `503` if no provider works |
 | `/api/chat/history` | GET | Recent chat metadata only (no raw media) |
@@ -415,9 +415,8 @@ curl http://localhost:5000/api/health/providers
 
 curl -X POST http://localhost:5000/api/predict -H "Content-Type: application/json" -d '{
   "species": "Red Panda", "habitat": "Langtang National Park",
-  "temp_rise": 3, "rain_change": -30, "forest_loss": 40,
-  "fire": 10, "flood": 0, "encroachment": 10}'
-# → CRITICAL 72, top alternative Makalu Barun 89% SAFE
+  "auto_scenario": true}'
+# → AI auto-fills +3°C/-30%/40%/+10%/0%/+10% with Projection rows + basis; CRITICAL 72, top alternative Makalu Barun SAFE
 
 curl -X POST http://localhost:5000/api/chat -H "Content-Type: application/json" -d '{
   "question": "Why is Langtang critical for red panda?"}'
@@ -451,7 +450,7 @@ Submission context: build window 2026-12-20 11:00–17:00 NPT, feature freeze 16
 - Keys only in backend `server/.env` or host environment settings. Never frontend, GitHub, ZIP, chat, screenshots, logs, or API responses.
 - Supabase service-role/Secret key bypasses row-level security — server-only. Anon/Publishable key is the public part, protected by RLS policies.
 - `.env` is gitignored; secret-pattern scans run before pushes and in QA.
-- Input validation with PRD slider ranges, body size caps (chat attachments excepted), rate limiting, security headers, path-traversal/dotfile blocking, provider timeouts + fallback, sanitized provider errors.
+- Input validation with scenario ranges, body size caps (chat attachments excepted), rate limiting, security headers, path-traversal/dotfile blocking, provider timeouts + fallback, sanitized provider errors.
 - Uploaded media goes to the chosen AI provider for that answer; it is not stored in Supabase. Chat/prediction metadata may be stored for history.
 - Rotate any key that was ever pasted into chat or shared publicly.
 

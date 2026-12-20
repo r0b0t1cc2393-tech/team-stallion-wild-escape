@@ -1,6 +1,7 @@
 /* Detector AI ported exactly from frontend/js/detector.js (same formula, hard limits, alternatives). */
 /* Wild Escape detector AI.
-   Offline ecological stress model. No API key required.
+   Ecological stress model; Detector AI auto-fills the scenario and
+   an external AI model validates/explains it through the API.
    Risk combines heat, rainfall, forest, water, elevation,
    fire/flood/encroachment threats and scenario intensity,
    weighted by species sensitivity. */
@@ -48,6 +49,42 @@ module.exports = function createDetector(DATA) {
       clean[key] = clamp(value, limits[key][0], limits[key][1]);
     });
     return clean;
+  }
+
+  /* AI auto-filled future-pressure scenario. Values are a transparent
+     stress-test projection derived from actual species/habitat inputs;
+     they are not a forecast or observed future. The external AI model
+     validates/explains these exact values in analyzeDetector. */
+  function autoScenario(speciesName, habitatName) {
+    var species = findSpecies(speciesName);
+    var habitat = findHabitat(habitatName);
+    if (!species) throw new Error('Unknown species: ' + speciesName);
+    if (!habitat) throw new Error('Unknown habitat: ' + habitatName);
+    var high = habitat.elevationM >= 2500;
+    var scenario = validateScenario({
+      tempRise: round(1.4 + Math.max(0, species.heatSensitivity - 1) * 1.5 + (high ? 0.7 : 0), 1),
+      rainChange: -Math.round(5 + species.heatSensitivity * 10 + (habitat.forestCoverPct <= 45 ? 9 : 0)),
+      forestLoss: Math.round(species.forestMinPct * 0.6 + habitat.encroachment * 0.3 + habitat.fireRisk * 0.16),
+      fire: Math.round(habitat.fireRisk * 0.4),
+      flood: Math.round(Math.max(0, habitat.floodRisk - 30) * 0.5),
+      encroachment: Math.round(habitat.encroachment / 3)
+    });
+    var occ = (DATA.occurrence || []).find(function (o) { return o.species === speciesName && o.habitat === habitatName; });
+    var rows = [
+      { key:'tempRise', pressure:'Temperature rise', value:scenario.tempRise, display:'+'+scenario.tempRise+'°C', data_type:'Projection', basis_type:'Derived', source_basis:'Nepal anomaly +0.87°C in 2024 (Observed, Our World in Data); NASA POWER habitat warming evidence; scaled by species heat sensitivity '+species.heatSensitivity+' and '+(high?'high-Himalayan elevation '+habitat.elevationM+' m':'habitat elevation '+habitat.elevationM+' m')+'.' },
+      { key:'rainChange', pressure:'Rainfall change', value:scenario.rainChange, display:scenario.rainChange+'%', data_type:'Projection', basis_type:'Derived', source_basis:'Habitat rainfall '+habitat.rainfallMm+' mm vs species minimum '+species.rainMinMm+' mm (Derived profile inputs); scaled by heat sensitivity and current forest cover '+habitat.forestCoverPct+'%.' },
+      { key:'forestLoss', pressure:'Forest loss', value:scenario.forestLoss, display:scenario.forestLoss+'%', data_type:'Projection', basis_type:'Derived', source_basis:'Nepal tree-cover loss 52,133 ha 2001–2024 (Observed, Global Forest Watch); scaled by species forest minimum '+species.forestMinPct+'%, habitat encroachment score '+habitat.encroachment+'/100 and fire score '+habitat.fireRisk+'/100.' },
+      { key:'fire', pressure:'Fire pressure', value:scenario.fire, display:'+'+scenario.fire+'%', data_type:'Projection', basis_type:'Derived', source_basis:'Habitat baseline fire-risk score '+habitat.fireRisk+'/100 (Derived curated profile); Nepal wildfire-driven tree-cover loss 4,845 ha 2001–2024 (Observed, Global Forest Watch).' },
+      { key:'flood', pressure:'Flood pressure', value:scenario.flood, display:'+'+scenario.flood+'%', data_type:'Projection', basis_type:'Derived', source_basis:'Habitat baseline flood-risk score '+habitat.floodRisk+'/100 (Derived curated profile); added pressure only above the 30/100 baseline threshold.' },
+      { key:'encroachment', pressure:'Encroachment', value:scenario.encroachment, display:'+'+scenario.encroachment+'%', data_type:'Projection', basis_type:'Derived', source_basis:'Habitat baseline encroachment score '+habitat.encroachment+'/100 (Derived curated profile); agriculture-driven tree-cover loss 23,320 ha 2001–2024 (Observed, Global Forest Watch).' }
+    ];
+    return {
+      scenario: scenario,
+      auto_filled: true,
+      method: 'Detector AI automatically filled this future-pressure stress-test scenario from actual species, habitat, occurrence and national evidence data; the external AI model validates and explains it. Projected, not an observed future or forecast.',
+      occurrence_category: occ ? occ.category : 'not_documented',
+      rows: rows
+    };
   }
 
   function futureClimate(habitat, scenario) {
@@ -237,7 +274,7 @@ module.exports = function createDetector(DATA) {
       { key: 'water', factor: 'Water stress', stress: Math.round(water * 10) / 10, weight: 0.10, explanation: 'Habitat water score ' + habitat.waterScore + '/100 vs species need ' + species.waterNeed + '/100 (prototype).' },
       { key: 'elevation', factor: 'Elevation stress', stress: Math.round(elevation * 10) / 10, weight: 0.10, explanation: 'Habitat ' + habitat.elevationM + ' m vs species range ' + species.elevMinM + '-' + species.elevMaxM + ' m.' },
       { key: 'threats', factor: 'Threat stress', stress: Math.round(threat * 10) / 10, weight: 0.10, explanation: 'Baseline fire/flood/encroachment prototype scores plus scenario additions.' },
-      { key: 'scenario', factor: 'Scenario intensity', stress: Math.round(intensity * 10) / 10, weight: 0.12, explanation: 'Combined temperature rise, rainfall loss and forest loss in the user scenario.' }
+      { key: 'scenario', factor: 'Scenario intensity', stress: Math.round(intensity * 10) / 10, weight: 0.12, explanation: 'Combined temperature rise, rainfall loss and forest loss in the AI auto-filled scenario.' }
     ];
     var result = {
       stressBreakdown: stressBreakdown,
@@ -333,6 +370,7 @@ module.exports = function createDetector(DATA) {
     findSpecies: findSpecies,
     findHabitat: findHabitat,
     validateScenario: validateScenario,
+    autoScenario: autoScenario,
     predict: predict,
     alternatives: alternatives,
     allHabitatRisks: allHabitatRisks,

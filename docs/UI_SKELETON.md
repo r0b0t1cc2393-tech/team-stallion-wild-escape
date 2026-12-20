@@ -13,8 +13,8 @@ wildfire 4,845 ha | 1,142 species points | forest share 43.71%
 ## Left column - inputs
 01 Species selector: 6 cards (name, scientific name, IUCN status)
 02 Habitat dropdown: 13 habitats + profile line
-03 Climate scenario: 6 sliders (temperature, rainfall, forest loss,
-   fire, flood, encroachment), presets Today/2035/2050/Demo,
+03 AI auto-filled climate scenario table (temperature, rainfall, forest loss,
+   fire, flood, encroachment), AI auto-filled scenario,
    Detect button, Download ranger report button
 
 ## Centre column - evidence
@@ -30,7 +30,7 @@ Alternative habitats: ranked list with match %, status, known tag.
 Ask Wild Escape AI: chat log, input, provider fallback note.
 
 ## User flow
-Pick species + habitat -> set scenario -> detector scores risk ->
+Pick species + habitat -> AI auto-fills scenario -> detector scores risk ->
 map and gauge update -> alternatives ranked -> chat explains,
 report downloads.
 

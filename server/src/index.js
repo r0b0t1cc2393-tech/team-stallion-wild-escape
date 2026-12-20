@@ -136,7 +136,12 @@ const scenarioOf = b => ({
   fire: b.fire, flood: b.flood, encroachment: b.encroachment
 });
 function predictPayload(body) {
-  const scenario = scenarioOf(body || {});
+  body = body || {};
+  const explicit = ['temp_rise','tempRise','rain_change','rainChange','forest_loss','forestLoss','fire','flood','encroachment']
+    .some(k => body[k] != null);
+  const auto = (body.auto_scenario === true || body.autoScenario === true || !explicit)
+    ? detector.autoScenario(body.species, body.habitat) : null;
+  const scenario = auto ? auto.scenario : scenarioOf(body);
   const r = detector.predict(body.species, body.habitat, scenario);
   const alternatives = detector.alternatives(body.species, body.habitat, scenario, 6);
   return {
@@ -146,6 +151,8 @@ function predictPayload(body) {
     current: { temp_c: r.current.tempC, rain_mm: r.current.rainMm, forest_pct: r.current.forestPct },
     stress_breakdown: r.stressBreakdown, reasons: r.reasons, ranger_actions: r.actions,
     explanation: r.explanation, known_habitat: r.knownHabitat, occurrence: r.occurrence || null, occurrence_warning: r.occurrence ? (r.occurrence.category==='potential_not_confirmed' ? 'Potential habitat only — not confirmed presence.' : null) : 'Distribution information not sufficiently verified for this species in this habitat; not a confirmed resident population.', scenario: r.scenario,
+    scenario_source: auto ? 'ai_auto_filled' : 'explicit_api_input',
+    auto_scenario: auto,
     alternatives: alternatives.map(a => ({ ...a, match_pct: a.matchPct, risk_score: a.riskScore, known_habitat: a.knownHabitat, occurrence_category: a.occurrenceCategory }))
   };
 }
@@ -184,6 +191,10 @@ const aiAnalysisCache = new Map();
 async function predictPayloadWithAi(body) {
   const out = predictPayload(body || {});
   out.actual_data = actualDataFor(out);
+  if (out.auto_scenario && out.actual_data.daily) {
+    out.auto_scenario = { ...out.auto_scenario,
+      daily_basis: 'Daily actual data fetched ' + out.actual_data.daily.fetched_at + ' (' + out.actual_data.daily.source + '): ' + out.actual_data.daily.summary };
+  }
   if (body && body.include_ai_analysis === false) {
     out.ai_analysis = null;
     out.ai_analysis_status = 'not_requested';
@@ -198,7 +209,7 @@ async function predictPayloadWithAi(body) {
   try {
     const grounded = {
       species: out.species, scientific_name: out.scientific_name, habitat: out.habitat, region: out.region,
-      status: out.status, risk_score: out.risk_score, scenario: out.scenario,
+      status: out.status, risk_score: out.risk_score, scenario: out.scenario, scenario_source: out.scenario_source, auto_scenario: out.auto_scenario,
       current: out.current,
       projected_future: { temp_c: out.future_temp_c, rain_mm: out.future_rain_mm, forest_pct: out.future_forest_pct },
       stress_breakdown: out.stress_breakdown, reasons: out.reasons,
@@ -328,20 +339,16 @@ app.post('/api/compare', async (req, res) => {
     if (scenarios != null && (!Array.isArray(scenarios) || scenarios.some(x => !x || typeof x !== 'object' || !x.scenario || typeof x.scenario !== 'object'))) {
       return res.status(400).json({ error: 'scenarios must be an array of {label, scenario} objects' });
     }
+    const auto = detector.autoScenario(species, habitat);
     const list = (scenarios && scenarios.length ? scenarios : [
-      { label: 'Current', scenario: { tempRise: 0, rainChange: 0, forestLoss: 0, fire: 0, flood: 0, encroachment: 0 } },
-      { label: 'Moderate', scenario: { tempRise: 1.5, rainChange: -15, forestLoss: 15, fire: 5, flood: 5, encroachment: 5 } },
-      { label: 'Demo', scenario: { tempRise: 3, rainChange: -30, forestLoss: 40, fire: 10, flood: 0, encroachment: 10 } },
-      { label: 'Severe', scenario: { tempRise: 4, rainChange: -45, forestLoss: 55, fire: 30, flood: 15, encroachment: 25 } }
+      { label: 'Current baseline', scenario: { tempRise: 0, rainChange: 0, forestLoss: 0, fire: 0, flood: 0, encroachment: 0 } },
+      { label: 'AI auto-filled scenario', scenario: auto.scenario }
     ]).map(s => ({ label: s.label, scenario: scenarioOf({ ...s.scenario, temp_rise: s.scenario.temp_rise }) }));
     const comparisons = detector.compareScenarios(species, habitat, list);
-    const out = { species, habitat, comparisons };
+    const out = { species, habitat, comparisons, auto_scenario: auto, scenario_source: scenarios && scenarios.length ? 'explicit_api_input' : 'ai_auto_filled' };
     if (req.body && req.body.include_ai_analysis === true) {
       const demo = list[list.length - 1];
-      const pred = await predictPayloadWithAi({ species, habitat,
-        temp_rise: demo.scenario.tempRise, rain_change: demo.scenario.rainChange,
-        forest_loss: demo.scenario.forestLoss, fire: demo.scenario.fire,
-        flood: demo.scenario.flood, encroachment: demo.scenario.encroachment });
+      const pred = await predictPayloadWithAi({ species, habitat, auto_scenario: true });
       out.ai_analysis = pred.ai_analysis; out.ai_analysis_status = pred.ai_analysis_status;
       if (pred.ai_analysis_message) out.ai_analysis_message = pred.ai_analysis_message;
     }
@@ -366,7 +373,8 @@ app.post('/api/report', async (req, res) => {
       'WILD ESCAPE — RANGER HANDOUT', 'Team Stallion · Nepal Conservation Intelligence', 'Generated: ' + new Date().toISOString().slice(0, 10), '',
       `Species: ${out.species} (${out.scientific_name})`, `Habitat: ${out.habitat}, ${out.region}`,
       `Status: ${out.status} · Risk score: ${out.risk_score}/100 (climate scenario projection based on actual data; not an observed future)`,
-      `Scenario: +${s.tempRise}°C, rainfall ${s.rainChange}%, forest loss ${s.forestLoss}%, fire ${s.fire}%, flood ${s.flood}%, encroachment ${s.encroachment}%`,
+      `AI auto-filled scenario (Projection; basis Observed/Derived actual data): +${s.tempRise}°C, rainfall ${s.rainChange}%, forest loss ${s.forestLoss}%, fire ${s.fire}%, flood ${s.flood}%, encroachment ${s.encroachment}%`,
+      ...(out.auto_scenario ? out.auto_scenario.rows.map(r => `- ${r.pressure}: ${r.display} [${r.data_type}; basis ${r.basis_type}] ${r.source_basis}`) : []),
       `Projected future climate (not observed): ${out.future_temp_c}°C, ${out.future_rain_mm} mm rainfall, ${out.future_forest_pct}% forest cover`, '',
       out.explanation, '',
       ...(out.ai_analysis ? ['AI MODEL ANALYSIS (external AI API, grounded in supplied detector values)', out.ai_analysis.summary, 'Key drivers:', ...out.ai_analysis.drivers.map(d => '- ' + d), 'Alternative refuge rationale: ' + out.ai_analysis.alternative_rationale, 'Uncertainty: ' + out.ai_analysis.uncertainty, ''] : ['AI analysis unavailable right now; no AI explanation was invented.', '']),
