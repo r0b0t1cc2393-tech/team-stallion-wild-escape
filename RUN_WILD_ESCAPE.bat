@@ -6,7 +6,7 @@ cd /d "%~dp0"
 set "LOG=%~dp0wild-escape-run.log"
 echo ============================================================
 echo   WILD ESCAPE - Nepal Conservation Intelligence
-echo   Team Stallion - Himalayan White House Pre-Hackathon
+echo   Team Stallion
 echo ============================================================
 echo.
 echo Starting... please wait. This window will stay open.
