@@ -16,7 +16,7 @@
 Requested by Aayush 2026-12-20: AI should answer any question about the project.
 
 ## Two AIs in one project (hybrid)
-1. **Detector AI (our local model, no API key)**
+1. **Detector AI model through external API** — grounded ecological score from actual data + external AI API analysis (summary/drivers/refuge rationale/ranger actions/uncertainty, no invented numbers)
    Decision-tree classifier -> SAFE/WARNING/CRITICAL, risk score, reasons,
    alternative habitat ranking. This is the core hackathon AI.
 2. **Assistant AI (LLM via API key, open Q&A)**
@@ -60,7 +60,7 @@ assistant explains any result in plain language, grounded in our Nepal data."
 Verdict: yes, with a cap of 4 providers to protect build/test time.
 Order: 1 Groq (fast, free) -> 2 Gemini (free) -> 3 NVIDIA NIM (free prototyping,
 OpenAI-compatible) -> 4 OpenRouter free models (emergency, 50 req/day free)
--> no offline fallback: honest error if all providers fail. Detector AI always works locally regardless. Image: Gemini -> Groq -> OpenRouter. Video: Gemini only.
+-> no offline fallback: honest error if all providers fail. Detector ecological score still shows if all AI APIs fail, with honest AI-unavailable message; no AI explanation is invented. Image: Gemini -> Groq -> OpenRouter. Video: Gemini only.
 Router logic: try provider; on 429 rate-limit / 5xx / timeout, mark cooldown
 and try next provider automatically; log which provider answered.
 Groq, OpenRouter and NVIDIA NIM are OpenAI-compatible, so one code path with

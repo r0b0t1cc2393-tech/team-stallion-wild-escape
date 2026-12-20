@@ -369,7 +369,7 @@ answer + provider name shown in chat
 - Gemini: generateContent endpoint with API-key header.
 - On error, timeout or rate limit, router tries the next provider.
 - If no provider is configured or all fail, offline FAQ answers from
-  verified project facts. Detector AI never depends on chat providers.
+  verified project facts. Detector AI analysis uses the same external AI API routing; ecological score remains if APIs fail.
 - Scope rule: answer project/wildlife/climate questions; say unknown
   instead of inventing facts.
 - AWS Kiro is a coding IDE, not an app chat API, so it is not a

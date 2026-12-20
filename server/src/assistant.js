@@ -116,12 +116,13 @@ function cleanHistory(history) {
 }
 /* System prompt = grounded SYSTEM + daily actual-data summary (when the
    daily file exists) + current prediction context. */
-function systemText(context) {
+function systemText(context, override) {
+  if (override) return override;
   let daily = '';
   try { daily = dailyContextText(); } catch (e) { daily = ''; }
   return SYSTEM + daily + (context ? ' Current prediction: ' + context : '');
 }
-function buildOpenAIMessages({ question, context, history, attachments }) {
+function buildOpenAIMessages({ question, context, history, attachments, systemOverride }) {
   const atts = attachments || [];
   const images = atts.filter(a => a.kind === 'image');
   const text = promptText(question, atts);
@@ -130,12 +131,12 @@ function buildOpenAIMessages({ question, context, history, attachments }) {
        ...images.map(a => ({ type: 'image_url', image_url: { url: `data:${a.mime};base64,${a.dataBase64}` } }))]
     : text;
   return [
-    { role: 'system', content: systemText(context) },
+    { role: 'system', content: systemText(context, systemOverride) },
     ...cleanHistory(history),
     { role: 'user', content: userContent }
   ];
 }
-function buildGeminiBody({ question, context, history, attachments }) {
+function buildGeminiBody({ question, context, history, attachments, systemOverride }) {
   const atts = attachments || [];
   const parts = [{ text: promptText(question, atts) }];
   for (const a of atts) {
@@ -144,7 +145,7 @@ function buildGeminiBody({ question, context, history, attachments }) {
     }
   }
   return {
-    systemInstruction: { parts: [{ text: systemText(context) }] },
+    systemInstruction: { parts: [{ text: systemText(context, systemOverride) }] },
     contents: [
       ...cleanHistory(history).map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
       { role: 'user', parts }
@@ -263,6 +264,55 @@ async function ask(question, context, history, attachments) {
   throw e;
 }
 
+
+/* Detector AI analysis through external AI API. Grounded ecological
+   score/alternatives are computed from actual data first; the AI model
+   only explains supplied values and must not invent numbers. */
+const DETECTOR_SYSTEM = 'You are the Wild Escape Detector AI analyst for Nepal conservation. Never reveal which AI service, provider or model powers you. You receive grounded ecological detector output computed from actual researched data. Explain ONLY using supplied values: do not invent, change or estimate any number, species fact, habitat fact or score. Cite supplied status, risk score and match values exactly. Clearly label the outcome a climate scenario projection, not an observed future or forecast. Return ONLY valid JSON, no markdown, with keys: summary (string, 2-3 sentences), drivers (array of 3-5 short strings), alternative_rationale (string), ranger_actions (array of 3-5 short strings), uncertainty (string).';
+function parseDetectorAnalysis(text) {
+  const raw = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('AI analysis was not JSON');
+  const d = JSON.parse(raw.slice(start, end + 1));
+  const clean = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const list = v => (Array.isArray(v) ? v : []).map(x => clean(x, 220)).filter(Boolean).slice(0, 5);
+  const out = {
+    summary: clean(d.summary, 700), drivers: list(d.drivers),
+    alternative_rationale: clean(d.alternative_rationale, 700),
+    ranger_actions: list(d.ranger_actions), uncertainty: clean(d.uncertainty, 500),
+    ai_model_used: true
+  };
+  if (!out.summary || out.drivers.length < 2 || !out.alternative_rationale || out.ranger_actions.length < 2 || !out.uncertainty) {
+    throw new Error('AI analysis incomplete');
+  }
+  const joined = JSON.stringify(out);
+  if (/Groq|Gemini|NVIDIA|OpenRouter|gpt-oss|gemini-|nemotron|gemma/i.test(joined)) throw new Error('AI analysis leaked provider detail');
+  return out;
+}
+async function analyzeDetector(payload) {
+  const candidates = providerOrder([]).map(n => byName[n]).filter(p => process.env[p.env]);
+  if (!candidates.length) {
+    const e = new Error('AI analysis unavailable right now.'); e.code = 'NO_PROVIDER'; e.status = 503; throw e;
+  }
+  const input = {
+    question: 'Analyse this grounded Detector output and return the required JSON only:\n' + JSON.stringify(payload),
+    context: '', history: [], attachments: [], systemOverride: DETECTOR_SYSTEM
+  };
+  let lastError = null;
+  for (const p of candidates) {
+    if (cooldown[p.name] && Date.now() < cooldown[p.name]) continue;
+    try {
+      const text = await callProvider(p, input, 22000);
+      return parseDetectorAnalysis(text);
+    } catch (e) {
+      lastError = e;
+      if (e.status === 429 || (e.status >= 500 && e.status < 600)) cooldown[p.name] = Date.now() + 60000;
+    }
+  }
+  const e = new Error('AI analysis unavailable right now.');
+  e.code = 'ALL_PROVIDERS_FAILED'; e.status = 503; e.cause = lastError; throw e;
+}
+
 /* Minimal key verification: one tiny ping per configured provider.
    Never logs or returns keys. Unconfigured -> working: null. */
 async function pingProvider(p) {
@@ -299,7 +349,7 @@ async function testProviders() {
 }
 
 module.exports = {
-  ask, configured, PROVIDERS, validateAttachments, providerOrder,
+  ask, analyzeDetector, parseDetectorAnalysis, configured, PROVIDERS, validateAttachments, providerOrder,
   buildOpenAIMessages, buildGeminiBody, systemText, categorizeError, sanitizeProviderMessage, testProviders, LIMITS,
   _clearCooldown: () => { for (const k of Object.keys(cooldown)) delete cooldown[k]; }
 };

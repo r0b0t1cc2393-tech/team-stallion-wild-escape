@@ -106,7 +106,9 @@ function normalizeResult(d) {
     } : null,
     stressBreakdown: d.stress_breakdown || d.stressBreakdown || [],
     reasons: d.reasons || [], actions: d.ranger_actions || d.actions || [],
-    explanation: d.explanation || ''
+    explanation: d.explanation || '', aiAnalysis: d.ai_analysis || null,
+    aiAnalysisStatus: d.ai_analysis_status || (d.ai_analysis ? 'ready' : 'unavailable'),
+    aiAnalysisMessage: d.ai_analysis_message || '', actualData: d.actual_data || null
   };
 }
 const normalizeAlt = a => ({
@@ -117,18 +119,18 @@ const normalizeAlt = a => ({
   areaKm2: a.area_km2 != null ? a.area_km2 : a.areaKm2,
   lat: a.lat, lon: a.lon, explanation: a.explanation || ''
 });
-async function runPredict(state) {
+async function runPredict(state, withAi) {
   const s = state.scenario;
   try {
     const res = await api('/api/predict', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ species: state.species, habitat: state.habitat, temp_rise: s.tempRise, rain_change: s.rainChange, forest_loss: s.forestLoss, fire: s.fire, flood: s.flood, encroachment: s.encroachment })
+      body: JSON.stringify({ species: state.species, habitat: state.habitat, temp_rise: s.tempRise, rain_change: s.rainChange, forest_loss: s.forestLoss, fire: s.fire, flood: s.flood, encroachment: s.encroachment, include_ai_analysis: withAi !== false })
     });
     const d = await res.json();
-    return { result: normalizeResult(d), alternatives: (d.alternatives || []).map(normalizeAlt), source: 'Wild Escape' };
+    return { result: normalizeResult(d), alternatives: (d.alternatives || []).map(normalizeAlt), source: d.ai_analysis ? 'Detector AI model via external API' : 'Ecological detector score' };
   } catch (e) {
     const r = detector.predict(state.species, state.habitat, s);
-    return { result: normalizeResult(r), alternatives: detector.alternatives(state.species, state.habitat, s, 6).map(normalizeAlt), source: 'Local detector formula (not AI chat)' };
+    return { result: normalizeResult(r), alternatives: detector.alternatives(state.species, state.habitat, s, 6).map(normalizeAlt), source: 'Ecological detector score (AI analysis unavailable)' };
   }
 }
 function SectionHead({ num, title, sub, action }) {
@@ -390,7 +392,7 @@ function Home({ state, setState, go, stats }) {
 
       <SectionHead num="05 · How It Works" title="Understand. Discover. Protect." />
       <div className="steps">
-        {[['01', 'Detect the risk', 'Choose species + habitat, set a climate scenario, and Detector AI scores seven ecological stresses with hard limits.'],
+        {[['01', 'Detect the risk', 'Choose species + habitat, set a climate scenario, and Detector AI scores seven ecological stresses, then an external AI model explains the grounded result.'],
           ['02', 'Discover the refuge', 'Alternative Finder ranks safer Nepal habitats under the same scenario and compares them side by side on the real Nepal map.'],
           ['03', 'Protect the wild', 'Ranger actions, a multimodal bilingual Assistant (image, video, text) and a printable handout turn the scenario projection into a field-ready plan.']]
           .map(([n, t, p]) => <div className="card step" key={n}><div className="step-num">{n}</div><h3>{t}</h3><p>{p}</p></div>)}
@@ -427,9 +429,9 @@ function Detector({ state, setState, analyze, busy, toast }) {
   return (
     <div className="fade-in">
       <div className="page-head">
-        <div className="eyebrow">Detector AI · Climate scenario projection based on actual data</div>
+        <div className="eyebrow">Detector AI model via external API · Climate scenario projection based on actual data</div>
         <h1>Habitat Detector</h1>
-        <p className="lede">Seven ecological stresses, hard ecological limits, one honest risk score. Demo locked: Red Panda + Langtang at +3°C / −30% rain = CRITICAL 72.</p>
+        <p className="lede">Seven ecological stresses and hard limits compute the grounded risk score from actual data; an external AI model then analyses that exact result — drivers, refuge rationale, ranger actions and uncertainty. Demo: Red Panda + Langtang = CRITICAL 72, Makalu Barun 89%.</p>
       </div>
       <div className="detector-grid">
         <div>
@@ -484,7 +486,7 @@ function Detector({ state, setState, analyze, busy, toast }) {
             </div>
             <button type="button" className="btn btn-primary" style={{ width: '100%', marginTop: 22, padding: 15 }}
               disabled={busy} onClick={() => analyze(true)}>
-              <Icon name="detector" /> {busy ? 'Projecting ecological stress…' : 'Analyze Habitat'}
+              <Icon name="detector" /> {busy ? 'AI model analysing…' : 'Analyze with Detector AI'}
             </button>
           </section>
         </div>
@@ -513,6 +515,27 @@ function Detector({ state, setState, analyze, busy, toast }) {
             )}
             <h3 style={{ fontSize: 19, marginBottom: 12 }}>Stress breakdown</h3>
             <StressBars items={r.stressBreakdown} />
+            <div className="ai-analysis">
+              <div className="panel-head"><h3 style={{ fontSize: 19, margin: 0 }}>AI model analysis</h3><span className="chip chip-source">External AI API</span></div>
+              {busy ? <p className="ai-loading">AI model analysing the grounded detector result…</p>
+              : r.aiAnalysis ? (<>
+                <p>{r.aiAnalysis.summary}</p>
+                <h4>Key drivers</h4>
+                <ul className="action-list">{(r.aiAnalysis.drivers || []).map(d => <li key={d}><Icon name="shield" size={18} /><span>{d}</span></li>)}</ul>
+                <h4>Alternative refuge rationale</h4><p>{r.aiAnalysis.alternative_rationale}</p>
+                <h4>AI ranger actions</h4>
+                <ul className="action-list">{(r.aiAnalysis.ranger_actions || []).map(d => <li key={d}><Icon name="check" size={18} /><span>{d}</span></li>)}</ul>
+                <p className="ai-uncertainty"><strong>Uncertainty:</strong> {r.aiAnalysis.uncertainty}</p>
+                {r.actualData && (<div className="actual-data">
+                  <h4>Actual data used by Detector AI</h4>
+                  <div className="row"><span>Species status</span><strong>{r.actualData.species.iucn_assessment || r.actualData.species.iucn_status || '—'}</strong></div>
+                  <div className="row"><span>Nepal population</span><strong>{r.actualData.species.nepal_population || 'No reliable census'}</strong></div>
+                  <div className="row"><span>Habitat</span><strong>{[r.actualData.habitat.category, r.actualData.habitat.area_km2 ? fmt(r.actualData.habitat.area_km2) + ' km²' : '', r.actualData.habitat.established ? 'est. ' + r.actualData.habitat.established : ''].filter(Boolean).join(' · ') || r.actualData.habitat.name}</strong></div>
+                  {r.actualData.daily && <div className="row"><span>Daily actual data</span><strong>{String(r.actualData.daily.fetched_at).slice(0, 10)} · {r.actualData.daily.source}</strong></div>}
+                  <small>{r.actualData.species.source}. {r.actualData.habitat.source}.</small>
+                </div>)}
+              </>) : <p className="ai-unavailable">{r.aiAnalysisMessage || 'AI analysis unavailable right now. The ecological risk score is still shown; no AI explanation was invented. Press Analyze with Detector AI to retry.'}</p>}
+            </div>
             <h3 style={{ fontSize: 19, margin: '20px 0 4px' }}>Ranger actions</h3>
             <ul className="action-list">
               {r.actions.map(a => <li key={a}><Icon name="shield" size={18} /><span>{a}</span></li>)}
@@ -575,7 +598,7 @@ function Alternatives({ state, setState, go }) {
           </article>
         ))}
       </div>
-      <SectionHead num="Comparison" title="Side by side, same projected scenario" sub="Risk and match computed by the same Detector AI formula for every habitat." />
+      <SectionHead num="Comparison" title="Side by side, same projected scenario" sub="Risk and match computed from the same grounded ecological inputs for every habitat; Detector AI model analysis is on the Detector page." />
       <div className="card table-wrap">
         <table className="data">
           <thead><tr><th>Habitat</th><th>Region</th><th>Match</th><th>Risk</th><th>Status</th><th>Elevation</th><th>Area</th><th>Known habitat</th></tr></thead>
@@ -1652,7 +1675,7 @@ function Methodology() {
       <DailyData />
       <div className="chart-grid">
         <div className="card panel">
-          <h3>Detector AI formula</h3>
+          <h3>Detector AI model — grounded score + external AI API analysis</h3>
           <div className="formula" style={{ margin: '15px 0' }}>
             risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water + 0.10·elevation + 0.10·threats + 0.12·scenario
           </div>
@@ -1661,7 +1684,7 @@ function Methodology() {
               <div className="stress-bar"><div className="stress-fill" style={{ width: (w / .24 * 100) + '%', background: 'var(--aegean)' }} /></div>
               <span>{w.toFixed(2)}</span></div>
           ))}
-          <p style={{ color: 'var(--muted)' }}>SAFE &lt;45 · WARNING 45–69 · CRITICAL ≥70. Hard limits force CRITICAL when future temperature exceeds species maximum +2°C or elevation mismatch is extreme; an ecological-squeeze rule catches forest collapse for heat-sensitive species.</p>
+          <p style={{ color: 'var(--muted)' }}>The ecological formula computes the grounded score from actual researched inputs; an external AI model (via API, source hidden for security) then explains only those supplied values — summary, drivers, refuge rationale, ranger actions, uncertainty — and must not invent numbers. If every AI API fails, the score still shows with an honest AI-unavailable message.</p><p style={{ color: 'var(--muted)' }}>SAFE &lt;45 · WARNING 45–69 · CRITICAL ≥70. Hard limits force CRITICAL when future temperature exceeds species maximum +2°C or elevation mismatch is extreme; an ecological-squeeze rule catches forest collapse for heat-sensitive species.</p>
         </div>
         <div className="card panel">
           <h3>Model honesty</h3>
@@ -1825,7 +1848,7 @@ export default function App() {
   const go = page => { location.hash = '#/' + page; };
   const analyze = async (announce) => {
     setBusy(true);
-    const out = await runPredict(state);
+    const out = await runPredict(state, true);
     setStateRaw(prev => ({ ...prev, result: out.result, alternatives: out.alternatives, resultSource: out.source }));
     setBusy(false);
     if (announce) toast(out.result.status + ' ' + out.result.riskScore + '/100 · ' + out.source);
@@ -1835,7 +1858,7 @@ export default function App() {
   useEffect(() => {
     const seq = ++analyzeSeq.current;
     const t = setTimeout(async () => {
-      const out = await runPredict(state);
+      const out = await runPredict(state, false);
       if (analyzeSeq.current === seq) {
         setStateRaw(prev => ({ ...prev, result: out.result, alternatives: out.alternatives, resultSource: out.source }));
       }

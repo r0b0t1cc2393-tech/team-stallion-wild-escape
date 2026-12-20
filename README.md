@@ -81,7 +81,7 @@ Six flagship species are caught in this squeeze — **Bengal Tiger, Greater One-
 
 Three working parts, one mission:
 
-1. **Detector AI (local ecological model)** — species × habitat × climate scenario → SAFE / WARNING / CRITICAL, 0–100 risk, 7-part stress breakdown, reasons, ranger actions. Runs locally, no API key, always works.
+1. **Detector AI model through external API** — species × habitat × climate scenario → grounded ecological score from actual data (SAFE / WARNING / CRITICAL, 0–100 risk, 7-part stress breakdown, alternatives), then an external AI model via API analyses that exact result: verdict summary, key drivers, alternative-refuge rationale, ranger actions, uncertainty. The AI must not invent numbers; if every AI API fails, the score still shows with an honest AI-unavailable message.
 2. **Alternative Finder** — rescores every other habitat for the same species under the same scenario and ranks safer refuges with match %, status, comparison and map.
 3. **Assistant AI (API-only, bilingual, multimodal)** — English / Roman Nepali / Devanagari answers grounded in this repo's real data, with text + image + video attachments, routed across Groq → Gemini → NVIDIA NIM → OpenRouter. There is **no offline/canned assistant**: without a working API key it shows an honest error.
 
@@ -222,6 +222,7 @@ Provenance/licences: [`data/external/README_DATASETS.md`](data/external/README_D
 | External API / service | Used for | When it is called |
 |---|---|---|
 | AI assistant APIs (multiple providers with automatic fallback) | Bilingual text answers, image understanding, video understanding, grounded in Wild Escape data | When a user asks the Assistant; text/image/video routed to a working provider automatically |
+| Detector AI model API (same external AI routing) | AI analysis of grounded detector result: summary, drivers, refuge rationale, ranger actions, uncertainty — no invented numbers | `POST /api/predict` Analyze with Detector AI (cached 10 min per scenario) |
 | GBIF API | Nepal species occurrence record counts (daily update) | Daily GitHub Action + manual `npm run update:daily` |
 | Open-Meteo API | Current temperature/weather across 13 habitats (daily update) | Daily GitHub Action |
 | NASA POWER API | Climate data / Nepal grid temperature + rainfall | Daily update + bundled climate datasets |
@@ -244,7 +245,7 @@ SUPABASE (Postgres, Mumbai)     supabase/schema.sql — already run
         ▲  service-role key — server-side only, never in browser/GitHub/ZIP
         │
 SERVER (Node + Express, server/)
-  detector    ecological stress model + alternatives + compare (local, no key)
+  detector    grounded ecological score + alternatives + external AI API analysis
   assistant   retrieval-grounded bilingual assistant, API-only (no offline answers)
   providers   text: Groq → Gemini → NVIDIA → OpenRouter
               image: Gemini → OpenRouter → Groq · video: Gemini only
@@ -401,10 +402,10 @@ Base URL locally: `http://localhost:5000`. All responses JSON unless noted. Keys
 | `/api/charts/forest-loss` · `/api/charts/temperature` · `/api/charts/climate` | GET | Chart series from real files |
 | `/api/map/:layer` | GET | Real Nepal GeoJSON layers + GBIF occurrences |
 | `/api/board` | GET / POST | Discovery board pins (validated writes via service role) |
-| `/api/predict` | POST | Risk, status, stress breakdown, reasons, ranger actions, alternatives; saves prediction |
+| `/api/predict` | POST | Detector AI: grounded score + `ai_analysis` from external AI API (`include_ai_analysis:false` skips AI) |
 | `/api/predictions` | GET / POST | Recent saved predictions / save prediction |
-| `/api/compare` | POST | Current habitat vs alternative comparison |
-| `/api/report` | POST | Ranger report: text / JSON / CSV |
+| `/api/compare` | POST | Scenario comparison; `include_ai_analysis:true` adds Detector AI analysis |
+| `/api/report` | POST | Ranger report text/JSON/CSV incl. AI model analysis when available |
 | `/api/chat` | POST | Bilingual multimodal assistant (API-only); honest `503` if no provider works |
 | `/api/chat/history` | GET | Recent chat metadata only (no raw media) |
 

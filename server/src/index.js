@@ -1,4 +1,4 @@
-/* Wild Escape server: Express API + React build.
+/* Wild Escape server: Express API + React build. Detector AI: grounded ecological score from actual data + external AI API analysis (generic, no provider/model revealed).
    Primary database: Supabase (Postgres) via SUPABASE_URL + keys in
    server/.env. Without Supabase the server serves the same real bundled
    data files and reports db:"not-configured" / "unreachable" honestly.
@@ -150,6 +150,77 @@ function predictPayload(body) {
   };
 }
 
+function actualDataFor(out) {
+  const sp = liveSpecies.find(x => x.name === out.species) || {};
+  const hb = liveHabitats.find(x => x.name === out.habitat) || {};
+  const daily = loadLatestDaily();
+  const sr = sp.research || {}, hr = hb.research || {};
+  return {
+    species: { name: out.species, scientific_name: out.scientific_name,
+      iucn_status: sp.iucnStatus || null, iucn_assessment: sr.iucnAssessment || null,
+      nepal_population: sr.nepalPopulation || null, global_population: sr.globalPopulation || null,
+      distribution: sr.nepalDistribution || null, threats: sr.threats || sp.mainThreats || null,
+      climate_sensitivity: sr.climateSensitivity || null,
+      gbif_nepal_records: sp.gbifNepalRecords != null ? sp.gbifNepalRecords : null,
+      source: 'IUCN Red List / DNPWC / WWF-NTNC researched profiles, accessed 2026-12-20; GBIF records are not population' },
+    habitat: { name: out.habitat, region: out.region,
+      category: hr.category || null, established: hr.established || null,
+      area_km2: hr.areaKm2 || hb.areaKm2 || null, elevation_range: hr.elevationRange || null,
+      districts: hr.districts || null, key_species: hr.keySpecies || null,
+      threats: hr.threats || null, management: hr.management || null,
+      current_temp_c: out.current.temp_c, current_rain_mm: out.current.rain_mm,
+      current_forest_pct: out.current.forest_pct,
+      source: 'DNPWC / UNESCO / NTNC protected-area profiles, accessed 2026-12-20' },
+    daily: daily && daily.fetched_at ? { fetched_at: daily.fetched_at, status: daily.status,
+      summary: daily.summary, source: 'GBIF + Open-Meteo + NASA POWER daily update' } : null,
+    evidence: [
+      { label: 'Nepal tree-cover loss', value: '52,133 ha', period: '2001-2024', source: 'Global Forest Watch' },
+      { label: 'Temperature anomaly', value: '+0.87°C', period: '2024', source: 'Our World in Data' },
+      { label: 'Forest share', value: '43.71%', period: '2025', source: 'FAO' }
+    ]
+  };
+}
+const aiAnalysisCache = new Map();
+async function predictPayloadWithAi(body) {
+  const out = predictPayload(body || {});
+  out.actual_data = actualDataFor(out);
+  if (body && body.include_ai_analysis === false) {
+    out.ai_analysis = null;
+    out.ai_analysis_status = 'not_requested';
+    return out;
+  }
+  const cacheKey = JSON.stringify([out.species, out.habitat, out.scenario, out.risk_score,
+    out.alternatives.slice(0, 3).map(a => [a.habitat, a.matchPct])]);
+  const cached = aiAnalysisCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 10 * 60 * 1000) {
+    out.ai_analysis = cached.value; out.ai_analysis_status = 'ready'; return out;
+  }
+  try {
+    const grounded = {
+      species: out.species, scientific_name: out.scientific_name, habitat: out.habitat, region: out.region,
+      status: out.status, risk_score: out.risk_score, scenario: out.scenario,
+      current: out.current,
+      projected_future: { temp_c: out.future_temp_c, rain_mm: out.future_rain_mm, forest_pct: out.future_forest_pct },
+      stress_breakdown: out.stress_breakdown, reasons: out.reasons,
+      ranger_actions: out.ranger_actions, explanation: out.explanation,
+      alternatives: out.alternatives.slice(0, 4).map(a => ({
+        habitat: a.habitat, region: a.region, match_pct: a.matchPct,
+        risk_score: a.riskScore, status: a.status, known_habitat: a.knownHabitat
+      })),
+      actual_data: out.actual_data,
+      honesty: 'Climate scenario projection based on actual researched data; not observed future. Match % is suitability ranking, not survival probability.'
+    };
+    out.ai_analysis = await assistant.analyzeDetector(grounded);
+    out.ai_analysis_status = 'ready';
+    aiAnalysisCache.set(cacheKey, { at: Date.now(), value: out.ai_analysis });
+  } catch (e) {
+    out.ai_analysis = null;
+    out.ai_analysis_status = 'unavailable';
+    out.ai_analysis_message = 'AI analysis unavailable right now. The ecological risk score above is still shown; no AI explanation was invented.';
+  }
+  return out;
+}
+
 app.get('/api/health', async (req, res) => {
   if (supabase.isConfigured()) await refreshSupabase();
   res.json({
@@ -220,7 +291,7 @@ app.get('/api/predictions', async (req, res) => {
 });
 app.post('/api/predictions', async (req, res) => {
   try {
-    const out = predictPayload(req.body || {});
+    const out = await predictPayloadWithAi(req.body || {});
     const saved = await supabase.savePrediction(out).catch(() => false);
     res.json({ ...out, saved });
   } catch (e) { res.status(400).json({ error: e.message }); }
@@ -245,12 +316,12 @@ app.get('/api/map/:layer', (req, res) => {
 });
 app.post('/api/predict', async (req, res) => {
   try {
-    const out = predictPayload(req.body || {});
+    const out = await predictPayloadWithAi(req.body || {});
     out.saved = await supabase.savePrediction(out).catch(() => false);
     res.json(out);
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
-app.post('/api/compare', (req, res) => {
+app.post('/api/compare', async (req, res) => {
   try {
     const { species, habitat, scenarios } = req.body || {};
     if (scenarios != null && (!Array.isArray(scenarios) || scenarios.some(x => !x || typeof x !== 'object' || !x.scenario || typeof x.scenario !== 'object'))) {
@@ -262,12 +333,23 @@ app.post('/api/compare', (req, res) => {
       { label: 'Demo', scenario: { tempRise: 3, rainChange: -30, forestLoss: 40, fire: 10, flood: 0, encroachment: 10 } },
       { label: 'Severe', scenario: { tempRise: 4, rainChange: -45, forestLoss: 55, fire: 30, flood: 15, encroachment: 25 } }
     ]).map(s => ({ label: s.label, scenario: scenarioOf({ ...s.scenario, temp_rise: s.scenario.temp_rise }) }));
-    res.json({ species, habitat, comparisons: detector.compareScenarios(species, habitat, list) });
+    const comparisons = detector.compareScenarios(species, habitat, list);
+    const out = { species, habitat, comparisons };
+    if (req.body && req.body.include_ai_analysis === true) {
+      const demo = list[list.length - 1];
+      const pred = await predictPayloadWithAi({ species, habitat,
+        temp_rise: demo.scenario.tempRise, rain_change: demo.scenario.rainChange,
+        forest_loss: demo.scenario.forestLoss, fire: demo.scenario.fire,
+        flood: demo.scenario.flood, encroachment: demo.scenario.encroachment });
+      out.ai_analysis = pred.ai_analysis; out.ai_analysis_status = pred.ai_analysis_status;
+      if (pred.ai_analysis_message) out.ai_analysis_message = pred.ai_analysis_message;
+    }
+    res.json(out);
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
-app.post('/api/report', (req, res) => {
+app.post('/api/report', async (req, res) => {
   try {
-    const out = predictPayload(req.body || {});
+    const out = await predictPayloadWithAi(req.body || {});
     const format = (req.body && req.body.format) || 'text';
     if (!['text', 'json', 'csv'].includes(format)) {
       return res.status(400).json({ error: 'format must be text, json or csv' });
@@ -285,7 +367,9 @@ app.post('/api/report', (req, res) => {
       `Status: ${out.status} · Risk score: ${out.risk_score}/100 (climate scenario projection based on actual data; not an observed future)`,
       `Scenario: +${s.tempRise}°C, rainfall ${s.rainChange}%, forest loss ${s.forestLoss}%, fire ${s.fire}%, flood ${s.flood}%, encroachment ${s.encroachment}%`,
       `Projected future climate (not observed): ${out.future_temp_c}°C, ${out.future_rain_mm} mm rainfall, ${out.future_forest_pct}% forest cover`, '',
-      out.explanation, '', 'Top alternative refuges:',
+      out.explanation, '',
+      ...(out.ai_analysis ? ['AI MODEL ANALYSIS (external AI API, grounded in supplied detector values)', out.ai_analysis.summary, 'Key drivers:', ...out.ai_analysis.drivers.map(d => '- ' + d), 'Alternative refuge rationale: ' + out.ai_analysis.alternative_rationale, 'Uncertainty: ' + out.ai_analysis.uncertainty, ''] : ['AI analysis unavailable right now; no AI explanation was invented.', '']),
+      'Top alternative refuges:',
       ...out.alternatives.slice(0, 4).map((a, i) => `${i + 1}. ${a.habitat} — ${a.matchPct}% match, ${a.status} (risk ${a.riskScore}/100)`),
       '', 'Ranger actions:', ...out.ranger_actions.map(a => '- ' + a), '',
       'Evidence: Nepal tree-cover loss 52,133 ha 2001–2024 (GFW); GBIF 1,142 occurrence points (records, not population).',

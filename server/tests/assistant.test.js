@@ -138,3 +138,45 @@ test('system prompt: clean markdown, capped tables, no HTML, source/date, observ
   const gem = a.buildGeminiBody({ question: 'Compare habitats', context: '', history: [], attachments: [] });
   assert.equal(gem.systemInstruction.parts[0].text, sys);
 });
+
+test('Detector AI analysis parses structured JSON and rejects provider leaks', () => {
+  const good = JSON.stringify({ summary: 'CRITICAL 72/100 projection.', drivers: ['Forest stress', 'Heat stress'],
+    alternative_rationale: 'Makalu Barun 89% match is safer.', ranger_actions: ['Protect corridor', 'Monitor bamboo'],
+    uncertainty: 'Projection, not observed future.' });
+  const out = a.parseDetectorAnalysis('```json\n' + good + '\n```');
+  assert.equal(out.ai_model_used, true);
+  assert.match(out.summary, /72/);
+  assert.throws(() => a.parseDetectorAnalysis('not json'));
+  assert.throws(() => a.parseDetectorAnalysis(JSON.stringify({ summary: 'Groq says CRITICAL', drivers: ['a','b'], alternative_rationale: 'x', ranger_actions: ['a','b'], uncertainty: 'y' })));
+});
+
+test('Detector AI analysis through mocked external API; no keys = honest failure', async () => {
+  await assert.rejects(() => a.analyzeDetector({ status: 'CRITICAL', risk_score: 72 }),
+    e => e.code === 'NO_PROVIDER');
+  process.env.GROQ_API_KEY = 'test-key-not-real';
+  const originalFetch = global.fetch;
+  global.fetch = async (url, options) => {
+    assert.match(String(url), /chat\/completions/);
+    const body = JSON.parse(options.body);
+    assert.match(body.messages[0].content, /Detector AI analyst/);
+    assert.match(body.messages[1].content, /CRITICAL/);
+    return { ok: true, text: async () => JSON.stringify({ choices: [{ message: { content: JSON.stringify({
+      summary: 'CRITICAL 72/100 climate scenario projection for Red Panda in Langtang.',
+      drivers: ['Forest cover falls to 27%', 'Temperature rises to 9°C'],
+      alternative_rationale: 'Makalu Barun 89% match, SAFE, is the top refuge.',
+      ranger_actions: ['Protect bamboo corridor', 'Monitor forest loss'],
+      uncertainty: 'Projection based on actual inputs, not an observed future.'
+    }) } }] }) };
+  };
+  try {
+    const out = await a.analyzeDetector({ species: 'Red Panda', habitat: 'Langtang National Park', status: 'CRITICAL', risk_score: 72,
+      alternatives: [{ habitat: 'Makalu Barun National Park', match_pct: 89, status: 'SAFE' }] });
+    assert.equal(out.ai_model_used, true);
+    assert.match(out.alternative_rationale, /89%/);
+    assert.doesNotMatch(JSON.stringify(out), /Groq|Gemini|NVIDIA|OpenRouter/);
+  } finally {
+    global.fetch = originalFetch;
+    delete process.env.GROQ_API_KEY;
+    a._clearCooldown();
+  }
+});

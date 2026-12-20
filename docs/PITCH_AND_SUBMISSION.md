@@ -54,7 +54,7 @@ Finder rescores every other Nepal habitat under the same scenario and ranks
 where that species could survive next."
 
 2:20 AI + data — "Two AI parts: a transparent, explainable detector that
-works locally with no API key, and a multimodal assistant chat (text/image/
+Detector AI model through external API (grounded score + AI analysis), and a multimodal assistant chat (text/image/
 video) with multi-provider API fallback, grounded in our data and stored
 records in Supabase. Data: GBIF occurrences (1,142 mapped points),
 geoBoundaries 75 districts, NASA POWER climate, FAO forest area."

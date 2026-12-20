@@ -98,11 +98,11 @@ other security headers. Request bodies are capped at 64 KB.
 
 ## Detector AI vs Assistant AI (honest judge explanation)
 
-- **Detector AI** is our offline ecological stress model. Formula:
+- **Detector AI model through external API**: grounded ecological stress score computed from actual data (formula below), then external AI API analysis explains only supplied values (summary, drivers, refuge rationale, ranger actions, uncertainty). Formula:
   `risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water +
   0.10·elevation + 0.10·threats + 0.12·scenario`; SAFE <45, WARNING
   45–<70, CRITICAL ≥70, plus hard ecological limits and the ecological
-  squeeze rule. It needs no API key and is numerically identical in
+  squeeze rule. AI analysis needs a configured AI API key (same keys as Assistant); score is numerically identical in
   `backend/detector.py` and `frontend/js/detector.js` (verified on 6 cases).
   A pure-Python decision tree trained on 2,280 model training
   scenarios generated from actual researched species/habitat profile
