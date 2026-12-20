@@ -1,0 +1,46 @@
+name: Daily data update
+
+# Refreshes data/daily/latest.json from public no-key APIs
+# (GBIF, Open-Meteo, NASA POWER) plus an optional Groq briefing.
+# 00:30 UTC = 06:15 Nepal time. Also runnable manually from the Actions tab.
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-data-update
+  cancel-in-progress: false
+
+jobs:
+  update-daily-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch daily actual data
+        env:
+          # Optional: briefing is skipped (null) when the secret is absent.
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node scripts/update-daily-data.mjs
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/daily/latest.json
+          if git diff --cached --quiet; then
+            echo "Daily data unchanged; nothing to commit."
+          else
+            git commit -m "data: daily actual-data update (GBIF/Open-Meteo/NASA POWER)"
+            git push
+          fi
