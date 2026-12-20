@@ -477,12 +477,12 @@ Current limitations include:
 
 **TEAM STALLION — United Academy**
 
-| No. | Team member |
-|---:|---|
-| 1 | Abhinab Baskota |
-| 2 | Prisam Bista |
-| 3 | Eva Sah |
-| 4 | Aayush Panthi |
+| No. | Team member | Role |
+|---:|---|---|
+| 1 | 👑 **Abhinab Baskota** | 🧭 Team Leader |
+| 2 | 🔬 **Prisam Bista** | 📚 Researcher |
+| 3 | 🎤 **Eva Sah** | 🗣️ Presenter |
+| 4 | 💻 **Aayush Panthi** | ⚙️ Coder |
 
 ## Acknowledgements and Credits
 
