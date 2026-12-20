@@ -1,5 +1,19 @@
 # Wild Escape — Backend & AI
 
+> **Current state (2026-12-20, supersedes older claims below):** Database is
+> **Supabase** (Postgres) — create org/project at supabase.com, run
+> `supabase/schema.sql` in the SQL Editor, copy Project URL + `anon` +
+> `service_role` keys from Settings → API into `SETUP_KEYS.bat`
+> (`service_role` is server-only, never in frontend/GitHub), then
+> `npm run seed:supabase`. Verify `/api/health` (db: `supabase`) and
+> `/api/health/providers`, or the Assistant **Test API keys** button.
+> The Assistant is **API-only — no offline answers**: with no working key it
+> returns an honest error (Detector still works locally). Multimodal:
+> text Groq → Gemini → NVIDIA → OpenRouter; image Gemini → Groq → OpenRouter;
+> video Gemini only. MongoDB and any offline-Assistant/FAQ text below is
+> legacy history, not the current app. See README.md for full setup.
+
+
 Team Stallion · Himalayan White House Pre-Hackathon · AI for Climate Change.
 Zero-dependency Python 3 stdlib backend. No pip install needed for the demo.
 The approved Google Stitch frontend is implemented against these APIs. Backend CSP allows `frame-src https://www.google.com` for the keyless Google Maps embed on the Map page (no Google API key anywhere) and Google Fonts with system-font offline fallback.

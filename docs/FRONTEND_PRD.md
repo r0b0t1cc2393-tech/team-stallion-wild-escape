@@ -1,5 +1,19 @@
 # Wild Escape — Frontend PRD (saved summary, 2026-12-20)
 
+> **Current state (2026-12-20, supersedes older claims below):** Database is
+> **Supabase** (Postgres) — create org/project at supabase.com, run
+> `supabase/schema.sql` in the SQL Editor, copy Project URL + `anon` +
+> `service_role` keys from Settings → API into `SETUP_KEYS.bat`
+> (`service_role` is server-only, never in frontend/GitHub), then
+> `npm run seed:supabase`. Verify `/api/health` (db: `supabase`) and
+> `/api/health/providers`, or the Assistant **Test API keys** button.
+> The Assistant is **API-only — no offline answers**: with no working key it
+> returns an honest error (Detector still works locally). Multimodal:
+> text Groq → Gemini → NVIDIA → OpenRouter; image Gemini → Groq → OpenRouter;
+> video Gemini only. MongoDB and any offline-Assistant/FAQ text below is
+> legacy history, not the current app. See README.md for full setup.
+
+
 Full PRD text was provided by Aayush in chat on 2026-12-20 12:38 NPT (21 sections). This file records the binding requirements for implementation after he approves the Google Stitch design. Do not implement the new UI until he approves the Stitch design.
 
 ## Product
@@ -24,7 +38,7 @@ Nav: Home, Detector, Map, Discovery Board, Species, Habitats, Assistant, Methodo
 5. Species #/species: 6 profiles + detail (requirements, sensitivity, known habitats, detector launch, datasets, related; sourced conservation status).
 6. Habitats #/habitats: 13 profiles, search/filters/sort, detail fields, prototype-input disclaimer.
 7. Board #/board: Pinterest masonry, variable heights, filters/search, hover Save, localStorage persistence + count, no fake social.
-8. Assistant #/assistant: chat, suggested questions, prediction context, provider/offline status; POST /api/chat only, no keys in frontend; router Groq -> Gemini -> NVIDIA NIM -> OpenRouter -> offline FAQ (honest label); no invented facts.
+8. Assistant #/assistant: chat, suggested questions, prediction context, provider status + Test API keys button; POST /api/chat only (text + one image/video attachment), no keys in frontend; API-only, no offline answers — honest error if no key works; text router Groq -> Gemini -> NVIDIA NIM -> OpenRouter, image Gemini -> Groq -> OpenRouter, video Gemini only; no invented facts.
 9. Methodology #/methodology: detector + formula risk=0.24heat+0.14rain+0.20forest+0.10water+0.10elevation+0.10threats+0.12scenario; SAFE<45, WARNING 45-<70, CRITICAL>=70; hard limits/squeeze; alternative method; dataset cards GFW/OWID, GBIF, NASA POWER, ERA5/Open-Meteo, geoBoundaries, FAO (+WDPA/ICIMOD/WorldClim per section 21); limitations, roadmap.
 10. Reports: text/JSON/CSV download + print handout from same prediction state, with sources + prototype disclaimer.
 
@@ -41,4 +55,4 @@ Real traceable datasets only; no hardcoded demo stats or fabricated values. Sour
 Honesty caveats near data: prototype profiles not real-time measurements; GBIF != population; tree cover loss != deforestation automatically; correlation != causation; match != survival probability; not an official alert system.
 
 ## Acceptance
-Design system consistent, distinctive, responsive; species/habitat/sliders/presets work; demo result correct; alternatives dynamic; comparison/map/board/theme work; chat+provider+offline fallback; reports download/print; no JS errors, no broken nav, no duplicated state, no exposed keys, frontend/backend consistency, graceful failures, reduced motion, keyboard access. Every control works, every chart/map uses real project data, demo flow works without external AI providers.
+Design system consistent, distinctive, responsive; species/habitat/sliders/presets work; demo result correct; alternatives dynamic; comparison/map/board/theme work; chat+provider status+honest no-key error; reports download/print; no JS errors, no broken nav, no duplicated state, no exposed keys, frontend/backend consistency, graceful failures, reduced motion, keyboard access. Every control works, every chart/map uses real project data, detector demo flow works without AI keys; Assistant requires a working provider key.

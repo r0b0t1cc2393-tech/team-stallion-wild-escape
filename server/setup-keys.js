@@ -9,7 +9,10 @@ const FIELDS = [
   ['GEMINI_API_KEY', 'Gemini API key (aistudio.google.com/apikey)'],
   ['NVIDIA_API_KEY', 'NVIDIA NIM API key (build.nvidia.com)'],
   ['OPENROUTER_API_KEY', 'OpenRouter API key (openrouter.ai/keys)'],
-  ['MONGODB_URI', 'MongoDB URI (mongodb://localhost:27017/wild-escape or Atlas URI)']
+  ['SUPABASE_URL', 'Supabase project URL (https://<project-ref>.supabase.co)'],
+  ['SUPABASE_ANON_KEY', 'Supabase anon/public key (Project Settings > API)'],
+  ['SUPABASE_SERVICE_ROLE_KEY', 'Supabase service_role key (server-only, never share)'],
+  ['MONGODB_URI', 'LEGACY MongoDB URI (optional, not needed — Supabase is primary)']
 ];
 function askHidden(label, index, total, hasExisting) {
   return new Promise((resolve, reject) => {
@@ -46,7 +49,7 @@ function askHidden(label, index, total, hasExisting) {
       if (m) existing[m[1]] = m[2].replace(/^"(.*)"$/, '$1');
     });
   }
-  console.log('Wild Escape key setup: 5 steps. Paste + Enter each time. Enter alone skips/keeps.');
+  console.log('Wild Escape key setup: ' + FIELDS.length + ' steps. Paste + Enter each time. Enter alone skips/keeps.');
   let step = 0;
   for (const [key, label] of FIELDS) {
     step += 1;

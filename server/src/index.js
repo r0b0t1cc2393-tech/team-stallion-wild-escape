@@ -1,42 +1,73 @@
-/* Wild Escape MERN server: Express API + React build.
-   MongoDB via MONGODB_URI (server/.env). Without a reachable MongoDB the
-   server runs on the same real data files and reports db:"fallback" —
-   it never fakes a Mongo connection. */
+/* Wild Escape server: Express API + React build.
+   Primary database: Supabase (Postgres) via SUPABASE_URL + keys in
+   server/.env. Without Supabase the server serves the same real bundled
+   data files and reports db:"not-configured" / "unreachable" honestly.
+   The assistant answers only from configured AI API keys — no offline mode.
+   (MongoDB/Mongoose code in models.js/seed.js is legacy, not required.) */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
-let mongoose = null;
-try { mongoose = require('mongoose'); } catch (e) { /* fallback mode */ }
 const { loadAll, ROOT } = require('./data');
 const createDetector = require('./detector');
 const assistant = require('./assistant');
-const models = mongoose ? require('./models') : null;
+const supabase = require('./supabase');
 
 const DATA = loadAll();
-const detector = createDetector(DATA);
-let dbStatus = 'fallback';
-let dbDetail = 'MONGODB_URI not set; serving real data files (same data seed.js imports)';
+let detector = createDetector(DATA);
+let dbStatus = supabase.isConfigured() ? 'unreachable' : 'not-configured';
+let dbDetail = supabase.isConfigured() ? 'Supabase configured; first check pending' : 'SUPABASE_URL / key not set in server/.env (run setup-keys); serving bundled real data files';
+let dbCounts = null;
 let liveSpecies = DATA.species, liveHabitats = DATA.habitats, liveDatasets = DATA.datasets;
 
-async function connectMongo() {
-  if (!process.env.MONGODB_URI || !mongoose) return;
-  try {
-    await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 4000 });
-    dbStatus = 'connected'; dbDetail = 'MongoDB connected via Mongoose';
-    const [sp, hb, ds] = await Promise.all([
-      models.Species.find().lean(), models.Habitat.find().lean(), models.Dataset.find().lean()]);
-    if (sp.length) liveSpecies = sp;
-    if (hb.length) liveHabitats = hb;
-    if (ds.length) liveDatasets = ds;
-    if (!sp.length) dbDetail += ' (empty — run npm run seed)';
-  } catch (e) {
-    dbStatus = 'fallback';
-    dbDetail = 'MongoDB unreachable; serving real data files. Check MONGODB_URI / mongod.';
+async function refreshSupabase() {
+  const r = await supabase.loadData();
+  dbStatus = r.status; dbDetail = r.detail;
+  dbCounts = r.status === 'supabase' ? r.counts : null;
+  if (r.status === 'supabase') {
+    if (r.species.length) liveSpecies = r.species;
+    if (r.habitats.length) liveHabitats = r.habitats;
+    if (r.datasets.length) liveDatasets = r.datasets;
+    if (r.species.length && r.habitats.length) {
+      detector = createDetector({ ...DATA, species: liveSpecies, habitats: liveHabitats });
+    }
   }
+  return r;
 }
 
+function makeRateLimit(maxPerMinute, message) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const now = Date.now(), key = req.ip;
+    const recent = (hits.get(key) || []).filter(t => now - t < 60000);
+    if (recent.length >= maxPerMinute) return res.status(429).json({ error: message });
+    recent.push(now); hits.set(key, recent); next();
+  };
+}
+const chatRateLimit = makeRateLimit(30, 'Too many chat requests, wait a minute.');
+const providerCheckRateLimit = makeRateLimit(5, 'Provider check is rate-limited (5/min); wait a minute.');
+async function chatHandler(req, res) {
+  const body = req.body || {};
+  let attachments;
+  try { attachments = assistant.validateAttachments(body.attachments); }
+  catch (e) { return res.status(400).json({ error: e.message, code: e.code || 'INVALID_ATTACHMENT' }); }
+  const q = String(body.question || '').slice(0, 2000);
+  if (!q.trim() && !attachments.length) {
+    return res.status(400).json({ error: 'Question or at least one attachment required' });
+  }
+  try {
+    const out = await assistant.ask(q, String(body.context || '').slice(0, 1000), body.history, attachments);
+    supabase.saveChat({ question: q, provider: out.provider, attachments }).catch(() => {});
+    return res.json(out);
+  } catch (e) {
+    if (e.code === 'NO_PROVIDER' || e.code === 'ALL_PROVIDERS_FAILED') {
+      return res.status(503).json({ error: e.message, code: e.code, providers: e.providers || [] });
+    }
+    if (e.code === 'INVALID_ATTACHMENT') return res.status(400).json({ error: e.message, code: e.code });
+    return res.status(503).json({ error: 'Assistant unavailable: ' + e.message, code: 'ALL_PROVIDERS_FAILED', providers: [] });
+  }
+}
 const app = express();
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -48,6 +79,19 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors({ origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/] }));
+/* /api/chat accepts base64 image/video attachments, so it gets its own
+   80mb JSON parser and is registered BEFORE the global 64kb parser —
+   every other route stays capped at 64kb. */
+app.post('/api/chat', express.json({ limit: '80mb' }), chatRateLimit, chatHandler);
+app.use((err, req, res, next) => {
+  if (err && (err.type === 'entity.parse.failed' || err instanceof SyntaxError)) {
+    return res.status(400).json({ error: 'Malformed JSON body' });
+  }
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body too large (chat max 80mb; image <=10MB, video <=50MB, text <=1MB, max 4 files)' });
+  }
+  return next(err);
+});
 app.use(express.json({ limit: '64kb' }));
 app.use((err, req, res, next) => {
   if (err && (err.type === 'entity.parse.failed' || err instanceof SyntaxError)) {
@@ -59,13 +103,6 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
-const chatHits = new Map();
-function rateLimit(req, res, next) {
-  const now = Date.now(), key = req.ip;
-  const hits = (chatHits.get(key) || []).filter(t => now - t < 60000);
-  if (hits.length >= 30) return res.status(429).json({ error: 'Too many chat requests, wait a minute.' });
-  hits.push(now); chatHits.set(key, hits); next();
-}
 const scenarioOf = b => ({
   tempRise: b.temp_rise != null ? b.temp_rise : b.tempRise,
   rainChange: b.rain_change != null ? b.rain_change : b.rainChange,
@@ -87,15 +124,22 @@ function predictPayload(body) {
   };
 }
 
-app.get('/api/health', (req, res) => res.json({
-  status: 'ok', version: '3.0.0', stack: 'MERN (MongoDB, Express, React, Node)',
-  db: dbStatus, db_detail: dbDetail,
-  detector_ready: true, assistant_ready: true,
-  providers_configured: assistant.configured(),
-  providers: Object.fromEntries(assistant.PROVIDERS.map(p => [p.name, !!process.env[p.env]])),
-  offline_assistant: true,
-  datasets: { species: liveSpecies.length, habitats: liveHabitats.length, districts: 75, provinces: 7, gbif_points: 1142 }
-}));
+app.get('/api/health', async (req, res) => {
+  if (supabase.isConfigured()) await refreshSupabase();
+  res.json({
+    status: 'ok', version: '3.0.0', stack: 'Supabase (Postgres) + Express + React + Node',
+    db: dbStatus, db_detail: dbDetail, db_counts: dbCounts,
+    detector_ready: true, assistant_ready: assistant.configured().length > 0,
+    providers_configured: assistant.configured(),
+    providers: Object.fromEntries(assistant.PROVIDERS.map(p => [p.name, !!process.env[p.env]])),
+    offline_assistant: false,
+    datasets: { species: liveSpecies.length, habitats: liveHabitats.length, districts: 75, provinces: 7, gbif_points: 1142 }
+  });
+});
+app.get('/api/health/providers', providerCheckRateLimit, async (req, res) => {
+  const providers = await assistant.testProviders();
+  res.json({ providers, checked_at: new Date().toISOString() });
+});
 app.get('/api/stats', (req, res) => res.json(DATA.stats));
 app.get('/api/species', (req, res) => res.json(liveSpecies));
 app.get('/api/habitats', (req, res) => res.json(liveHabitats));
@@ -114,9 +158,7 @@ app.get('/api/map/:layer', (req, res) => {
 app.post('/api/predict', async (req, res) => {
   try {
     const out = predictPayload(req.body || {});
-    if (dbStatus === 'connected' && models) {
-      models.Prediction.create({ species: out.species, habitat: out.habitat, scenario: out.scenario, status: out.status, riskScore: out.risk_score, topAlternative: out.alternatives[0]?.habitat, matchPct: out.alternatives[0]?.matchPct }).catch(() => {});
-    }
+    supabase.savePrediction(out).catch(() => {});
     res.json(out);
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
@@ -163,13 +205,6 @@ app.post('/api/report', (req, res) => {
     ].join('\n'));
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
-app.post('/api/chat', rateLimit, async (req, res) => {
-  const q = String((req.body || {}).question || '').slice(0, 2000);
-  if (!q.trim()) return res.status(400).json({ error: 'Question required' });
-  const out = await assistant.ask(q, String((req.body || {}).context || '').slice(0, 1000), (req.body || {}).history);
-  if (dbStatus === 'connected' && models) models.ChatLog.create({ question: q.slice(0, 300), provider: out.provider, offline: out.offline }).catch(() => {});
-  res.json(out);
-});
 app.use('/api', (req, res) => res.status(404).json({ error: 'Unknown API route' }));
 
 const clientDist = path.join(ROOT, 'client/dist');
@@ -183,10 +218,10 @@ if (fs.existsSync(clientDist)) {
   });
   app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 } else {
-  app.get('/', (req, res) => res.type('html').send('<h1>Wild Escape MERN API</h1><p>React build not found. Run <code>npm run build</code> then restart, or <code>npm run dev</code>.</p><p><a href="/api/health">/api/health</a></p>'));
+  app.get('/', (req, res) => res.type('html').send('<h1>Wild Escape API</h1><p>React build not found. Run <code>npm run build</code> then restart, or <code>npm run dev</code>.</p><p><a href="/api/health">/api/health</a></p>'));
 }
 const PORT = process.env.PORT || 5000;
-connectMongo().then(() => {
-  app.listen(PORT, () => console.log(`Wild Escape MERN server http://localhost:${PORT} (db: ${dbStatus})`));
+refreshSupabase().catch(() => {}).then(() => {
+  app.listen(PORT, () => console.log(`Wild Escape server http://localhost:${PORT} (db: ${dbStatus}, providers: ${assistant.configured().join(', ') || 'none configured'})`));
 });
 module.exports = app;

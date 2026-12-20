@@ -1,83 +1,248 @@
-/* Grounded assistant: Groq -> Gemini -> NVIDIA NIM -> OpenRouter -> offline.
+/* Grounded assistant: answers ONLY from a configured AI provider API key.
+   There is NO offline/canned answer. If no provider is configured, or every
+   configured provider fails, ask() throws a coded error and the API returns
+   503 — it never invents a reply.
+   Routing: text  Groq -> Gemini -> NVIDIA NIM -> OpenRouter
+            image Gemini -> Groq vision -> OpenRouter vision
+            video Gemini only (inline_data)
+   Text attachments are extracted into the prompt.
    Keys only from server/.env. Never returned, logged or leaked in errors. */
+
 const PROVIDERS = [
-  { name: 'Groq', env: 'GROQ_API_KEY', model: () => process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', url: 'https://api.groq.com/openai/v1/chat/completions' },
-  { name: 'Gemini', env: 'GEMINI_API_KEY', model: () => process.env.GEMINI_MODEL || 'gemini-2.0-flash', gemini: true },
-  { name: 'NVIDIA NIM', env: 'NVIDIA_API_KEY', model: () => process.env.NVIDIA_MODEL || 'meta/llama-3.1-70b-instruct', url: 'https://integrate.api.nvidia.com/v1/chat/completions' },
-  { name: 'OpenRouter', env: 'OPENROUTER_API_KEY', model: () => process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free', url: 'https://openrouter.ai/api/v1/chat/completions' }
+  { name: 'Groq', env: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions',
+    model: () => process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    visionModel: () => process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',
+    supports: { text: true, image: true, video: false } },
+  { name: 'Gemini', env: 'GEMINI_API_KEY', gemini: true,
+    model: () => process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+    visionModel: () => process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+    supports: { text: true, image: true, video: true } },
+  { name: 'NVIDIA NIM', env: 'NVIDIA_API_KEY', url: 'https://integrate.api.nvidia.com/v1/chat/completions',
+    model: () => process.env.NVIDIA_MODEL || 'meta/llama-3.1-70b-instruct',
+    visionModel: null,
+    supports: { text: true, image: false, video: false } },
+  { name: 'OpenRouter', env: 'OPENROUTER_API_KEY', url: 'https://openrouter.ai/api/v1/chat/completions',
+    model: () => process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free',
+    visionModel: () => process.env.OPENROUTER_VISION_MODEL || 'meta-llama/llama-3.2-11b-vision-instruct:free',
+    supports: { text: true, image: true, video: false } }
 ];
+const byName = Object.fromEntries(PROVIDERS.map(p => [p.name, p]));
 const cooldown = {};
 const configured = () => PROVIDERS.filter(p => process.env[p.env]).map(p => p.name);
-const SYSTEM = 'You are Wild Escape Assistant for Nepal conservation. Answer only from this grounded context and known dataset facts: Nepal tree-cover loss 52,133 ha 2001-2024 (GFW), agriculture 23,320 ha, wildfire 4,845 ha, peak 2009 5,028 ha; forest share 40.10% 1990 to 43.71% 2025 (FAO); temperature anomaly +0.87C in 2024; GBIF 1,142 occurrence points (records, not population); 6 species, 13 habitats, 75 districts. Detector risk = 0.24 heat + 0.14 rain + 0.20 forest + 0.10 water + 0.10 elevation + 0.10 threats + 0.12 scenario. SAFE <45, WARNING 45-69, CRITICAL >=70. Match % is prototype suitability ranking, not survival probability. Reply in the same language/script as the user (English, Roman Nepali, or Devanagari Nepali). Be concise, honest about simulated vs observed.';
 
-function offlineAnswer(question, context) {
-  const q = String(question || '').toLowerCase();
-  const nepali = /[\u0900-\u097F]/.test(q);
-  const roman = /\b(kina|cha|chha|kasari|kati|jangal|harayo|nepalma|bhan|garne|ramro)\b/.test(q);
-  const ctx = String(context || '');
-  if (/forest|jangal|deforest|जङ्गल/.test(q)) {
-    if (nepali) return 'नेपालमा २००१–२०२४ मा ५२,१३३ हेक्टर रूख आवरण हरायो (Global Forest Watch)। कृषि कारणले २३,३२० हेक्टर र डढेलोले ४,८४५ हेक्टर। रूख आवरण हराउनु भनेको सधैं वन विनाश होइन।';
-    if (roman) return 'Nepalma 2001–2024 ma 52,133 hectare tree cover harayo (Global Forest Watch). Agriculture bata 23,320 ha, wildfire bata 4,845 ha. Tree cover loss bhaneko sadhai deforestation hoina.';
-    return 'Nepal lost 52,133 hectares of tree cover from 2001 to 2024 (Global Forest Watch via Our World in Data): 23,320 ha agriculture-driven, 4,845 ha wildfire-driven, peak year 2009 at 5,028 ha. Tree cover loss is not automatically deforestation.';
-  }
-  if (/warm|temperature|climate|तापक्रम/.test(q)) return 'Nepal\'s temperature anomaly rose from −0.02°C in 2001 to +0.87°C in 2024 and +0.96°C in 2025 (Our World in Data). NASA POWER points show Sagarmatha warming about +0.22°C per decade. Hotter years correlate with wildfire forest loss (r = 0.49) — correlation, not proof of causation.';
-  if (/critical|kina|why|किन|खतरा/.test(q)) {
-    const detail = ctx || 'Red Panda in Langtang National Park: CRITICAL 72/100 under the demo scenario (+3°C, −30% rainfall, 40% forest loss). Top alternative Makalu Barun 86% SAFE.';
-    if (roman) return 'Yo simulated scenario ma ' + detail + ' Sabai bhanda thulo dabab forest ra heat stress ho. Alternative habitat herna Alternatives page kholnuhos.';
-    if (nepali) return 'यो सिमुलेटेड परिदृश्यमा: ' + detail + ' सबैभन्दा ठूलो दबाब वन र ताप तनाव हो। विकल्प हेर्न Alternatives पेज खोल्नुहोस्।';
-    return 'Under this simulated scenario: ' + detail + ' The strongest stresses are forest-cover loss and heat. Open Alternatives for the ranked refuges.';
-  }
-  if (/alternative|makalu|refuge|suitable|ramro/.test(q)) return (ctx ? ctx + ' ' : '') + 'Alternatives are ranked by match % under the same scenario — a prototype suitability ranking combining risk, known-habitat evidence and elevation fit, not a survival probability.';
-  if (/match|risk score|difference/.test(q)) return 'Risk score (0–100) measures ecological stress in the selected habitat: SAFE below 45, WARNING 45–69, CRITICAL 70+. Match % ranks alternative habitats by suitability under the same scenario. Match is a prototype ranking, not survival probability.';
-  if (/how|model|formula|method/.test(q)) return 'Detector AI: risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water + 0.10·elevation + 0.10·threats + 0.12·scenario intensity. SAFE <45, WARNING 45–69, CRITICAL ≥70, with hard ecological limits. Prototype test accuracy 91.89% — not field-validated.';
-  if (/red panda|रातो पाण्डा|rato panda/.test(q)) return nepali ? 'रातो पाण्डा (Ailurus fulgens, Endangered) लाई २,२००–४,३०० मिटरमा चिसो बाँस वन, ≥१,५०० मिमी वर्षा र ≥४५% वन चाहिन्छ (प्रोटोटाइप प्रोफाइल)। GBIF नेपाल रेकर्ड: ३५ — रेकर्ड हो, जनसंख्या होइन।' : roman ? 'Red Panda (Ailurus fulgens, Endangered) lai 2,200–4,300m ma chiso bamboo forest, kamti ma 1,500mm rainfall ra 45% forest chahinchha (prototype profile). GBIF Nepal records: 35 — records ho, population hoina.' : 'Red Panda (Ailurus fulgens, Endangered) needs cool bamboo forest at 2,200–4,300 m, ≥1,500 mm rainfall and ≥45% forest cover in our prototype profile. GBIF Nepal records: 35 — records, not population size.';
-  if (/tiger/.test(q)) return 'Bengal Tiger (Endangered) lives mainly in Terai parks — Chitwan, Bardia, Parsa, Banke, Shuklaphanta. GBIF Nepal records: 316.';
-  if (/snow leopard/.test(q)) return 'Snow Leopard (Vulnerable) lives above 3,000 m. Only 12 GBIF Nepal records in our dataset — hard to observe, not a population count.';
-  if (/rhino/.test(q)) return 'Greater One-horned Rhino (Vulnerable) grazes Terai floodplain grasslands, recovered in Chitwan and Bardia. GBIF Nepal records: 803.';
-  if (/data|source|dataset/.test(q)) return 'Sources: Global Forest Watch/OWID forest loss, FAO forest share, GBIF occurrences (1,142 points), NASA POWER climate, geoBoundaries (75 districts), temperature anomaly (OWID). WDPA/ICIMOD/WorldClim are pending and marked unavailable. See Methodology.';
-  if (/ranger|action|garne|protect/.test(q)) return 'Ranger actions for CRITICAL: alert the ranger team, protect the remaining corridor, prepare an alternative-habitat plan, increase fire/flood/encroachment patrols, monitor species movement weekly. The Report page generates a printable handout.';
-  return 'I can explain the current result, alternatives, forest loss, warming, species, methodology and data sources — in English, Roman Nepali or Devanagari. Try: "Why is this habitat critical?" or "red panda kina critical cha?"';
+const SYSTEM = 'You are Wild Escape Assistant for Nepal conservation. Answer only from this grounded context and known dataset facts: Nepal tree-cover loss 52,133 ha 2001-2024 (GFW), agriculture 23,320 ha, wildfire 4,845 ha, peak 2009 5,028 ha; forest share 40.10% 1990 to 43.71% 2025 (FAO); temperature anomaly +0.87C in 2024; GBIF 1,142 occurrence points (records, not population); 6 species, 13 habitats, 75 districts. Detector risk = 0.24 heat + 0.14 rain + 0.20 forest + 0.10 water + 0.10 elevation + 0.10 threats + 0.12 scenario. SAFE <45, WARNING 45-69, CRITICAL >=70. Researched facts (docs/DATA_SOURCES.md): tiger Nepal 429 (2026 survey, EN), rhino Nepal 752 (2021 count, VU), elephant ~200 resident +130-150 migrants (EN), red panda Nepal 317-552 estimate no census (EN), snow leopard Nepal 397 CI331-476 (2025, VU), gharial Rapti+Narayani 366 counted Dec 2025 not national total (CR). Shey Phoksundo area 2,712 km2 after 2025 Chhayanath split. GBIF 1,142 mapped sample of 1,789 records. Match % is prototype suitability ranking, not survival probability. If the user attaches an image, video or text file, describe/analyse what is actually in the attachment and relate it to Nepal conservation only where relevant; do not invent details you cannot see. Reply in the same language/script as the user (English, Roman Nepali, or Devanagari Nepali); if there is no question text, reply in English. Be concise, honest about simulated vs observed.';
+
+/* ---------------- attachment validation ---------------- */
+const MB = 1024 * 1024;
+const LIMITS = { maxFiles: 4, image: 10 * MB, video: 50 * MB, text: 1 * MB };
+const MIME_KIND = {
+  'image/png': 'image', 'image/jpeg': 'image', 'image/webp': 'image', 'image/gif': 'image',
+  'video/mp4': 'video', 'video/webm': 'video', 'video/quicktime': 'video',
+  'text/plain': 'text', 'text/markdown': 'text', 'text/csv': 'text', 'application/json': 'text'
+};
+function invalid(message) {
+  const e = new Error(message); e.status = 400; e.code = 'INVALID_ATTACHMENT'; return e;
+}
+function validateAttachments(attachments) {
+  if (attachments == null) return [];
+  if (!Array.isArray(attachments)) throw invalid('attachments must be an array');
+  if (attachments.length > LIMITS.maxFiles) throw invalid(`Too many attachments (max ${LIMITS.maxFiles} files)`);
+  return attachments.map((a, i) => {
+    if (!a || typeof a !== 'object') throw invalid(`Attachment ${i + 1} is not an object`);
+    const mime = String(a.mime || '').toLowerCase().split(';')[0].trim();
+    const kind = MIME_KIND[mime];
+    if (!kind) throw invalid(`Unsupported attachment type "${mime || 'unknown'}". Allowed: image png/jpeg/webp/gif, video mp4/webm/mov, text txt/md/csv/json`);
+    let b64 = String(a.dataBase64 || '').trim();
+    const uri = b64.match(/^data:[^;,]+;base64,(.*)$/s);
+    if (uri) b64 = uri[1];
+    b64 = b64.replace(/\s+/g, '');
+    if (!b64 || b64.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+      throw invalid(`Attachment ${i + 1} is not valid base64 data`);
+    }
+    const buf = Buffer.from(b64, 'base64');
+    if (!buf.length) throw invalid(`Attachment ${i + 1} is empty`);
+    if (buf.length > LIMITS[kind]) {
+      throw invalid(`Attachment ${i + 1} (${kind}) is ${(buf.length / MB).toFixed(1)}MB; limit is ${LIMITS[kind] / MB}MB`);
+    }
+    const out = {
+      name: String(a.name || `attachment-${i + 1}`).slice(0, 120),
+      mime, kind, size: buf.length, dataBase64: buf.toString('base64')
+    };
+    if (kind === 'text') out.text = buf.toString('utf8');
+    return out;
+  });
 }
 
-async function callProvider(p, question, context, history) {
-  const key = process.env[p.env];
-  const messages = [{ role: 'system', content: SYSTEM + (context ? ' Current prediction: ' + context : '') },
-    ...(history || []).slice(-6).map(h => ({ role: h.role === 'user' ? 'user' : 'assistant', content: String(h.content || '').slice(0, 1000) })),
-    { role: 'user', content: question }];
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
-  try {
-    let res;
-    if (p.gemini) {
-      res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + p.model() + ':generateContent', {
-        method: 'POST', signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: messages[0].content }] }, contents: messages.slice(1).map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })) })
-      });
-      if (!res.ok) throw new Error('provider ' + res.status);
-      const d = await res.json();
-      return d.candidates[0].content.parts.map(x => x.text).join('');
+/* ---------------- routing ---------------- */
+function providerOrder(attachments) {
+  const kinds = new Set((attachments || []).map(a => a.kind));
+  if (kinds.has('video')) return ['Gemini'];
+  if (kinds.has('image')) return ['Gemini', 'Groq', 'OpenRouter'];
+  return ['Groq', 'Gemini', 'NVIDIA NIM', 'OpenRouter'];
+}
+function modelFor(p, attachments) {
+  const hasImage = (attachments || []).some(a => a.kind === 'image');
+  return (hasImage && p.visionModel) ? p.visionModel() : p.model();
+}
+
+/* ---------------- payload builders (exported for tests) ---------------- */
+function promptText(question, attachments) {
+  let text = String(question || '').trim()
+    || 'Please analyse the attached file(s) and explain what they show.';
+  for (const a of attachments || []) {
+    if (a.kind === 'text') {
+      const body = a.text.length > 8000 ? a.text.slice(0, 8000) + '\n[...truncated]' : a.text;
+      text += `\n\n--- Attached text file: ${a.name} ---\n${body}\n--- End of ${a.name} ---`;
     }
-    res = await fetch(p.url, {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify({ model: p.model(), messages, temperature: 0.4, max_tokens: 700 })
-    });
-    if (!res.ok) throw new Error('provider ' + res.status);
-    const d = await res.json();
-    return d.choices[0].message.content;
+  }
+  return text;
+}
+function cleanHistory(history) {
+  return (Array.isArray(history) ? history : []).slice(-6)
+    .filter(h => h && typeof h === 'object')
+    .map(h => ({ role: h.role === 'user' ? 'user' : 'assistant', content: String(h.content || '').slice(0, 1000) }))
+    .filter(h => h.content);
+}
+function buildOpenAIMessages({ question, context, history, attachments }) {
+  const atts = attachments || [];
+  const images = atts.filter(a => a.kind === 'image');
+  const text = promptText(question, atts);
+  const userContent = images.length
+    ? [{ type: 'text', text },
+       ...images.map(a => ({ type: 'image_url', image_url: { url: `data:${a.mime};base64,${a.dataBase64}` } }))]
+    : text;
+  return [
+    { role: 'system', content: SYSTEM + (context ? ' Current prediction: ' + context : '') },
+    ...cleanHistory(history),
+    { role: 'user', content: userContent }
+  ];
+}
+function buildGeminiBody({ question, context, history, attachments }) {
+  const atts = attachments || [];
+  const parts = [{ text: promptText(question, atts) }];
+  for (const a of atts) {
+    if (a.kind === 'image' || a.kind === 'video') {
+      parts.push({ inline_data: { mime_type: a.mime, data: a.dataBase64 } });
+    }
+  }
+  return {
+    systemInstruction: { parts: [{ text: SYSTEM + (context ? ' Current prediction: ' + context : '') }] },
+    contents: [
+      ...cleanHistory(history).map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
+      { role: 'user', parts }
+    ]
+  };
+}
+
+/* ---------------- provider calls ---------------- */
+function categorizeError(err) {
+  if (err && err.category) return err.category;
+  const status = err && err.status;
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 429) return 'rate-limit';
+  if (err && (err.name === 'AbortError' || err.name === 'TimeoutError')) return 'timeout';
+  if (err && (err instanceof TypeError || /fetch failed|ECONN|ENOTFOUND|EAI_AGAIN|network/i.test(String(err.message || err)))) return 'network';
+  return 'provider';
+}
+async function fetchJson(url, options, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: ctrl.signal });
+    if (!res.ok) {
+      const e = new Error('provider HTTP ' + res.status);
+      e.status = res.status; e.category = categorizeError(e);
+      throw e;
+    }
+    return await res.json();
+  } catch (e) {
+    if (!e.category) e.category = categorizeError(e);
+    throw e;
   } finally { clearTimeout(timer); }
 }
-
-async function ask(question, context, history) {
-  for (const p of PROVIDERS) {
-    if (!process.env[p.env]) continue;
-    if (cooldown[p.name] && Date.now() < cooldown[p.name]) continue;
-    try {
-      const answer = await callProvider(p, question, context, history);
-      if (answer) return { answer, provider: p.name, offline: false, sources: [] };
-    } catch (e) { cooldown[p.name] = Date.now() + 60000; }
+async function callProvider(p, input, timeoutMs) {
+  const key = process.env[p.env];
+  const model = modelFor(p, input.attachments);
+  if (p.gemini) {
+    const body = buildGeminiBody(input);
+    body.generationConfig = { temperature: 0.4, maxOutputTokens: 700 };
+    const d = await fetchJson(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) },
+      timeoutMs);
+    const parts = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+    return (parts || []).map(x => x.text || '').join('').trim();
   }
-  return { answer: offlineAnswer(question, context), provider: 'Offline grounded assistant', offline: true, sources: [] };
+  const d = await fetchJson(p.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+    body: JSON.stringify({ model, messages: buildOpenAIMessages(input), temperature: 0.4, max_tokens: 700 })
+  }, timeoutMs);
+  const content = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+  return String(content || '').trim();
 }
-module.exports = { ask, offlineAnswer, configured, PROVIDERS };
+
+async function ask(question, context, history, attachments) {
+  const atts = validateAttachments(attachments);
+  const input = { question: String(question || ''), context: String(context || ''), history, attachments: atts };
+  const order = providerOrder(atts);
+  const candidates = order.map(n => byName[n]).filter(p => process.env[p.env]);
+  if (!candidates.length) {
+    const e = new Error(atts.some(a => a.kind === 'video')
+      ? 'Video answers need a Gemini API key, and none is configured on the server. Add one with setup-keys (GEMINI_API_KEY).'
+      : 'No AI provider API key is configured on the server. Add one with setup-keys (Groq, Gemini, NVIDIA NIM or OpenRouter).');
+    e.status = 503; e.code = 'NO_PROVIDER'; e.providers = [];
+    throw e;
+  }
+  const timeoutMs = atts.some(a => a.kind === 'video') ? 90000 : 30000;
+  const tried = [];
+  for (const p of candidates) {
+    if (cooldown[p.name] && Date.now() < cooldown[p.name]) { tried.push(p.name); continue; }
+    tried.push(p.name);
+    try {
+      const answer = await callProvider(p, input, timeoutMs);
+      if (answer) return { answer, provider: p.name, offline: false, sources: [] };
+      const e = new Error('empty answer'); e.category = 'provider'; throw e;
+    } catch (e) {
+      if (e.status === 429 || (e.status >= 500 && e.status < 600)) cooldown[p.name] = Date.now() + 60000;
+    }
+  }
+  const e = new Error('Every configured AI provider failed (' + tried.join(', ') + '). Check the keys with GET /api/health/providers, then try again.');
+  e.status = 503; e.code = 'ALL_PROVIDERS_FAILED'; e.providers = tried;
+  throw e;
+}
+
+/* Minimal key verification: one tiny ping per configured provider.
+   Never logs or returns keys. Unconfigured -> working: null. */
+async function pingProvider(p) {
+  const base = { name: p.name, configured: !!process.env[p.env], working: null, error_category: null, model: p.model(), supports: p.supports };
+  if (!base.configured) return base;
+  try {
+    if (p.gemini) {
+      await fetchJson(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + p.model() + ':generateContent',
+        { method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env[p.env] },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 1 } }) },
+        10000);
+    } else {
+      await fetchJson(p.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env[p.env] },
+        body: JSON.stringify({ model: p.model(), messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 })
+      }, 10000);
+    }
+    return { ...base, working: true };
+  } catch (e) {
+    return { ...base, working: false, error_category: categorizeError(e) };
+  }
+}
+async function testProviders() {
+  return Promise.all(PROVIDERS.map(pingProvider));
+}
+
+module.exports = {
+  ask, configured, PROVIDERS, validateAttachments, providerOrder,
+  buildOpenAIMessages, buildGeminiBody, categorizeError, testProviders, LIMITS,
+  _clearCooldown: () => { for (const k of Object.keys(cooldown)) delete cooldown[k]; }
+};

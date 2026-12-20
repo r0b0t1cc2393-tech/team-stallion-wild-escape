@@ -1,4 +1,5 @@
-/* Seed MongoDB with real Wild Escape data from repo CSVs/datasets.
+/* LEGACY: seed MongoDB (Supabase is primary — see seed-supabase.js).
+   Seed MongoDB with real Wild Escape data from repo CSVs/datasets.
    Usage: set MONGODB_URI in server/.env, then npm run seed */
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const mongoose = require('mongoose');

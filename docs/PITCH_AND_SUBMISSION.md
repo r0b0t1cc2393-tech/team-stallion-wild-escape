@@ -1,5 +1,19 @@
 # Wild Escape — Pitch, Demo & Submission Pack
 
+> **Current state (2026-12-20, supersedes older claims below):** Database is
+> **Supabase** (Postgres) — create org/project at supabase.com, run
+> `supabase/schema.sql` in the SQL Editor, copy Project URL + `anon` +
+> `service_role` keys from Settings → API into `SETUP_KEYS.bat`
+> (`service_role` is server-only, never in frontend/GitHub), then
+> `npm run seed:supabase`. Verify `/api/health` (db: `supabase`) and
+> `/api/health/providers`, or the Assistant **Test API keys** button.
+> The Assistant is **API-only — no offline answers**: with no working key it
+> returns an honest error (Detector still works locally). Multimodal:
+> text Groq → Gemini → NVIDIA → OpenRouter; image Gemini → Groq → OpenRouter;
+> video Gemini only. MongoDB and any offline-Assistant/FAQ text below is
+> legacy history, not the current app. See README.md for full setup.
+
+
 Team Stallion | Himalayan White House Pre-Hackathon | AI for Climate Change
 Repo: https://github.com/r0b0t1cc2393-tech/team-stallion-wild-escape
 
@@ -33,15 +47,16 @@ share can rise while a specific habitat is being destroyed — that is why
 detection must be habitat-level, not country-level."
 
 1:30 Solution — "Wild Escape: pick one of 6 species and its Nepal habitat,
-set a climate scenario, and our offline detector AI scores heat, rain,
+set a climate scenario, and our local detector AI scores heat, rain,
 forest, water, elevation and threats against that species' sensitivity.
 It returns SAFE, WARNING or CRITICAL with reasons. Then the Alternative
 Finder rescores every other Nepal habitat under the same scenario and ranks
 where that species could survive next."
 
 2:20 AI + data — "Two AI parts: a transparent, explainable detector that
-works offline with no API key, and an assistant chat with multi-provider
-fallback plus an offline FAQ. Data: GBIF occurrences (1,142 mapped points),
+works locally with no API key, and a multimodal assistant chat (text/image/
+video) with multi-provider API fallback, grounded in our data and stored
+records in Supabase. Data: GBIF occurrences (1,142 mapped points),
 geoBoundaries 75 districts, NASA POWER climate, FAO forest area."
 
 2:50 Close — "Wild Escape turns 'the habitat is dying' into an early warning
@@ -62,9 +77,11 @@ becomes critical."
 7. Show evidence charts: tree-cover loss + warming anomaly (20s).
 8. Ask assistant chat one question; download ranger report (10s).
 
-Backup if internet fails: detector, alternatives, report and offline FAQ
-all work without internet. Map tiles may not load — use the fallback map.
-Start before demo: `python3 backend/app.py` → http://localhost:8000
+Backup if internet fails: detector, alternatives and report still work;
+the Assistant is API-only and will show an honest error (no offline answers).
+Map tiles may not load — use the fallback map.
+Start before demo: `RUN_WILD_ESCAPE.bat` → http://localhost:5000
+(keys first via `SETUP_KEYS.bat`; verify /api/health + /api/health/providers)
 
 ## 1-minute judge Q&A — honest answers
 
@@ -76,8 +93,9 @@ Start before demo: `python3 backend/app.py` → http://localhost:8000
   district forest-loss layers and ranger validation.
 - "Why not just a map?" — A map shows where animals were. We predict when a
   habitat turns critical under a scenario, and rank where to protect next.
-- "Does the AI need internet?" — Detector: no. Assistant chat: cloud
-  providers with offline FAQ fallback.
+- "Does the AI need internet?" — Detector: no, it is a local model.
+  Assistant chat: yes — API-only (Groq/Gemini/NVIDIA/OpenRouter; video via
+  Gemini), no offline answers; without a working key it errors honestly.
 - "Correlation or causation?" — We claim correlation for warming vs
   wildfire loss (r = 0.49), not causation. Agriculture is the main driver
   of total loss (r = 0.13 for warming vs total loss).
@@ -89,7 +107,8 @@ Start before demo: `python3 backend/app.py` → http://localhost:8000
 - [x] Python compiles: `backend/app.py`, `model/train_model.py`
 - [x] All frontend JS passes `node --check`
 - [x] Provider order in README/UI now matches backend:
-      Groq → NVIDIA NIM → OpenRouter → Gemini → Offline FAQ
+      Text Groq → Gemini → NVIDIA NIM → OpenRouter; image Gemini → Groq →
+      OpenRouter; video Gemini only; no offline fallback
 - [ ] Push everything (93 files, ~23 MB) — largest file
       `data/external/maps/nepal_provinces.geojson` 6.0 MB, under GitHub limits
 - [ ] Add team member names/roles to README + Drive Doc

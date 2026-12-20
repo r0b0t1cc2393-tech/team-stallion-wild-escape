@@ -55,7 +55,15 @@ const ICONS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   shield: '<path d="M12 2 4 5v6c0 5 3.4 8.7 8 11 4.6-2.3 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/>',
   mountain: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
-  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  paperclip: '<path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  video: '<path d="m16 10 6-3v10l-6-3"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  type: '<path d="M4 7V5h16v2M12 5v14M9 19h6"/>'
 };
 const Icon = ({ name, size = 19 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -116,36 +124,9 @@ async function runPredict(state) {
     return { result: normalizeResult(d), alternatives: (d.alternatives || []).map(normalizeAlt), source: 'Express API' };
   } catch (e) {
     const r = detector.predict(state.species, state.habitat, s);
-    return { result: normalizeResult(r), alternatives: detector.alternatives(state.species, state.habitat, s, 6).map(normalizeAlt), source: 'Offline detector (local)' };
+    return { result: normalizeResult(r), alternatives: detector.alternatives(state.species, state.habitat, s, 6).map(normalizeAlt), source: 'Local detector formula (not AI chat)' };
   }
 }
-function offlineChat(question, state) {
-  const q = String(question || '').toLowerCase();
-  const nepali = /[\u0900-\u097F]/.test(q);
-  const roman = /\b(kina|cha|chha|kasari|kati|jangal|harayo|nepalma|garne|ramro)\b/.test(q);
-  const r = state.result, alt = state.alternatives && state.alternatives[0];
-  if (/forest|jangal|deforest|जङ्गल/.test(q)) {
-    if (nepali) return 'नेपालमा २००१–२०२४ मा ५२,१३३ हेक्टर रूख आवरण हरायो (Global Forest Watch)। कृषि कारणले २३,३२० हेक्टर र डढेलोले ४,८४५ हेक्टर।';
-    if (roman) return 'Nepalma 2001–2024 ma 52,133 hectare tree cover harayo (Global Forest Watch). Agriculture bata 23,320 ha, wildfire bata 4,845 ha. Tree cover loss bhaneko sadhai deforestation hoina.';
-    return 'Nepal lost 52,133 hectares of tree cover from 2001 to 2024 (Global Forest Watch): 23,320 ha agriculture-driven, 4,845 ha wildfire-driven, peak 2009 at 5,028 ha. Tree cover loss is not automatically deforestation.';
-  }
-  if (/warm|temperature|climate|तापक्रम/.test(q)) return 'Nepal temperature anomaly: −0.02°C in 2001, +0.87°C in 2024, +0.96°C in 2025 (Our World in Data). Sagarmatha warming about +0.22°C/decade (NASA POWER). Correlation with wildfire loss r = 0.49 — not proof of causation.';
-  if (r && /critical|kina|why|किन/.test(q)) {
-    if (roman) return state.species + ' ' + state.habitat + ' ma ' + r.status + ' cha, risk ' + r.riskScore + '/100 yo simulated scenario ma.' + (alt ? ' Best alternative ' + alt.habitat + ' ho, ' + alt.matchPct + '% match (' + alt.status + ').' : '');
-    if (nepali) return state.species + ' ' + state.habitat + ' मा ' + r.status + ' छ, जोखिम ' + r.riskScore + '/100।' + (alt ? ' उत्तम विकल्प ' + alt.habitat + ', ' + alt.matchPct + '% म्याच।' : '');
-    return r.explanation;
-  }
-  if (alt && /alternative|makalu|refuge|suitable|ramro/.test(q)) return alt.habitat + ' ranks first: ' + alt.matchPct + '% match, ' + alt.status + ' (risk ' + alt.riskScore + '/100) for ' + state.species + ' under the same scenario. Match is a prototype suitability ranking, not survival probability.';
-  if (/match|risk score|difference/.test(q)) return 'Risk score 0–100 measures ecological stress: SAFE <45, WARNING 45–69, CRITICAL ≥70. Match % ranks alternative habitats by suitability under the same scenario — prototype ranking, not survival probability.';
-  if (/how|model|formula|method/.test(q)) return 'Risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water + 0.10·elevation + 0.10·threats + 0.12·scenario intensity, with hard ecological limits. Prototype accuracy 91.89%, not field-validated.';
-  if (/red panda/.test(q)) return 'Red Panda (Endangered): cool bamboo forest 2,200–4,300 m, ≥1,500 mm rain, ≥45% forest in our prototype profile. GBIF Nepal records: 35 (records, not population).';
-  if (/tiger/.test(q)) return 'Bengal Tiger (Endangered), Terai parks Chitwan/Bardia/Parsa/Banke/Shuklaphanta. GBIF Nepal records: 316.';
-  if (/snow leopard/.test(q)) return 'Snow Leopard (Vulnerable), above 3,000 m. GBIF Nepal records: 12 — hard to observe, not a population count.';
-  if (/data|source|dataset/.test(q)) return 'Sources: GFW/OWID forest loss, FAO forest share, GBIF 1,142 points, NASA POWER, geoBoundaries 75 districts. WDPA/ICIMOD/WorldClim pending, marked unavailable. See Methodology.';
-  if (/ranger|action|protect|garne/.test(q)) return 'CRITICAL ranger actions: alert team, protect corridor, prepare alternative-habitat plan, increase patrols, monitor weekly. Report page makes a printable handout.';
-  return 'Ask me about the current result, alternatives, forest loss, warming, species or methodology — English, Roman Nepali or Devanagari. Try "red panda kina critical cha?"';
-}
-
 function SectionHead({ num, title, sub, action }) {
   return (
     <div className="section-head">
@@ -344,7 +325,7 @@ function Home({ state, setState, go, stats }) {
       <div className="steps">
         {[['01', 'Detect the risk', 'Choose species + habitat, set a climate scenario, and Detector AI scores seven ecological stresses with hard limits.'],
           ['02', 'Discover the refuge', 'Alternative Finder ranks safer Nepal habitats under the same scenario and compares them side by side on the real Nepal map.'],
-          ['03', 'Protect the wild', 'Ranger actions, a bilingual Assistant and a printable handout turn the simulation into a field-ready plan.']]
+          ['03', 'Protect the wild', 'Ranger actions, a multimodal bilingual Assistant (image, video, text) and a printable handout turn the simulation into a field-ready plan.']]
           .map(([n, t, p]) => <div className="card step" key={n}><div className="step-num">{n}</div><h3>{t}</h3><p>{p}</p></div>)}
       </div>
       <div className="story-band">
@@ -570,7 +551,7 @@ function MapPage({ state, setState }) {
     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors · Boundaries: geoBoundaries · Occurrences: GBIF', maxZoom: 12
     });
-    tiles.on('tileerror', () => setTileMsg('Basemap tiles need internet — boundaries, GBIF points and risk markers still work offline.'));
+    tiles.on('tileerror', () => setTileMsg('Basemap tiles need internet — boundaries, GBIF points and risk markers still work without it.'));
     tiles.addTo(map);
     const addGeo = async (layer, style) => {
       try {
@@ -672,7 +653,7 @@ function MapPage({ state, setState }) {
             ? <div id="leafletMap" ref={mapRef} role="application" aria-label="Interactive map of Nepal" />
             : (window.__WE_PREVIEW__
               ? <div className="map-placeholder"><div><h3 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 24 }}>Google Maps — {selected.name}</h3>
-                  <p>Live Google embed loads in the full MERN app.<br />Data Map tab works fully here.</p></div></div>
+                  <p>Live Google embed loads in the full app.<br />Data Map tab works fully here.</p></div></div>
               : <iframe className="google-frame" title={'Google Maps — ' + selected.name} loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade" allowFullScreen src={googleSrc} />)}
           <div className="legend">
@@ -716,7 +697,7 @@ function SpeciesExplorer({ state, setState, go }) {
     <div className="fade-in">
       <div className="page-head"><div className="eyebrow">Species Explorer · IUCN &amp; GBIF</div>
         <h1>Six focal species</h1>
-        <p className="lede">Prototype climate tolerances, known habitats and real GBIF Nepal record counts.</p></div>
+        <p className="lede">Researched IUCN status, Nepal censuses, diet, threats and real GBIF record counts — prototype tolerances labelled separately.</p></div>
       <div className="toolbar">
         <div className="grow"><input type="search" placeholder="Search species…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search species" /></div>
         <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Filter by IUCN status">
@@ -776,6 +757,18 @@ function SpeciesDetail({ name, state, setState, go }) {
           </div>
           <h3 style={{ marginTop: 22 }}>Main threats</h3><p style={{ color: 'var(--muted)' }}>{s.mainThreats}</p>
           <h3>Conservation action</h3><p style={{ color: 'var(--muted)' }}>{s.conservationAction}</p>
+          {s.research && <>
+            <h3 style={{ marginTop: 22 }}>Researched facts <span className="chip chip-source">IUCN · DNPWC · WWF</span></h3>
+            <div className="spec-grid" style={{ marginTop: 12 }}>
+              {[['IUCN assessment', s.research.iucnAssessment], ['Nepal population', s.research.nepalPopulation],
+                ['Global population', s.research.globalPopulation], ['Nepal distribution', s.research.nepalDistribution],
+                ['Elevation (researched)', s.research.elevationNote], ['Habitat type', s.research.habitatType],
+                ['Diet', s.research.diet], ['Size / weight', s.research.sizeWeight], ['Lifespan (wild)', s.research.lifespan],
+                ['Climate sensitivity', s.research.climateSensitivity]]
+                .map(([k, v]) => <div className="spec" key={k}><small>{k}</small><strong style={{ fontSize: 13.5, lineHeight: 1.45 }}>{v}</strong></div>)}
+            </div>
+            <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 12 }}>Sources (accessed 2026-12-20): {s.research.sources.map(u => <span key={u}><a href={u} target="_blank" rel="noreferrer">{new URL(u).hostname}</a>{' · '}</span>)}full citations in docs/DATA_SOURCES.md. Detector tolerances above remain prototype model inputs, separate from these observed facts.</p>
+          </>}
         </div>
         <aside className="card panel">
           <h3>Known habitats</h3>
@@ -799,7 +792,7 @@ function HabitatExplorer({ state, setState, go }) {
     <div className="fade-in">
       <div className="page-head"><div className="eyebrow">Habitat Explorer · 13 profiles</div>
         <h1>Nepal's protected habitats</h1>
-        <p className="lede">Elevation, climate, forest cover and threat scores from Terai floodplain to the high Himalaya.</p></div>
+        <p className="lede">Official category, area, established year, elevation range, key species and management — DNPWC/UNESCO/NTNC sourced.</p></div>
       <div className="toolbar">
         <div className="grow"><input type="search" placeholder="Search habitats…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search habitats" /></div>
         <select value={region} onChange={e => setRegion(e.target.value)} aria-label="Filter by region">
@@ -862,6 +855,16 @@ function HabitatDetail({ name, state, setState, go }) {
             {speciesHere.length ? speciesHere.map(s => <a className="chip" key={s.name} href={'#/species/' + slug(s.name)}>{s.name}</a>)
               : <span style={{ color: 'var(--muted)' }}>No focal species profile lists this as a known habitat.</span>}
           </div>
+          {h.research && <>
+            <h3 style={{ marginTop: 22 }}>Researched profile <span className="chip chip-source">DNPWC · UNESCO · NTNC</span></h3>
+            <div className="spec-grid" style={{ marginTop: 12 }}>
+              {[['Category', h.research.category], ['Established', h.research.established], ['Area (official)', h.research.areaNote],
+                ['Elevation range', h.research.elevationRange], ['Districts', h.research.districts], ['Key species', h.research.keySpecies],
+                ['Main threats', h.research.threats], ['Management', h.research.management], ['Climate note', h.research.climateNote]]
+                .map(([k, v]) => <div className="spec" key={k}><small>{k}</small><strong style={{ fontSize: 13.5, lineHeight: 1.45 }}>{v}</strong></div>)}
+            </div>
+            <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 12 }}>Sources (accessed 2026-12-20): {h.research.sources.map(u => <span key={u}><a href={u} target="_blank" rel="noreferrer">{new URL(u).hostname}</a>{' · '}</span>)}full citations in docs/DATA_SOURCES.md. Temperature/rainfall/forest scores above are prototype model inputs; no authoritative park-wide climate normal is claimed.</p>
+          </>}
         </div>
         <aside className="card panel">
           <h3>Current scenario risk</h3>
@@ -943,57 +946,290 @@ function Board({ state, setState, toast }) {
   );
 }
 
-function Assistant({ state, health }) {
+/* ---------- Assistant: API-powered only, multimodal. No local/canned answers. ---------- */
+const ATTACH_MAX = 4;
+const ATTACH_LIMITS = { image: 10 * 1024 * 1024, video: 50 * 1024 * 1024, text: 1 * 1024 * 1024 };
+const ATTACH_LIMIT_LABEL = { image: '10 MB', video: '50 MB', text: '1 MB' };
+const TEXT_EXTS = ['txt', 'md', 'csv', 'json'];
+const fmtBytes = n => n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB'
+  : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
+function attachmentKind(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (file.type.startsWith('image/')) return 'image';
+  if (file.type.startsWith('video/')) return 'video';
+  if (TEXT_EXTS.includes(ext) || file.type.startsWith('text/') || file.type === 'application/json') return 'text';
+  return null;
+}
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(new Error('Could not read file'));
+    r.readAsDataURL(blob);
+  });
+}
+async function compressImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i); i.onerror = reject; i.src = url;
+    });
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('Compression failed');
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function fileToAttachment(file, kind) {
+  let blob = file, name = file.name, mime = file.type || (kind === 'text' ? 'text/plain' : 'application/octet-stream');
+  if (kind === 'image' && file.size > 2 * 1024 * 1024) {
+    try {
+      const small = await compressImage(file);
+      if (small.size < file.size) {
+        blob = small; mime = 'image/jpeg';
+        name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+      }
+    } catch (e) { /* keep original; it already passed the 10 MB limit */ }
+  }
+  return {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    name, mime, kind, size: blob.size,
+    previewUrl: kind === 'text' ? null : URL.createObjectURL(blob),
+    dataBase64: await blobToBase64(blob)
+  };
+}
+function AttachmentPreview({ a, onRemove }) {
+  return (
+    <div className={'attach-chip attach-' + a.kind}>
+      {a.kind === 'image' && <img src={a.previewUrl} alt={a.name} />}
+      {a.kind === 'video' && <video src={a.previewUrl} controls muted preload="metadata" aria-label={a.name} />}
+      {a.kind === 'text' && <span className="attach-file-icon"><Icon name="file" size={20} /></span>}
+      <span className="attach-meta"><strong title={a.name}>{a.name}</strong>
+        <small>{a.kind} · {fmtBytes(a.size)}</small></span>
+      {onRemove && (
+        <button type="button" className="attach-remove" aria-label={'Remove ' + a.name} onClick={() => onRemove(a)}>
+          <Icon name="x" size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
+const DB_STATUS = {
+  supabase: ['Supabase connected', 'ok', 'Database is connected and reachable.'],
+  'not-configured': ['Supabase not configured', 'warn', 'Run SETUP_KEYS.bat, add your Supabase URL and key, then restart the server.'],
+  unreachable: ['Supabase unreachable', 'bad', 'Check the Supabase URL/key (SETUP_KEYS.bat) and your internet, then press Test API keys again.']
+};
+
+function Assistant({ state, health, toast }) {
   const [messages, setMessages] = useState([
-    { role: 'bot', text: 'Namaste! I am Wild Escape Assistant. Ask about the current result, alternatives, forest loss or species — English, Roman Nepali or Devanagari.', meta: 'Grounded assistant' }
+    { role: 'bot', text: 'Namaste! I am the Wild Escape Assistant, powered only by your configured AI API providers. Ask about the current result, alternatives, forest loss or species — or attach an image, video or text file. English, Roman Nepali or Devanagari.', meta: 'API-powered AI · multimodal', greeting: true }
   ]);
   const [input, setInput] = useState(''), [busy, setBusy] = useState(false);
-  const scrollRef = useRef(null);
-  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [messages]);
+  const [attachments, setAttachments] = useState([]);
+  const [attachError, setAttachError] = useState('');
+  const [attachBusy, setAttachBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [providers, setProviders] = useState(null);
+  const [providersError, setProvidersError] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [dbHealth, setDbHealth] = useState(null);
+  const scrollRef = useRef(null), fileRef = useRef(null), dragDepth = useRef(0);
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [messages, busy]);
+
+  const testKeys = async () => {
+    setTesting(true); setProvidersError('');
+    const [prov, hlth] = await Promise.allSettled([
+      fetch('/api/health/providers').then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+        return d;
+      }),
+      fetch('/api/health').then(async r => {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+        return d;
+      })
+    ]);
+    if (prov.status === 'fulfilled') {
+      setProviders(Array.isArray(prov.value.providers) ? prov.value.providers : []);
+    } else {
+      setProviders([]);
+      setProvidersError('Could not test providers: ' + prov.reason.message + '. Make sure the server is running, run SETUP_KEYS.bat to add API keys, then test again.');
+    }
+    if (hlth.status === 'fulfilled') setDbHealth(hlth.value);
+    setTesting(false);
+  };
+  useEffect(() => { testKeys(); }, []);
+
   const context = state.result
     ? state.species + ' in ' + state.habitat + ': ' + state.result.status + ' ' + state.result.riskScore + '/100. Scenario +' +
       state.scenario.tempRise + 'C, rain ' + state.scenario.rainChange + '%, forest loss ' + state.scenario.forestLoss + '%.' +
       (state.alternatives[0] ? ' Top alternative ' + state.alternatives[0].habitat + ' ' + state.alternatives[0].matchPct + '% ' + state.alternatives[0].status + '.' : '')
     : '';
+
+  const addFiles = async fileList => {
+    const files = [...(fileList || [])];
+    if (!files.length) return;
+    const errors = [];
+    const room = ATTACH_MAX - attachments.length;
+    if (room <= 0) errors.push('Maximum ' + ATTACH_MAX + ' attachments — remove one first.');
+    const accepted = [];
+    for (const file of files.slice(0, Math.max(0, room))) {
+      const kind = attachmentKind(file);
+      if (!kind) { errors.push('"' + file.name + '" is not supported — attach an image, a video, or a .txt/.md/.csv/.json text file.'); continue; }
+      if (file.size > ATTACH_LIMITS[kind]) { errors.push('"' + file.name + '" is ' + fmtBytes(file.size) + ' — ' + kind + ' limit is ' + ATTACH_LIMIT_LABEL[kind] + '.'); continue; }
+      accepted.push([file, kind]);
+    }
+    if (files.length > room && room > 0) errors.push('Only ' + room + ' more attachment' + (room === 1 ? '' : 's') + ' allowed (max ' + ATTACH_MAX + ') — extra files were skipped.');
+    if (accepted.length) {
+      setAttachBusy(true);
+      try {
+        const made = [];
+        for (const [file, kind] of accepted) made.push(await fileToAttachment(file, kind));
+        setAttachments(a => [...a, ...made].slice(0, ATTACH_MAX));
+      } catch (e) { errors.push('Could not read that file — please try again.'); }
+      setAttachBusy(false);
+    }
+    setAttachError(errors.join(' '));
+    if (errors.length && toast) toast(errors[0]);
+  };
+  const removeAttachment = a => {
+    if (a.previewUrl) URL.revokeObjectURL(a.previewUrl);
+    setAttachments(list => list.filter(x => x.id !== a.id));
+    setAttachError('');
+  };
+
   const ask = async text => {
-    const q = (text || input).trim(); if (!q || busy) return;
-    setInput(''); setBusy(true);
-    const history = messages.map(m => ({ role: m.role, content: m.text }));
-    setMessages(m => [...m, { role: 'user', text: q }]);
+    const q = (text != null ? text : input).trim();
+    if (busy || attachBusy || (!q && !attachments.length)) return;
+    const sent = attachments;
+    setInput(''); setAttachments([]); setAttachError(''); setBusy(true);
+    const history = messages
+      .filter(m => !m.greeting && (m.role === 'user' || m.role === 'bot'))
+      .map(m => ({ role: m.role === 'bot' ? 'assistant' : 'user', content: m.text }));
+    setMessages(m => [...m, { role: 'user', text: q, attachments: sent }]);
     try {
-      const res = await api('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, context, history }) });
-      const d = await res.json();
-      setMessages(m => [...m, { role: 'bot', text: d.answer, meta: d.provider + (d.offline ? ' · offline' : '') }]);
+      const res = await fetch('/api/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: q, context, history,
+          attachments: sent.map(a => ({ name: a.name, mime: a.mime, dataBase64: a.dataBase64 }))
+        })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.answer) {
+        const err = new Error(d.error || ('HTTP ' + res.status));
+        err.code = d.code || '';
+        throw err;
+      }
+      setMessages(m => [...m, { role: 'bot', text: d.answer, meta: (d.provider || 'AI provider') + ' · API-powered' }]);
     } catch (e) {
-      setMessages(m => [...m, { role: 'bot', text: offlineChat(q, state), meta: 'Offline grounded assistant (local)' }]);
+      const lead = e.code === 'NO_PROVIDER'
+        ? 'No AI provider is configured yet, so I cannot answer. Run SETUP_KEYS.bat, add at least one API key, restart the server, then press "Test API keys".'
+        : e.code === 'ALL_PROVIDERS_FAILED'
+          ? 'All configured AI providers failed to answer. Check your API keys with SETUP_KEYS.bat, then press "Test API keys" to see which provider is working.'
+          : 'I could not reach a working AI provider (' + e.message + '). Make sure the server is running and your keys are set with SETUP_KEYS.bat, then press "Test API keys".';
+      setMessages(m => [...m, {
+        role: 'error',
+        text: lead + ' No answer was generated — Wild Escape has no offline assistant and will not invent one.',
+        meta: 'Assistant unavailable'
+      }]);
     }
     setBusy(false);
   };
   const suggestions = ['Why is this habitat critical?', 'red panda kina critical cha?', 'नेपालमा कति जङ्गल हरायो?',
     'Which alternative is best?', 'How does the model work?', 'What data sources do you use?'];
+  const working = (providers || []).filter(p => p.working);
+  const db = (dbHealth && dbHealth.db) || (health && health.db) || null;
+  const dbInfo = db && DB_STATUS[db] ? DB_STATUS[db]
+    : db ? ['Database: ' + db, 'warn', 'Run SETUP_KEYS.bat to configure Supabase, then restart and test again.']
+    : ['Checking database…', 'warn', ''];
   return (
     <div className="fade-in">
-      <div className="page-head"><div className="eyebrow">Assistant AI · Bilingual</div>
+      <div className="page-head"><div className="eyebrow">Assistant AI · Multimodal · Bilingual</div>
         <h1>Ask the wild</h1>
-        <p className="lede">Grounded in Wild Escape data and your current prediction, in English, Roman Nepali or Devanagari — online when provider keys are configured, grounded offline otherwise.</p></div>
+        <p className="lede">Answers come only from your configured AI API providers, grounded in Wild Escape data and your current prediction. Attach an image, video or text file, in English, Roman Nepali or Devanagari. There is no offline assistant — if no API key works, this page tells you instead of inventing an answer.</p></div>
       <div className="assistant-grid">
-        <div className="card chat-card">
+        <div className={'card chat-card' + (dragging ? ' dragging' : '')}
+          onDragEnter={e => { e.preventDefault(); dragDepth.current++; setDragging(true); }}
+          onDragOver={e => e.preventDefault()}
+          onDragLeave={() => { dragDepth.current--; if (dragDepth.current <= 0) { dragDepth.current = 0; setDragging(false); } }}
+          onDrop={e => { e.preventDefault(); dragDepth.current = 0; setDragging(false); addFiles(e.dataTransfer.files); }}>
+          {dragging && (
+            <div className="drop-overlay" aria-hidden="true">
+              <Icon name="paperclip" size={30} />
+              <strong>Drop to attach</strong>
+              <span>Image ≤10 MB · Video ≤50 MB · Text (.txt/.md/.csv/.json) ≤1 MB · max {ATTACH_MAX}</span>
+            </div>
+          )}
           <div className="chat-head"><h3>Wild Escape Assistant</h3>
-            <span className="chip chip-source">{health ? (health.providers_configured && health.providers_configured.length ? health.providers_configured.join(' · ') : 'Offline grounded') : 'Offline grounded'}</span></div>
+            <span className="chip chip-source">{testing && !providers ? 'Testing API keys…'
+              : working.length ? working.map(p => p.name).join(' · ') + ' · working'
+              : providers ? 'No working API key yet'
+              : 'API-powered AI · multimodal'}</span></div>
           <div className="chat-scroll" ref={scrollRef}>
             {messages.map((m, i) => (
-              <div className={'msg ' + m.role} key={i}>{m.text}{m.meta && <span className="msg-meta">{m.meta}</span>}</div>
+              <div className={'msg ' + m.role} key={i}>
+                {m.role === 'error' && <span className="msg-error-head"><Icon name="alert" size={16} /> Assistant unavailable</span>}
+                {m.text || (m.attachments && m.attachments.length
+                  ? <em className="msg-default-prompt">Analyze this attachment for Nepal conservation context</em> : '')}
+                {m.attachments && m.attachments.length > 0 && (
+                  <div className="msg-attachments">
+                    {m.attachments.map(a => <AttachmentPreview key={a.id} a={a} />)}
+                  </div>
+                )}
+                {m.meta && <span className="msg-meta">{m.meta}</span>}
+                {m.role === 'error' && (
+                  <button type="button" className="btn btn-navy btn-sm msg-test-btn" disabled={testing} onClick={testKeys}>
+                    <Icon name="refresh" size={15} /> {testing ? 'Testing…' : 'Test API keys'}
+                  </button>
+                )}
+              </div>
             ))}
-            {busy && <div className="msg bot">Thinking…</div>}
+            {busy && <div className="msg bot">Asking your AI provider…</div>}
           </div>
           <div className="suggest-row">
-            {suggestions.map(s => <button type="button" className="suggest" key={s} onClick={() => ask(s)}>{s}</button>)}
+            {suggestions.map(s => <button type="button" className="suggest" key={s} disabled={busy} onClick={() => ask(s)}>{s}</button>)}
           </div>
+          {attachments.length > 0 && (
+            <div className="attach-tray" aria-label="Attachments ready to send">
+              {attachments.map(a => <AttachmentPreview key={a.id} a={a} onRemove={removeAttachment} />)}
+            </div>
+          )}
+          {attachError && <p className="attach-error" role="alert">{attachError}</p>}
           <form className="chat-input" onSubmit={e => { e.preventDefault(); ask(); }}>
+            <input ref={fileRef} type="file" multiple hidden
+              accept="image/*,video/*,.txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json"
+              aria-label="Attach image, video or text file"
+              onChange={e => { addFiles(e.target.files); e.target.value = ''; }} />
+            <button type="button" className="attach-btn" disabled={busy || attachBusy || attachments.length >= ATTACH_MAX}
+              title="Attach image, video or text file" aria-label="Attach image, video or text file"
+              onClick={() => fileRef.current && fileRef.current.click()}>
+              <Icon name="paperclip" size={19} />
+            </button>
             <input type="text" value={input} onChange={e => setInput(e.target.value)}
-              placeholder="Ask in English, Roman Nepali or नेपाली…" aria-label="Ask the assistant" />
-            <button type="submit" className="btn btn-primary" disabled={busy}><Icon name="send" size={16} /> Send</button>
+              onPaste={e => {
+                const files = [...(e.clipboardData ? e.clipboardData.files : [])];
+                if (files.length) { e.preventDefault(); addFiles(files); }
+              }}
+              placeholder={attachments.length
+                ? 'Add a question, or send to analyze the attachment…'
+                : 'Ask in English, Roman Nepali or नेपाली… or attach a file'}
+              aria-label="Ask the assistant" />
+            <button type="submit" className="btn btn-primary"
+              disabled={busy || attachBusy || (!input.trim() && !attachments.length)}>
+              <Icon name="send" size={16} /> {busy ? 'Sending…' : 'Send'}
+            </button>
           </form>
+          <p className="attach-limits">
+            {attachBusy ? 'Preparing attachment…' :
+              'Attach image ≤10 MB · video ≤50 MB · text .txt/.md/.csv/.json ≤1 MB · max ' + ATTACH_MAX + ' files — drag & drop, paste, or tap the clip. Large images are resized to 1600px before sending.'}
+          </p>
         </div>
         <aside className="card context-panel">
           <h3>Prediction context</h3>
@@ -1004,11 +1240,52 @@ function Assistant({ state, health }) {
             <div className="kv"><span>Scenario</span><strong>+{state.scenario.tempRise}°C · {state.scenario.rainChange}% rain</strong></div>
             {state.alternatives[0] && <div className="kv"><span>Top refuge</span><strong>{state.alternatives[0].habitat} {state.alternatives[0].matchPct}%</strong></div>}
           </>) : <p style={{ color: 'var(--muted)' }}>Run the Detector to attach context.</p>}
-          <h3 style={{ marginTop: 20 }}>Backend status</h3>
-          <div className="kv"><span>Stack</span><strong>MERN</strong></div>
-          <div className="kv"><span>Database</span><strong>{health ? health.db : 'offline preview'}</strong></div>
+
+          <h3 style={{ marginTop: 22 }}>Backend status</h3>
+          <div className="kv"><span>Stack</span><strong>Supabase · Express · React</strong></div>
+          <div className="kv"><span>Database</span>
+            <strong className={'db-status db-' + dbInfo[1]}><Icon name="database" size={15} /> {dbInfo[0]}</strong></div>
           <div className="kv"><span>API keys</span><strong>Server .env only</strong></div>
-          <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>Keys never reach the browser. Without keys, the grounded offline assistant answers from verified facts.</p>
+          {dbInfo[2] && <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>{dbInfo[2]}</p>}
+          <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>Keys never reach the browser. Answers come only from the providers listed here — there is no offline assistant, and no answer is invented when keys are missing or failing.</p>
+          <div className="provider-head">
+            <h3>AI providers</h3>
+            <button type="button" className="btn btn-navy btn-sm" disabled={testing} onClick={testKeys}>
+              <Icon name="refresh" size={15} /> {testing ? 'Testing…' : 'Test API keys'}
+            </button>
+          </div>
+          {testing && !providers && <p className="provider-loading"><span className="spinner" aria-hidden="true" /> Testing provider keys…</p>}
+          {providersError && <p className="attach-error" role="alert">{providersError}</p>}
+          {providers && providers.length === 0 && !providersError && (
+            <p style={{ color: 'var(--muted)', fontSize: 13.5 }}>No providers reported by the server. Run <strong>SETUP_KEYS.bat</strong> to add API keys, restart the server, then test again.</p>
+          )}
+          {providers && providers.length > 0 && (
+            <ul className="provider-list">
+              {providers.map(p => (
+                <li className="provider-row" key={p.name}>
+                  <div className="provider-top">
+                    <strong>{p.name}</strong>
+                    <span className={'provider-pill ' + (p.working ? 'ok' : p.configured ? 'bad' : 'off')}>
+                      {p.working ? 'Working' : p.configured ? 'Configured · not working' : 'Not configured'}
+                    </span>
+                  </div>
+                  {p.model && <small className="provider-model">{p.model}</small>}
+                  {p.configured && !p.working && p.error_category && (
+                    <small className="provider-error">{String(p.error_category).replace(/_/g, ' ')}</small>
+                  )}
+                  <div className="supports-row" aria-label={p.name + ' supports'}>
+                    {[['text', 'type', 'Text'], ['image', 'image', 'Image'], ['video', 'video', 'Video']].map(([key, icon, label]) => (
+                      <span key={key} className={'support-chip' + (p.supports && p.supports[key] ? ' on' : '')}
+                        title={label + (p.supports && p.supports[key] ? ' supported' : ' not supported')}>
+                        <Icon name={icon} size={14} /> {label}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
         </aside>
       </div>
     </div>
@@ -1018,11 +1295,13 @@ function Assistant({ state, health }) {
 const DATASETS_UI = [
   ['Nepal tree-cover loss', 'Global Forest Watch via OWID', '2001–2024', 'Observed', '52,133 ha total; agriculture 23,320 ha; wildfire 4,845 ha; peak 2009. Tree-cover loss ≠ deforestation.'],
   ['Forest area share', 'FAO via OWID', '1990–2025', 'Observed', '40.10% of land in 1990 → 43.71% in 2025.'],
-  ['Species occurrences', 'GBIF', 'Historical', 'Observed', '1,142 mapped points, six species. Records, not population or live locations.'],
+  ['Species occurrences', 'GBIF', 'Historical', 'Observed', '1,142 mapped points (sample of 1,789 records; tiger/rhino/gharial capped at 300 mapped each). Records, not population.'],
   ['Habitat climate', 'NASA POWER', '1981–2025', 'Observed', 'Monthly points for seven habitats; Sagarmatha +0.22°C/decade.'],
   ['Temperature anomaly', 'Our World in Data', '2001–2025', 'Observed', '−0.02°C (2001), +0.87°C (2024), +0.96°C (2025). CO₂ 16.1 Mt in 2025.'],
   ['Nepal boundaries', 'geoBoundaries', 'Current', 'Observed', 'Country, 7 provinces, 75 districts — the real map outline.'],
-  ['Species & habitat profiles', 'Team Stallion curated', 'Hackathon', 'Prototype', '6 species, 13 habitats, tolerances and threat scores. Model inputs, not measurements.'],
+  ['Species status & censuses', 'IUCN · DNPWC · WWF/NTNC', '2015–2026', 'Observed', 'Tiger 429 (2026 survey), rhino 752 (2021), snow leopard 397 (2025); red panda/gharial totals honestly uncertain.'],
+  ['Protected-area profiles', 'DNPWC · UNESCO · NTNC', 'Current', 'Observed', 'Area, established, elevation, districts, key species, management for 13 habitats. Shey Phoksundo 2,712 km² after 2025 split.'],
+  ['Species & habitat profiles', 'Team Stallion curated', 'Hackathon', 'Prototype', 'Detector tolerances and threat scores only. Model inputs, not measurements — researched facts shown separately.'],
   ['Climate scenario', 'Detector sliders', 'Simulated', 'Simulated', 'User-chosen future pressures. A simulation, not a forecast.'],
   ['WDPA · ICIMOD · WorldClim', 'Pending integration', '—', 'Unavailable', 'Protected-area polygons, land cover, CMIP6 — honestly unavailable, never invented.']
 ];
@@ -1139,7 +1418,7 @@ function Report({ state, toast }) {
         </article>
         <aside className="card panel no-print">
           <h3>Export</h3>
-          <p style={{ color: 'var(--muted)' }}>Generated by Express <code>/api/report</code>, with local fallback offline.</p>
+          <p style={{ color: 'var(--muted)' }}>Generated by Express <code>/api/report</code> (Supabase-backed); if the server is unreachable, the same handout is built in your browser from the current prediction.</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button type="button" className="btn btn-primary" onClick={() => download('text')}><Icon name="download" size={16} /> Download Text</button>
             <button type="button" className="btn btn-navy" onClick={() => download('json')}><Icon name="download" size={16} /> Download JSON</button>
@@ -1260,7 +1539,7 @@ export default function App() {
   else if (page === 'habitats' && param) content = <HabitatDetail name={param} state={state} setState={setState} go={go} />;
   else if (page === 'habitats') content = <HabitatExplorer state={state} setState={setState} go={go} />;
   else if (page === 'board') content = <Board state={state} setState={setState} toast={toast} />;
-  else if (page === 'assistant') content = <Assistant state={state} health={health} />;
+  else if (page === 'assistant') content = <Assistant state={state} health={health} toast={toast} />;
   else if (page === 'methodology') content = <Methodology />;
   else if (page === 'report') content = <Report state={state} toast={toast} />;
   else content = <Home state={state} setState={setState} go={go} stats={stats} />;
@@ -1282,13 +1561,17 @@ export default function App() {
           </nav>
           <div className="rail-foot">
             <div className="backend-pill">
-              <span className={'dot ' + (health ? 'dot-ok' : 'dot-off')} />
-              <span>{health ? 'MERN API · DB ' + health.db : 'Offline mode · local detector'}</span>
+              <span className={'dot ' + (health && health.db === 'supabase' ? 'dot-ok' : 'dot-off')} />
+              <span>{!health ? 'Server unreachable · local detector'
+                : health.db === 'supabase' ? 'API · Supabase connected'
+                : health.db === 'not-configured' ? 'API · Supabase not configured'
+                : health.db === 'unreachable' ? 'API · Supabase unreachable'
+                : 'API · DB ' + health.db}</span>
             </div>
             <button type="button" className="rail-theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /> {theme === 'dark' ? 'Light theme' : 'Dark theme'}
             </button>
-            <span className="rail-ref">MongoDB · Express · React · Node</span>
+            <span className="rail-ref">Supabase · Express · React · Node</span>
           </div>
         </aside>
         <div className="main-wrap">
@@ -1307,7 +1590,7 @@ export default function App() {
             <div className="footer-links">
               <a href="#/methodology">Methodology</a><a href="#/report">Ranger Report</a><a href="#/assistant">Assistant</a>
             </div>
-            <p>MERN stack decision-support prototype. Not an official government alert system. Observed, derived, prototype and simulated data are labelled throughout.</p>
+            <p>Supabase + Express + React decision-support prototype, with an API-powered multimodal Assistant (image, video, text — no offline assistant). Not an official government alert system. Observed, derived, prototype and simulated data are labelled throughout.</p>
           </footer>
         </div>
       </div>

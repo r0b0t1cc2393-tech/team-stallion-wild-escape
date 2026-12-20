@@ -1,7 +1,7 @@
 /* Real data loader: species/habitats from repo CSVs, series from external
    dataset CSVs, profiles enriched from the curated frontend data layer.
-   This is the fallback source when MongoDB is not reachable — same real
-   files the seed script imports into MongoDB. */
+   This is the bundled fallback source when Supabase is not configured or
+   unreachable — same real files seed-supabase.js upserts into Supabase. */
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -33,19 +33,23 @@ function loadSpecies() {
       waterNeed: num(r.water_need), heatSensitivity: num(r.heat_sensitivity),
       gbifNepalRecords: p.gbifNepalRecords != null ? p.gbifNepalRecords : (gbif[genus] || 0),
       description: p.description || '', mainThreats: p.mainThreats || '',
-      conservationAction: p.conservationAction || '',
+      conservationAction: p.conservationAction || '', research: p.research || null,
       knownHabitats: r.known_habitats.split(';').map(s => s.trim()).filter(Boolean)
     };
   });
 }
 function loadHabitats() {
-  return readCsv(path.join(ROOT, 'data/nepal_habitats.csv')).map(r => ({
-    name: r.habitat, region: r.region, lat: num(r.lat), lon: num(r.lon),
-    elevationM: num(r.elevation_m), meanTempC: num(r.mean_temp_c),
-    rainfallMm: num(r.rainfall_mm), forestCoverPct: num(r.forest_cover_pct),
-    waterScore: num(r.water_score), fireRisk: num(r.fire_risk),
-    floodRisk: num(r.flood_risk), encroachment: num(r.encroachment), areaKm2: num(r.area_km2)
-  }));
+  return readCsv(path.join(ROOT, 'data/nepal_habitats.csv')).map(r => {
+    const p = PROFILES.habitats.find(h => h.name === r.habitat) || {};
+    return {
+      name: r.habitat, region: r.region, lat: num(r.lat), lon: num(r.lon),
+      elevationM: num(r.elevation_m), meanTempC: num(r.mean_temp_c),
+      rainfallMm: num(r.rainfall_mm), forestCoverPct: num(r.forest_cover_pct),
+      waterScore: num(r.water_score), fireRisk: num(r.fire_risk),
+      floodRisk: num(r.flood_risk), encroachment: num(r.encroachment), areaKm2: num(r.area_km2),
+      research: p.research || null
+    };
+  });
 }
 function series(file, valueKey, outKey, fromYear) {
   return readCsv(path.join(ROOT, file))
@@ -55,12 +59,14 @@ function series(file, valueKey, outKey, fromYear) {
 const DATASETS = [
   { key: 'gfw-tree-loss', title: 'Nepal tree-cover loss', source: 'Global Forest Watch via Our World in Data', period: '2001–2024', kind: 'Observed', description: 'Annual tree-cover loss in hectares, with agriculture and wildfire drivers. Tree-cover loss is not automatically deforestation.', records: 24 },
   { key: 'fao-forest-share', title: 'Forest area share', source: 'FAO via Our World in Data', period: '1990–2025', kind: 'Observed', description: 'Forest as share of land area: 40.10% in 1990 to 43.71% in 2025.', records: 36 },
-  { key: 'gbif', title: 'Species occurrence records', source: 'GBIF', period: 'Historical records', kind: 'Observed', description: '1,142 mapped occurrence points for six focal species. Records are not population size or live locations.', records: 1142 },
+  { key: 'gbif', title: 'Species occurrence records', source: 'GBIF', period: 'Historical records', kind: 'Observed', description: '1,142 mapped occurrence points (downloaded sample of 1,789 total records; tiger/rhino/gharial capped at 300 mapped each). for six focal species. Records are not population size or live locations.', records: 1142 },
   { key: 'nasa-power', title: 'Habitat climate points', source: 'NASA POWER', period: '1981–2025 monthly', kind: 'Observed', description: 'Monthly temperature and rainfall at seven habitat points; Sagarmatha warming about +0.22°C per decade.', records: 7 },
   { key: 'temp-anomaly', title: 'Temperature anomaly', source: 'Our World in Data', period: '1940–2025', kind: 'Observed', description: 'Nepal anomaly −0.02°C in 2001, +0.87°C in 2024, +0.96°C in 2025.', records: 86 },
   { key: 'geoboundaries', title: 'Nepal boundaries', source: 'geoBoundaries', period: 'Current boundaries', kind: 'Observed', description: 'Country outline, 7 provinces and 75 districts used by the real Nepal map.', records: 75 },
   { key: 'profiles', title: 'Species & habitat profiles', source: 'Team Stallion curated prototype inputs', period: 'Hackathon build', kind: 'Prototype', description: '6 species and 13 habitat profiles with climate tolerances and threat scores. Prototype model inputs, not official measurements.', records: 19 },
   { key: 'scenario', title: 'User climate scenario', source: 'Detector sliders', period: 'Simulated future', kind: 'Simulated', description: 'Temperature, rainfall, forest, fire, flood and encroachment changes chosen by the user. A simulation, not a forecast.', records: 0 },
+  { key: 'iucn-dnpwc', title: 'Species status & Nepal censuses', source: 'IUCN Red List, DNPWC, WWF/NTNC', period: '2015–2026 assessments/censuses', kind: 'Observed', description: 'IUCN status, global and Nepal populations with year/type labelled (tiger 429 in 2026 survey, rhino 752 in 2021 count, snow leopard 397 in 2025). Full citations in docs/DATA_SOURCES.md.', records: 6 },
+  { key: 'protected-areas', title: 'Protected-area profiles', source: 'DNPWC, UNESCO, NTNC', period: 'Current boundaries (Shey Phoksundo revised 2025)', kind: 'Observed', description: 'Category, area, established year, elevation range, districts, key species, threats and management for 13 habitats.', records: 13 },
   { key: 'pending', title: 'Pending datasets', source: 'WDPA / ICIMOD / WorldClim (not yet integrated)', period: '—', kind: 'Unavailable', description: 'Protected-area polygons, land cover and CMIP6 projections are honestly marked unavailable, never invented.', records: 0 }
 ];
 function loadAll() {

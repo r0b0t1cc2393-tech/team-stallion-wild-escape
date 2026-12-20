@@ -1,3 +1,5 @@
+/* LEGACY (MongoDB/Mongoose): kept for reference only. Supabase is the
+   primary database now; the server does not require or connect to Mongo. */
 const mongoose = require('mongoose');
 const speciesSchema = new mongoose.Schema({
   name: { type: String, unique: true, index: true }, scientificName: String, iucnStatus: String,

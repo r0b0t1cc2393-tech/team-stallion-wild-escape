@@ -72,7 +72,7 @@ echo [4/4] Web app built OK.
 >>"%LOG%" echo [%date% %time%] Build OK
 
 if not exist "server\.env" if exist "server\.env.example" copy /y "server\.env.example" "server\.env" >nul
-if exist "server\.env" echo [OK] server\.env ready - no keys needed to run.
+if exist "server\.env" echo [OK] server\.env ready. Detector runs without keys; Assistant needs API keys.
 
 netstat -ano | findstr /r /c:":5000 .*LISTENING" >nul 2>nul
 if not errorlevel 1 goto :port_busy
@@ -83,7 +83,15 @@ echo   Starting server: http://localhost:5000
 echo   Browser opens automatically in about 7 seconds.
 echo   KEEP THIS WINDOW OPEN while using the web app.
 echo   Press Ctrl+C in this window to stop.
-echo   Optional keys: double-click SETUP_KEYS.bat first.
+echo   Assistant is API-only - NO offline AI answers.
+echo   It needs working API keys (Gemini for video).
+echo   No keys yet? Stop, double-click SETUP_KEYS.bat,
+echo   then run this file again. Detector works anyway.
+echo   Status checks after start:
+echo     http://localhost:5000/api/health
+echo       database should say supabase when connected
+echo     http://localhost:5000/api/health/providers
+echo       AI key status - or Assistant Test API keys
 echo ============================================================
 echo.
 >>"%LOG%" echo [%date% %time%] Starting server on port 5000

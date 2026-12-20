@@ -1,4 +1,18 @@
 # Wild Escape — Project in 10 Points
+
+> **Current state (2026-12-20, supersedes older claims below):** Database is
+> **Supabase** (Postgres) — create org/project at supabase.com, run
+> `supabase/schema.sql` in the SQL Editor, copy Project URL + `anon` +
+> `service_role` keys from Settings → API into `SETUP_KEYS.bat`
+> (`service_role` is server-only, never in frontend/GitHub), then
+> `npm run seed:supabase`. Verify `/api/health` (db: `supabase`) and
+> `/api/health/providers`, or the Assistant **Test API keys** button.
+> The Assistant is **API-only — no offline answers**: with no working key it
+> returns an honest error (Detector still works locally). Multimodal:
+> text Groq → Gemini → NVIDIA → OpenRouter; image Gemini → Groq → OpenRouter;
+> video Gemini only. MongoDB and any offline-Assistant/FAQ text below is
+> legacy history, not the current app. See README.md for full setup.
+
 Team Stallion | Full-stack web app | AI for Climate Change
 
 1. **Problem:** Climate change is making Nepal wildlife habitats unsafe — heat,
@@ -26,11 +40,12 @@ Team Stallion | Full-stack web app | AI for Climate Change
 8. **Alternative Finder:** The same AI scores every other Nepal habitat for
    that species under the same climate scenario and ranks the best matches,
    marking known presence vs potential habitat.
-9. **Database:** SQLite (zero-setup file database, perfect for hackathon).
-   Tables: species, habitats, scenarios, reports. Seeded from public data —
-   GBIF, Protected Planet (WDPA), WorldClim. Upgrade path: PostgreSQL.
+9. **Database:** Supabase (Postgres). Tables: species, habitats, datasets,
+   predictions, board pins, chat logs (`supabase/schema.sql`, seeded with
+   `npm run seed:supabase` from the repo's real public data).
 10. **Platforms & submission:** Frontend HTML/CSS/JS, backend Python FastAPI,
     AI Python scikit-learn, database SQLite, map Leaflet/OpenStreetMap with
-    offline schematic fallback, demo on laptop at localhost, code + data +
-    README on GitHub (team-stallion-wild-escape) by 16:50. No API key, no
-    login, works offline for the demo.
+    schematic map fallback, demo on laptop at localhost:5000 via
+    RUN_WILD_ESCAPE.bat, code + data + README on GitHub
+    (team-stallion-wild-escape) by 16:50. No login; Detector needs no key,
+    Assistant is API-only and needs a working provider key.
