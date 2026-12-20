@@ -38,6 +38,22 @@ async function refreshSupabase() {
   return r;
 }
 
+/* Lazy one-time init (auto-seed + first Supabase refresh). Local/Render:
+   awaited before listen. Netlify Functions: first /api request triggers it
+   with a timeout race so cold start never hangs the function; seeding
+   continues in the background and later requests see seeded data. */
+let initPromise = null;
+function ensureInit(timeoutMs) {
+  if (!initPromise) {
+    initPromise = (async () => {
+      try { const r = await autoSeed(); autoSeedStatus = r.status; } catch (e) { autoSeedStatus = 'error'; console.log('[Supabase] Auto-seed error: ' + e.message); }
+      await refreshSupabase().catch(() => {});
+    })();
+  }
+  if (!timeoutMs) return initPromise;
+  return Promise.race([initPromise, new Promise(r => setTimeout(r, timeoutMs))]);
+}
+
 function makeRateLimit(maxPerMinute, message) {
   const hits = new Map();
   return (req, res, next) => {
@@ -80,7 +96,17 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use(cors({ origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/] }));
+/* Same-origin in production (Express serves the React build) needs no CORS;
+   localhost dev origins + optional PUBLIC_URL (hosting origin) are allowed. */
+const corsOrigins = [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/];
+if (process.env.PUBLIC_URL) corsOrigins.push(process.env.PUBLIC_URL.replace(/\/$/, ''));
+if (process.env.RENDER_EXTERNAL_URL) corsOrigins.push(process.env.RENDER_EXTERNAL_URL.replace(/\/$/, ''));
+if (process.env.URL) corsOrigins.push(process.env.URL.replace(/\/$/, '')); /* Netlify site URL */
+if (process.env.DEPLOY_PRIME_URL) corsOrigins.push(process.env.DEPLOY_PRIME_URL.replace(/\/$/, ''));
+if (process.env.VERCEL_URL) corsOrigins.push('https://' + process.env.VERCEL_URL); /* Vercel deployment URL */
+if (process.env.VERCEL_PROJECT_PRODUCTION_URL) corsOrigins.push('https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL);
+app.use(cors({ origin: corsOrigins }));
+app.use('/api', (req, res, next) => { ensureInit(8000).then(() => next(), () => next()); });
 /* /api/chat accepts base64 image/video attachments, so it gets its own
    80mb JSON parser and is registered BEFORE the global 64kb parser —
    every other route stays capped at 64kb. */
@@ -276,9 +302,11 @@ if (fs.existsSync(clientDist)) {
   app.get('/', (req, res) => res.type('html').send('<h1>Wild Escape API</h1><p>React build not found. Run <code>npm run build</code> then restart, or <code>npm run dev</code>.</p><p><a href="/api/health">/api/health</a></p>'));
 }
 const PORT = process.env.PORT || 5000;
-(async () => {
-  try { const r = await autoSeed(); autoSeedStatus = r.status; } catch (e) { autoSeedStatus = 'error'; console.log('[Supabase] Auto-seed error: ' + e.message); }
-  await refreshSupabase().catch(() => {});
-  app.listen(PORT, () => console.log(`Wild Escape server http://localhost:${PORT} (db: ${dbStatus}, auto-seed: ${autoSeedStatus}, providers: ${assistant.configured().join(', ') || 'none configured'})`));
-})();
+if (require.main === module) {
+  (async () => {
+    await ensureInit();
+    app.listen(PORT, '0.0.0.0', () => console.log(`Wild Escape server http://0.0.0.0:${PORT} (db: ${dbStatus}, auto-seed: ${autoSeedStatus}, providers: ${assistant.configured().join(', ') || 'none configured'})`));
+  })();
+}
 module.exports = app;
+module.exports.ensureInit = ensureInit;

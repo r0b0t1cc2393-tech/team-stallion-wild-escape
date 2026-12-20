@@ -2,7 +2,7 @@
   "name": "wild-escape-mern",
   "version": "3.0.0",
   "private": true,
-  "description": "Wild Escape \u2014 Supabase + Express + React + Node Nepal conservation intelligence (Team Stallion)",
+  "description": "Wild Escape — Supabase + Express + React + Node Nepal conservation intelligence (Team Stallion)",
   "scripts": {
     "dev": "concurrently -n server,client \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "build": "npm run build --prefix client",
@@ -14,5 +14,8 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
+  },
+  "dependencies": {
+    "serverless-http": "^3.2.0"
   }
 }

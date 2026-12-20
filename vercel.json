@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build --prefix client",
+  "framework": null,
+  "functions": {
+    "api/[...path].js": {
+      "includeFiles": "{data/species_profiles.csv,data/nepal_habitats.csv,data/research_profiles.json,data/external/gbif_nepal_species_occurrence_summary.csv,data/external/nepal_tree-cover-loss.csv,data/external/nepal_forest-area-as-share-of-land-area.csv,data/external/climate/nepal_annual-temperature-anomalies.csv,data/external/maps/nepal_country_boundary.geojson,data/external/maps/nepal_provinces.geojson,data/external/maps/nepal_districts.geojson,data/external/maps/nepal_species_occurrence_points.geojson,frontend/js/data.js,client/src/App.jsx}",
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  },
+  "installCommand": "npm ci && npm ci --prefix server && npm ci --prefix client",
+  "outputDirectory": "client/dist",
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+# Wild Escape — Render Blueprint (public hosting)
+# Deploy: render.com -> New -> Blueprint -> select this GitHub repo.
+# Render reads this file, creates the web service, and asks you to paste
+# the secret env values once (sync: false). No secret values live here.
+services:
+  - type: web
+    name: wild-escape
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
+    startCommand: node server/src/index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        value: https://qimzttezwjptoxrjznjj.supabase.co
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

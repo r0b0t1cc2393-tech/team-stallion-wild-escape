@@ -1,0 +1,46 @@
+# Wild Escape — Netlify public hosting
+# Static React build + Express API as a Netlify Function.
+# Deploy: app.netlify.com -> Add new site -> Import from GitHub ->
+# r0b0t1cc2393-tech/team-stallion-wild-escape. Netlify reads this file.
+# Paste secret env values in Netlify UI (Site settings -> Environment
+# variables) — no secret values live in this repo. See docs/DEPLOY_NETLIFY.md.
+[build]
+  command = "npm ci && npm ci --prefix server && npm ci --prefix client && npm run build --prefix client"
+  publish = "client/dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[functions]
+  node_bundler = "esbuild"
+  # Data files the Express app reads from disk at runtime (bundled fallback
+  # + map GeoJSON + board seed source). Without these the function crashes.
+  included_files = [
+    "data/species_profiles.csv",
+    "data/nepal_habitats.csv",
+    "data/external/gbif_nepal_species_occurrence_summary.csv",
+    "data/external/nepal_tree-cover-loss.csv",
+    "data/external/nepal_forest-area-as-share-of-land-area.csv",
+    "data/external/climate/nepal_annual-temperature-anomalies.csv",
+    "data/external/maps/nepal_country_boundary.geojson",
+    "data/external/maps/nepal_provinces.geojson",
+    "data/external/maps/nepal_districts.geojson",
+    "data/external/maps/nepal_species_occurrence_points.geojson",
+    "frontend/js/data.js",
+    "client/src/App.jsx",
+  ]
+
+# API: /api/* -> Express app inside the function (path preserved by
+# serverless-http via the original URL; function also normalizes).
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# SPA fallback for React routes.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

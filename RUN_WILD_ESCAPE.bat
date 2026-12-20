@@ -10,6 +10,8 @@ echo   Team Stallion - Himalayan White House Pre-Hackathon
 echo ============================================================
 echo.
 echo Starting... please wait. This window will stay open.
+echo Want the LATEST code from GitHub? Use UPDATE_AND_RUN.bat
+echo - it downloads, keeps your server\.env keys, and runs.
 echo Log file: %LOG%
 echo.
 >>"%LOG%" echo [%date% %time%] RUN_WILD_ESCAPE started in %CD%

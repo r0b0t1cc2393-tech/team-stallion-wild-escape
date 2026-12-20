@@ -10,6 +10,21 @@
 
 ---
 
+
+## ▶️ Run in 3 steps (nothing to write)
+
+1. **Extract** the ZIP fully.
+2. Double-click **`SETUP_KEYS.bat`** — paste keys once (stars `****` show): 4 AI keys + Supabase **anon** + **service_role** keys. Supabase URL is already filled in (`https://qimzttezwjptoxrjznjj.supabase.co`, project *Wild Escape*, Mumbai; schema already created).
+3. Double-click **`RUN_WILD_ESCAPE.bat`** — opens http://localhost:5000. Database **auto-seeds itself** on first start (species/habitats/datasets/board pins). No SQL, no seed command, no typing URLs.
+
+### 🔄 Get the latest code from GitHub: `UPDATE_AND_RUN.bat`
+
+Double-click **`UPDATE_AND_RUN.bat`** any time to download the newest code from [GitHub](https://github.com/r0b0t1cc2393-tech/team-stallion-wild-escape) (git clone/pull if git is installed, otherwise a ZIP download via PowerShell — no git needed) into `%USERPROFILE%\Wild-Escape-Latest`, install/build, and run at http://localhost:5000. **Your keys are preserved:** the updater backs up and restores `server/.env`, so you paste keys once and every update keeps them.
+
+> ⚠️ **GitHub Actions secrets cannot be downloaded** — they are write-only by design; no BAT file or local app can read them back, not even the repo owner. They only exist inside GitHub Actions workflow runs. That is why keys live in local `server/.env` via `SETUP_KEYS.bat` (once). First run of the updater on a new PC will ask you to run `SETUP_KEYS.bat` first. Internet is needed for the download + first install/build (a few minutes); later runs are faster. ⚠️ Binary species/habitat photos (`.webp`) are not in the GitHub repo yet, so a GitHub download may show missing photos — **for the full demo look, use `wild-escape-full-code.zip`**, which includes all photos and a prebuilt client.
+
+> Why aren't the Supabase keys already in the code/ZIP/GitHub? The **service_role key bypasses all database security** — anyone with it has full read/write/delete access. In a public repo/ZIP it would be stolen and revoked within minutes. The public project URL is prefilled in code; the two keys live only in `server/.env` on your computer, pasted once. Same for AI keys.
+
 ## ⚡ The 30-Second Demo
 
 | Step | Action | Result |
@@ -105,21 +120,18 @@ Wild Escape's main app is **Supabase** (Postgres database) · **Express** API ·
 ### Windows (easiest) — the BAT files
 
 1. Extract the ZIP fully (don't run inside the ZIP).
-2. Double-click **`SETUP_KEYS.bat`** — masked prompts (you see `****`, paste with right-click/Ctrl+V, Enter to skip) for the 4 AI keys, then the 3 Supabase values (see Supabase setup below). Everything saves only to gitignored `server/.env` on that computer.
+2. Double-click **`SETUP_KEYS.bat`** — masked prompts (you see `****`, paste with right-click/Ctrl+V, Enter to skip) for 6 pastes only: 4 AI keys + Supabase anon + service_role keys. The Supabase URL is prefilled. Everything saves only to gitignored `server/.env` on that computer.
 3. Double-click **`RUN_WILD_ESCAPE.bat`** — installs/builds if needed, starts the server and opens http://localhost:5000. Keep that window open; Ctrl+C stops it.
 4. Check status: http://localhost:5000/api/health (database) and http://localhost:5000/api/health/providers (AI keys), or use the Assistant page's **Test API keys** button.
 
 > **No offline AI:** the Assistant needs at least one working AI API key (Gemini for video). Without keys it shows an honest error — the Detector, map, charts, alternatives and reports still work.
 
-### Supabase setup (one time, ~5 minutes)
+### Supabase — already set up, automatic
 
-1. Go to [supabase.com](https://supabase.com), sign in, and create an **organization** (free plan is fine), then a **New project** inside it (pick a name, a strong database password, and the region closest to Nepal). Wait for provisioning to finish.
-2. In the project, open **SQL Editor**, paste the whole contents of [`supabase/schema.sql`](supabase/schema.sql) from this repo, and click **Run**. This creates the tables (species, habitats, datasets, predictions, board pins, chat logs) with row-level security enabled.
-3. Open **Settings → API** and copy three values: **Project URL**, the **`anon` public key**, and the **`service_role` key**.
-   - ⚠️ The **`service_role` key bypasses row-level security — server-only.** It goes only into `server/.env` on the demo laptop. Never put it in frontend code, GitHub, chat, or screenshots. The `anon` key is the public one.
-4. Run **`SETUP_KEYS.bat`** (or `npm run setup-keys`) and paste the Project URL + anon + service_role values when asked (after the AI keys).
-5. Seed the real data into Supabase: `npm run seed:supabase` (imports 6 species, 13 habitats, 11 datasets (incl. researched profiles) from the repo's real data files).
-6. Start the app and verify: `curl http://localhost:5000/api/health` should report the database as **`supabase`**, and `curl http://localhost:5000/api/health/providers` should show your AI providers. Then open the Assistant and press **Test API keys**.
+Project **Wild Escape** (`https://qimzttezwjptoxrjznjj.supabase.co`, Mumbai ap-south-1) already exists and `supabase/schema.sql` has already been run (6 tables: species, habitats, datasets, board_pins, predictions, chat_messages). The URL is prefilled in backend code (`SUPABASE_URL` env can override for another project). On every server start, if any seed table is empty and the service-role key is pasted, the backend **auto-seeds** the researched real data (6 species, 13 habitats, 11 datasets, 25 board pins) and logs `[Supabase] Auto-seeded...`. `npm run seed:supabase` remains only as a manual backup.
+
+Your only Supabase task: in **supabase.com → Wild Escape → Project Settings → API Keys**, copy the **anon** and **service_role** keys into `SETUP_KEYS.bat` once.
+- ⚠️ The **`service_role` key bypasses row-level security — server-only secret.** It must never be hardcoded, committed to GitHub, put in the ZIP/frontend, or sent in chat: anyone holding it controls the whole database, and leaked keys get revoked. That is why it is pasted once into gitignored `server/.env` instead of being "already in the backend". The URL and anon key are the public parts.
 
 ### Manual (any OS)
 
@@ -128,13 +140,10 @@ Wild Escape's main app is **Supabase** (Postgres database) · **Express** API ·
 npm install && npm install --prefix server && npm install --prefix client
 
 # 2. Keys — masked prompts, writes gitignored server/.env
-#    (4 AI keys + Supabase URL/anon/service_role; never in frontend/GitHub/chat):
+#    (4 AI keys + Supabase anon/service_role; URL prefilled):
 npm run setup-keys
 
-# 3. After running supabase/schema.sql in the Supabase SQL Editor, seed:
-npm run seed:supabase
-
-# 4. Build React + start Express (serves UI + API on one port):
+# 3. Build React + start Express (auto-seeds Supabase if empty):
 npm run build
 npm start
 #    http://localhost:5000
@@ -153,7 +162,7 @@ npm run dev
 | `GEMINI_API_KEY` | Assistant text + image + **video** | aistudio.google.com |
 | `NVIDIA_API_KEY` | Assistant text | build.nvidia.com |
 | `OPENROUTER_API_KEY` | Assistant text + image | openrouter.ai |
-| `SUPABASE_URL` | Database | Supabase → Settings → API → Project URL |
+| `SUPABASE_URL` | Database (optional override) | Prefilled: `https://qimzttezwjptoxrjznjj.supabase.co` — nothing to type |
 | `SUPABASE_ANON_KEY` | Database (public/anon) | Supabase → Settings → API → `anon` key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Database writes (**server-only secret**) | Supabase → Settings → API → `service_role` key |
 | `GROQ_MODEL` / `GEMINI_MODEL` / `NVIDIA_MODEL` / `OPENROUTER_MODEL` | Optional model overrides | Defaults (Dec 2026): Groq `openai/gpt-oss-120b` (vision preview `qwen/qwen3.8-27b`), Gemini `gemini-3.6-flash`, NVIDIA `meta/llama-3.1-8b-instruct`, OpenRouter `openrouter/free` router. Older defaults were shut down (Groq Llama 2026-08-16, Gemini 2.0 Flash 2026-06-01) — delete any old `*_MODEL=` lines from `server/.env` |
@@ -267,7 +276,7 @@ wild-escape/
 ├── client/             # React premium UI (Vite)
 ├── server/             # Express API, detector, assistant, providers, setup-keys
 ├── supabase/
-│   └── schema.sql      # run once in Supabase SQL Editor, then npm run seed:supabase
+│   └── schema.sql      # already run for Wild Escape project (backup reference)
 ├── RUN_WILD_ESCAPE.bat # Windows: install/build/start + open localhost:5000
 ├── SETUP_KEYS.bat      # Windows: masked AI + Supabase key setup → server/.env
 ├── backend/            # legacy Python backend (reference/backup)
@@ -287,7 +296,7 @@ wild-escape/
 3. **`auth error` (401/403)** — key is wrong, revoked, copied with extra spaces, or pasted into the wrong provider's prompt. Regenerate/copy it again from that provider's console and re-run `SETUP_KEYS.bat`.
 4. **`rate-limited` (429)** — free-tier quota hit. Wait a few minutes, or add another provider's key — the router falls back automatically. Video always needs Gemini, so a Gemini 429 blocks video until it resets.
 5. **Assistant error but Detector works** — expected with no working key: the Assistant is API-only with no offline answers. Add/fix a key (steps above).
-6. **`/api/health` database is not `supabase`** — check `SUPABASE_URL` / anon / service_role were pasted from **Settings → API** of the right project, that you ran `supabase/schema.sql` in the **SQL Editor**, then run `npm run seed:supabase` and restart. A swapped anon/service_role pair is a common cause.
+6. **`/api/health` database is not `supabase`** — re-run `SETUP_KEYS.bat` and check anon/service_role were pasted from **Project Settings → API Keys** of the Wild Escape project (not swapped), then restart with `RUN_WILD_ESCAPE.bat`; auto-seed runs on startup. Schema/SQL is already done — nothing to run manually.
 7. Still stuck: screenshot the BAT window / health page (never screenshot your keys) and check `wild-escape-run.log` / `wild-escape-setup.log` next to the BAT files.
 
 ## 🧭 Who It's For
