@@ -156,16 +156,20 @@ npm run dev
 | `SUPABASE_URL` | Database | Supabase → Settings → API → Project URL |
 | `SUPABASE_ANON_KEY` | Database (public/anon) | Supabase → Settings → API → `anon` key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Database writes (**server-only secret**) | Supabase → Settings → API → `service_role` key |
-| `GROQ_MODEL` / `GEMINI_MODEL` / `NVIDIA_MODEL` / `OPENROUTER_MODEL` | Optional model overrides | Free-tier defaults are built in; set only to change model |
+| `GROQ_MODEL` / `GEMINI_MODEL` / `NVIDIA_MODEL` / `OPENROUTER_MODEL` | Optional model overrides | Defaults (Dec 2026): Groq `openai/gpt-oss-120b` (vision preview `qwen/qwen3.8-27b`), Gemini `gemini-3.6-flash`, NVIDIA `meta/llama-3.1-8b-instruct`, OpenRouter `openrouter/free` router. Older defaults were shut down (Groq Llama 2026-08-16, Gemini 2.0 Flash 2026-06-01) — delete any old `*_MODEL=` lines from `server/.env` |
 | `PORT` | Optional | Defaults to 5000 |
 
 At least one AI key is required for the Assistant (Gemini if you want video). Supabase values are required for database persistence; without them the app runs on the repo's real data files and says so in `/api/health`.
+
+### AI provider troubleshooting
+
+Press **Test API keys** in the Assistant (or `curl http://localhost:5000/api/health/providers`). Each provider now reports `error_category`, `http_status` and a sanitized `error_message`: `auth` = wrong/revoked key, `model-not-found` = model retired or old `*_MODEL=` override in `server/.env` (delete it and restart), `rate-limit` = free quota used up (wait, or another provider answers), `timeout`/`network` = connection/cold start (NVIDIA ping allows 60s). Image routing is Gemini → OpenRouter → Groq (Groq vision is a preview model); video is Gemini only.
 
 ### Verify it yourself
 
 ```bash
 curl http://localhost:5000/api/health          # db status — expect db: "supabase" once set up
-curl http://localhost:5000/api/health/providers # AI providers: configured/working/auth/rate-limit (names+status only)
+curl http://localhost:5000/api/health/providers # AI providers: configured/working/error_category/http_status/error_message (never keys)
 curl -X POST http://localhost:5000/api/predict -H "Content-Type: application/json" -d '{
   "species": "Red Panda", "habitat": "Langtang National Park",
   "temp_rise": 3, "rain_change": -30, "forest_loss": 40,

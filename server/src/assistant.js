@@ -3,28 +3,38 @@
    configured provider fails, ask() throws a coded error and the API returns
    503 — it never invents a reply.
    Routing: text  Groq -> Gemini -> NVIDIA NIM -> OpenRouter
-            image Gemini -> Groq vision -> OpenRouter vision
+            image Gemini -> OpenRouter vision -> Groq vision (preview model)
             video Gemini only (inline_data)
    Text attachments are extracted into the prompt.
    Keys only from server/.env. Never returned, logged or leaked in errors. */
 
 const PROVIDERS = [
+  // Defaults verified Dec 2026: llama-3.3-70b-versatile shut down for
+  // free/developer tiers 2026-08-16 -> openai/gpt-oss-120b (production,
+  // text-only). Groq's only vision model is qwen/qwen3.8-27b (preview),
+  // so image routing tries Gemini/OpenRouter before Groq.
   { name: 'Groq', env: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions',
-    model: () => process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-    visionModel: () => process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',
-    supports: { text: true, image: true, video: false } },
+    model: () => process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+    visionModel: () => process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b',
+    supports: { text: true, image: true, video: false }, pingTimeoutMs: 20000, chatTimeoutMs: 45000 },
+  // gemini-2.0-flash shut down 2026-06-01; Google names gemini-3.6-flash
+  // as replacement on the Gemini Developer API (free tier, multimodal+video).
   { name: 'Gemini', env: 'GEMINI_API_KEY', gemini: true,
-    model: () => process.env.GEMINI_MODEL || 'gemini-2.0-flash',
-    visionModel: () => process.env.GEMINI_MODEL || 'gemini-2.0-flash',
-    supports: { text: true, image: true, video: true } },
+    model: () => process.env.GEMINI_MODEL || 'gemini-3.6-flash',
+    visionModel: () => process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-3.6-flash',
+    supports: { text: true, image: true, video: true }, pingTimeoutMs: 20000, chatTimeoutMs: 45000 },
+  // 8b hosted NIM endpoint is far more reliable for free-tier ping/chat
+  // than 70b cold starts; longer timeout below also helps.
   { name: 'NVIDIA NIM', env: 'NVIDIA_API_KEY', url: 'https://integrate.api.nvidia.com/v1/chat/completions',
-    model: () => process.env.NVIDIA_MODEL || 'meta/llama-3.1-70b-instruct',
+    model: () => process.env.NVIDIA_MODEL || 'meta/llama-3.1-8b-instruct',
     visionModel: null,
-    supports: { text: true, image: false, video: false } },
+    supports: { text: true, image: false, video: false }, pingTimeoutMs: 60000, chatTimeoutMs: 60000 },
+  // Specific :free models rotate/retire; openrouter/free router filters
+  // for request capabilities incl. image understanding.
   { name: 'OpenRouter', env: 'OPENROUTER_API_KEY', url: 'https://openrouter.ai/api/v1/chat/completions',
-    model: () => process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free',
-    visionModel: () => process.env.OPENROUTER_VISION_MODEL || 'meta-llama/llama-3.2-11b-vision-instruct:free',
-    supports: { text: true, image: true, video: false } }
+    model: () => process.env.OPENROUTER_MODEL || 'openrouter/free',
+    visionModel: () => process.env.OPENROUTER_VISION_MODEL || 'openrouter/free',
+    supports: { text: true, image: true, video: false }, pingTimeoutMs: 30000, chatTimeoutMs: 60000 }
 ];
 const byName = Object.fromEntries(PROVIDERS.map(p => [p.name, p]));
 const cooldown = {};
@@ -77,7 +87,7 @@ function validateAttachments(attachments) {
 function providerOrder(attachments) {
   const kinds = new Set((attachments || []).map(a => a.kind));
   if (kinds.has('video')) return ['Gemini'];
-  if (kinds.has('image')) return ['Gemini', 'Groq', 'OpenRouter'];
+  if (kinds.has('image')) return ['Gemini', 'OpenRouter', 'Groq'];
   return ['Groq', 'Gemini', 'NVIDIA NIM', 'OpenRouter'];
 }
 function modelFor(p, attachments) {
@@ -135,37 +145,68 @@ function buildGeminiBody({ question, context, history, attachments }) {
 }
 
 /* ---------------- provider calls ---------------- */
+function sanitizeProviderMessage(raw) {
+  let msg = String(raw || '').replace(/\s+/g, ' ').trim();
+  msg = msg.replace(/Bearer\s+[A-Za-z0-9._~+\/-]+/gi, 'Bearer [redacted]');
+  msg = msg.replace(/\b(gsk_|AIza|nvapi-|sk-or-|sk-)[A-Za-z0-9._~+\/-]+/g, '$1[redacted]');
+  msg = msg.replace(/([?&](?:key|api_key)=)[^&\s"']+/gi, '$1[redacted]');
+  msg = msg.replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]');
+  return msg.slice(0, 240);
+}
 function categorizeError(err) {
   if (err && err.category) return err.category;
   const status = err && err.status;
+  const msg = String((err && (err.providerMessage || err.message)) || '');
   if (status === 401 || status === 403) return 'auth';
   if (status === 429) return 'rate-limit';
+  if (status === 404 || /model[^.]{0,80}(not found|does not exist|decommission|retired|shutdown|unavailable)|decommissioned|no endpoints found/i.test(msg)) return 'model-not-found';
   if (err && (err.name === 'AbortError' || err.name === 'TimeoutError')) return 'timeout';
-  if (err && (err instanceof TypeError || /fetch failed|ECONN|ENOTFOUND|EAI_AGAIN|network/i.test(String(err.message || err)))) return 'network';
+  if (err && (err instanceof TypeError || /fetch failed|ECONN|ENOTFOUND|EAI_AGAIN|network/i.test(msg))) return 'network';
   return 'provider';
 }
-async function fetchJson(url, options, timeoutMs) {
+async function fetchJsonOnce(url, options, timeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: ctrl.signal });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { /* non-JSON body */ }
     if (!res.ok) {
+      const rawMsg = (data && data.error && (data.error.message || data.error.status)) ||
+        (data && (data.message || data.detail)) || text || '';
       const e = new Error('provider HTTP ' + res.status);
-      e.status = res.status; e.category = categorizeError(e);
+      e.status = res.status;
+      e.providerMessage = sanitizeProviderMessage(rawMsg);
+      e.category = categorizeError(e);
       throw e;
     }
-    return await res.json();
+    return data;
   } catch (e) {
     if (!e.category) e.category = categorizeError(e);
     throw e;
   } finally { clearTimeout(timer); }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function fetchJson(url, options, timeoutMs) {
+  try {
+    return await fetchJsonOnce(url, options, timeoutMs);
+  } catch (e) {
+    if (e.status === 429 || (e.status >= 500 && e.status < 600)) {
+      await sleep(800);
+      return fetchJsonOnce(url, options, timeoutMs);
+    }
+    throw e;
+  }
 }
 async function callProvider(p, input, timeoutMs) {
   const key = process.env[p.env];
   const model = modelFor(p, input.attachments);
   if (p.gemini) {
     const body = buildGeminiBody(input);
-    body.generationConfig = { temperature: 0.4, maxOutputTokens: 700 };
+    // No temperature: newer Gemini models may reject/ignore sampling
+    // params; generous output budget covers thinking tokens.
+    body.generationConfig = { maxOutputTokens: 2048 };
     const d = await fetchJson(
       'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
       { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) },
@@ -176,7 +217,9 @@ async function callProvider(p, input, timeoutMs) {
   const d = await fetchJson(p.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-    body: JSON.stringify({ model, messages: buildOpenAIMessages(input), temperature: 0.4, max_tokens: 700 })
+    body: JSON.stringify(p.name === 'Groq'
+      ? { model, messages: buildOpenAIMessages(input), max_completion_tokens: 1500 }
+      : { model, messages: buildOpenAIMessages(input), temperature: 0.4, max_tokens: 900 })
   }, timeoutMs);
   const content = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
   return String(content || '').trim();
@@ -194,28 +237,32 @@ async function ask(question, context, history, attachments) {
     e.status = 503; e.code = 'NO_PROVIDER'; e.providers = [];
     throw e;
   }
-  const timeoutMs = atts.some(a => a.kind === 'video') ? 90000 : 30000;
-  const tried = [];
+  const baseTimeoutMs = atts.some(a => a.kind === 'video') ? 90000 : 30000;
+  const tried = []; const failures = [];
   for (const p of candidates) {
     if (cooldown[p.name] && Date.now() < cooldown[p.name]) { tried.push(p.name); continue; }
     tried.push(p.name);
     try {
-      const answer = await callProvider(p, input, timeoutMs);
+      const answer = await callProvider(p, input, Math.max(baseTimeoutMs, p.chatTimeoutMs || 0));
       if (answer) return { answer, provider: p.name, offline: false, sources: [] };
       const e = new Error('empty answer'); e.category = 'provider'; throw e;
     } catch (e) {
+      failures.push({ name: p.name, http_status: e.status || null, error_category: categorizeError(e),
+        error_message: e.providerMessage || sanitizeProviderMessage(e.message) });
       if (e.status === 429 || (e.status >= 500 && e.status < 600)) cooldown[p.name] = Date.now() + 60000;
     }
   }
   const e = new Error('Every configured AI provider failed (' + tried.join(', ') + '). Check the keys with GET /api/health/providers, then try again.');
-  e.status = 503; e.code = 'ALL_PROVIDERS_FAILED'; e.providers = tried;
+  e.status = 503; e.code = 'ALL_PROVIDERS_FAILED'; e.providers = tried; e.failures = failures;
   throw e;
 }
 
 /* Minimal key verification: one tiny ping per configured provider.
    Never logs or returns keys. Unconfigured -> working: null. */
 async function pingProvider(p) {
-  const base = { name: p.name, configured: !!process.env[p.env], working: null, error_category: null, model: p.model(), supports: p.supports };
+  const base = { name: p.name, configured: !!process.env[p.env], working: null, error_category: null,
+    http_status: null, error_message: null, model: p.model(),
+    vision_model: p.visionModel ? p.visionModel() : null, supports: p.supports };
   if (!base.configured) return base;
   try {
     if (p.gemini) {
@@ -223,18 +270,22 @@ async function pingProvider(p) {
         'https://generativelanguage.googleapis.com/v1beta/models/' + p.model() + ':generateContent',
         { method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env[p.env] },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 1 } }) },
-        10000);
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 16 } }) },
+        p.pingTimeoutMs || 20000);
     } else {
       await fetchJson(p.url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env[p.env] },
-        body: JSON.stringify({ model: p.model(), messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 })
-      }, 10000);
+        body: JSON.stringify(p.name === 'Groq'
+          ? { model: p.model(), messages: [{ role: 'user', content: 'ping' }], max_completion_tokens: 16 }
+          : { model: p.model(), messages: [{ role: 'user', content: 'ping' }], max_tokens: 16 })
+      }, p.pingTimeoutMs || 20000);
     }
-    return { ...base, working: true };
+    return { ...base, working: true, http_status: 200 };
   } catch (e) {
-    return { ...base, working: false, error_category: categorizeError(e) };
+    return { ...base, working: false, error_category: categorizeError(e),
+      http_status: e.status || null,
+      error_message: e.providerMessage || sanitizeProviderMessage(e.message) };
   }
 }
 async function testProviders() {
@@ -243,6 +294,6 @@ async function testProviders() {
 
 module.exports = {
   ask, configured, PROVIDERS, validateAttachments, providerOrder,
-  buildOpenAIMessages, buildGeminiBody, categorizeError, testProviders, LIMITS,
+  buildOpenAIMessages, buildGeminiBody, categorizeError, sanitizeProviderMessage, testProviders, LIMITS,
   _clearCooldown: () => { for (const k of Object.keys(cooldown)) delete cooldown[k]; }
 };

@@ -1271,7 +1271,7 @@ function Assistant({ state, health, toast }) {
                   </div>
                   {p.model && <small className="provider-model">{p.model}</small>}
                   {p.configured && !p.working && p.error_category && (
-                    <small className="provider-error">{String(p.error_category).replace(/_/g, ' ')}</small>
+                    <small className="provider-error">{String(p.error_category).replace(/_/g, ' ')}{p.http_status ? ' · HTTP ' + p.http_status : ''}{p.error_message ? ' — ' + p.error_message : ''}</small>
                   )}
                   <div className="supports-row" aria-label={p.name + ' supports'}>
                     {[['text', 'type', 'Text'], ['image', 'image', 'Image'], ['video', 'video', 'Video']].map(([key, icon, label]) => (

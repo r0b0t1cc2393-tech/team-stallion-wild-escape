@@ -57,7 +57,7 @@ PROVIDER_SPECS = [
         "kind": "openai",
         "key_env": "GROQ_API_KEY",
         "model_env": "GROQ_MODEL",
-        "default_model": "llama-3.3-70b-versatile",
+        "default_model": "openai/gpt-oss-120b",
         "url": "https://api.groq.com/openai/v1/chat/completions",
     },
     {
@@ -65,7 +65,7 @@ PROVIDER_SPECS = [
         "kind": "gemini",
         "key_env": "GEMINI_API_KEY",
         "model_env": "GEMINI_MODEL",
-        "default_model": "gemini-2.0-flash",
+        "default_model": "gemini-3.6-flash",
         "url": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
     },
     {
@@ -73,7 +73,7 @@ PROVIDER_SPECS = [
         "kind": "openai",
         "key_env": "NVIDIA_API_KEY",
         "model_env": "NVIDIA_MODEL",
-        "default_model": "meta/llama-3.1-70b-instruct",
+        "default_model": "meta/llama-3.1-8b-instruct",
         "url": "https://integrate.api.nvidia.com/v1/chat/completions",
     },
     {
@@ -81,7 +81,7 @@ PROVIDER_SPECS = [
         "kind": "openai",
         "key_env": "OPENROUTER_API_KEY",
         "model_env": "OPENROUTER_MODEL",
-        "default_model": "meta-llama/llama-3.3-70b-instruct:free",
+        "default_model": "openrouter/free",
         "url": "https://openrouter.ai/api/v1/chat/completions",
     },
 ]
