@@ -78,6 +78,30 @@ const Icon = ({ name, size = 19 }) => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
     dangerouslySetInnerHTML={{ __html: ICONS[name] || '' }} />
 );
+
+function Dropdown({ value, options, onChange, label }) {
+  const [open,setOpen]=useState(false), [hi,setHi]=useState(0), ref=useRef(null);
+  useEffect(()=>{ const close=e=>{ if(ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown',close); return ()=>document.removeEventListener('mousedown',close); },[]);
+  const pick=v=>{ onChange(v); setOpen(false); };
+  const key=e=>{ if(e.key==='Escape') setOpen(false);
+    else if(e.key==='ArrowDown'){e.preventDefault(); setOpen(true); setHi(h=>Math.min(options.length-1,h+1));}
+    else if(e.key==='ArrowUp'){e.preventDefault(); setHi(h=>Math.max(0,h-1));}
+    else if(e.key==='Enter'&&open){e.preventDefault(); pick(options[hi]);} };
+  return <div className={'dropdown'+(open?' open':'')} ref={ref}>
+    <button type="button" className="dropdown-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={label}
+      onClick={()=>{setHi(Math.max(0,options.indexOf(value))); setOpen(o=>!o);}} onKeyDown={key}>
+      <span>{value}</span><svg className="dropdown-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    {open && <ul className="dropdown-menu" role="listbox" aria-label={label}>
+      {options.map((o,i)=><li key={o} role="option" aria-selected={o===value}
+        className={'dropdown-option'+(o===value?' selected':'')+(i===hi?' hi':'')}
+        onMouseEnter={()=>setHi(i)} onClick={()=>pick(o)}>
+        <span>{o}</span>{o===value && <span className="dropdown-check">✓</span>}</li>)}
+    </ul>}
+  </div>;
+}
+
 const NAV = [
   ['home', 'Home', 'home'], ['detector', 'Detector', 'detector'], ['alternatives', 'Alternatives', 'compass'],
   ['map', 'Map', 'map'], ['species', 'Species', 'paw'], ['habitats', 'Habitats', 'trees'],
@@ -339,13 +363,9 @@ function Home({ state, setState, go, stats }) {
           <div className="panel-head"><h3>Quick Detector Launch</h3><span className="chip chip-source">AI auto-filled · actual data</span></div>
           <div className="field-grid">
             <label className="field">Species
-              <select value={state.species} onChange={e => setState({ species: e.target.value })}>
-                {OFFLINE.species.map(s => <option key={s.name}>{s.name}</option>)}
-              </select></label>
+              <Dropdown label="Species" value={state.species} options={OFFLINE.species.map(s=>s.name)} onChange={v=>setState({species:v})} /></label>
             <label className="field">Habitat
-              <select value={state.habitat} onChange={e => setState({ habitat: e.target.value })}>
-                {OFFLINE.habitats.map(h => <option key={h.name}>{h.name}</option>)}
-              </select></label>
+              <Dropdown label="Habitat" value={state.habitat} options={OFFLINE.habitats.map(h=>h.name)} onChange={v=>setState({habitat:v})} /></label>
             <div className="field auto-note"><span>Climate scenario</span><strong>AI fills it automatically</strong><small>No sliders or presets to manage.</small></div>
           </div>
           <a className="btn btn-primary" href="#/detector" style={{ width: '100%' }}><Icon name="detector" /> Run Detector</a>
@@ -783,9 +803,7 @@ function SpeciesExplorer({ state, setState, go }) {
         <p className="lede">Researched IUCN status, Nepal censuses, diet, threats and real GBIF record counts — prototype tolerances labelled separately.</p></div>
       <div className="toolbar">
         <div className="grow"><input type="search" placeholder="Search species…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search species" /></div>
-        <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Filter by IUCN status">
-          <option>All</option><option>Critically Endangered</option><option>Endangered</option><option>Vulnerable</option>
-        </select>
+        <Dropdown label="Filter by IUCN status" value={filter} options={['All','Critically Endangered','Endangered','Vulnerable']} onChange={setFilter} />
       </div>
       {list.length ? <div className="explorer-grid">
         {list.map(s => (
@@ -877,9 +895,7 @@ function HabitatExplorer({ state, setState, go }) {
         <p className="lede">Official category, area, established year, elevation range, key species and management — DNPWC/UNESCO/NTNC sourced.</p></div>
       <div className="toolbar">
         <div className="grow"><input type="search" placeholder="Search habitats…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search habitats" /></div>
-        <select value={region} onChange={e => setRegion(e.target.value)} aria-label="Filter by region">
-          {regions.map(r => <option key={r}>{r}</option>)}
-        </select>
+        <Dropdown label="Filter by region" value={region} options={regions} onChange={setRegion} />
       </div>
       {list.length ? <div className="explorer-grid">
         {list.map((h, i) => (
@@ -1891,7 +1907,7 @@ export default function App() {
       <div className="shell">
         <aside className="rail" aria-label="Primary">
           <a className="brand" href="#/home">
-            <span className="brand-mark"><Icon name="mountain" size={23} /></span>
+            <span className="brand-mark"><img src="assets/logo-wild-escape.webp" alt="Wild Escape logo" /></span>
             <span className="brand-text"><strong>Wild Escape</strong><small>Team Stallion · Nepal</small></span>
           </a>
           <nav className="rail-nav">

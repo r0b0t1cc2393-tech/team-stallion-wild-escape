@@ -664,3 +664,19 @@ body{background:linear-gradient(180deg,#F7F0E1 0,#FAF6EF 340px,#FAF6EF 100%)}
 .auto-table{min-width:0!important;table-layout:fixed}.auto-table th:nth-child(1){width:20%}.auto-table th:nth-child(2){width:17%}.auto-table th:nth-child(3){width:20%}.auto-table th:nth-child(4){width:43%}.basis-cell{min-width:0;overflow-wrap:anywhere}
 
 .brand-mark{overflow:hidden;padding:0;background:transparent}.brand-mark img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+
+/* Premium custom dropdown */
+.dropdown{position:relative;min-width:210px;flex:0 1 280px}
+.field .dropdown{flex:1;width:100%}
+.dropdown-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-radius:14px;border:1.5px solid #E3D9C6;background:linear-gradient(180deg,#FFFDF8,#FAF3E6);color:#103A5C;font:600 15px Inter,system-ui;cursor:pointer;box-shadow:0 4px 14px rgba(16,58,92,.08);transition:.2s;text-align:left}
+.dropdown-btn:hover{border-color:#F4B942;box-shadow:0 8px 22px rgba(16,58,92,.13);transform:translateY(-1px)}
+.dropdown.open .dropdown-btn{border-color:#103A5C;box-shadow:0 0 0 4px rgba(244,185,66,.35),0 10px 24px rgba(16,58,92,.16)}
+.dropdown-chevron{color:#B8860B;flex:none;transition:transform .25s}
+.dropdown.open .dropdown-chevron{transform:rotate(180deg)}
+.dropdown-menu{position:absolute;z-index:80;top:calc(100% + 8px);left:0;right:0;max-height:320px;overflow:auto;margin:0;padding:8px;list-style:none;background:#FFFDF8;border:1px solid #E9E4DB;border-radius:16px;box-shadow:0 24px 50px rgba(16,58,92,.22);animation:ddIn .18s ease}
+@keyframes ddIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.dropdown-option{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-radius:11px;color:#263746;font:500 14.5px Inter,system-ui;cursor:pointer;transition:.15s}
+.dropdown-option.hi{background:#EEF5FA;color:#103A5C}
+.dropdown-option.selected{background:linear-gradient(90deg,#103A5C,#1B6FA8);color:#fff;font-weight:700}
+.dropdown-check{color:#F4B942;font-weight:900}
+@media(max-width:640px){.dropdown{flex:1 1 100%;min-width:0}.dropdown-menu{max-height:55vh}}
