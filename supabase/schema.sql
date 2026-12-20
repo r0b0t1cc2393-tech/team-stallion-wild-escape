@@ -58,3 +58,7 @@ create policy "public read species"    on public.species    for select to anon, 
 create policy "public read habitats"   on public.habitats   for select to anon, authenticated using (true);
 create policy "public read datasets"   on public.datasets   for select to anon, authenticated using (true);
 create policy "public read board_pins" on public.board_pins for select to anon, authenticated using (true);
+
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.species, public.habitats, public.datasets, public.board_pins to anon, authenticated;
+grant all privileges on public.species, public.habitats, public.datasets, public.board_pins, public.predictions, public.chat_messages to service_role;

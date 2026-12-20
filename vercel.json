@@ -3,7 +3,7 @@
   "buildCommand": "npm run build --prefix client",
   "framework": null,
   "functions": {
-    "api/[...path].js": {
+    "api/index.js": {
       "includeFiles": "{data/**,frontend/js/data.js,client/src/App.jsx}",
       "maxDuration": 60,
       "memory": 1024
@@ -12,6 +12,10 @@
   "installCommand": "npm ci && npm ci --prefix server && npm ci --prefix client --include=dev",
   "outputDirectory": "client/dist",
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.js?__path=$1"
+    },
     {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
