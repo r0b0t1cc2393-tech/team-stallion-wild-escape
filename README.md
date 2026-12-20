@@ -231,7 +231,7 @@ The project distinguishes **observed data**, **derived indicators**, and **scena
 | AI integration | Groq, Google Gemini, NVIDIA NIM, OpenRouter |
 | Mapping | Leaflet, OpenStreetMap, geoBoundaries, GBIF |
 | Visualisation | Chart.js |
-| Hosting configurations | Vercel, Render, Netlify |
+| Hosting configurations | Vercel, Render |
 
 ## Architecture
 
@@ -277,9 +277,7 @@ team-stallion-wild-escape/
 │   ├── external/            # Climate, forest, GBIF, and map datasets
 │   └── daily/               # Latest refreshed data snapshot
 ├── supabase/               # Database schema and storage SQL
-├── api/                    # Vercel serverless entry points
-├── netlify/                # Netlify function configuration
-├── scripts/                # Data update scripts
+├── api/                    # Vercel serverless entry points              ├── scripts/                # Data update scripts
 ├── docs/                   # Research, methodology, deployment, and credits
 ├── model/                  # Experimental model training and metrics
 ├── backend/                # Legacy Python implementation/reference
@@ -433,15 +431,13 @@ The repository includes configuration for:
 
 - **Vercel:** `vercel.json` and `api/`.
 - **Render:** `render.yaml`.
-- **Netlify:** `netlify.toml` and `netlify/`.
 
 Deployment instructions are available in:
 
 - [`docs/DEPLOY_VERCEL.md`](docs/DEPLOY_VERCEL.md)
 - [`docs/DEPLOY_PUBLIC.md`](docs/DEPLOY_PUBLIC.md)
-- [`docs/DEPLOY_NETLIFY.md`](docs/DEPLOY_NETLIFY.md)
 
-Set all required secrets in the hosting provider's server-side environment settings. GitHub repository secrets do not automatically become Vercel, Render, or Netlify environment variables. Serverless platforms may impose request-size and execution-time limits; use a full server deployment for larger video attachments.
+Set all required secrets in the hosting provider's server-side environment settings. GitHub repository secrets do not automatically become Vercel, Render environment variables. Serverless platforms may impose request-size and execution-time limits; use a full server deployment for larger video attachments.
 
 ## Limitations and Responsible Use
 
