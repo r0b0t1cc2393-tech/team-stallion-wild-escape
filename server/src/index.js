@@ -13,11 +13,13 @@ const { loadAll, ROOT } = require('./data');
 const createDetector = require('./detector');
 const assistant = require('./assistant');
 const supabase = require('./supabase');
+const { autoSeed, loadBoardPins } = require('./seed-data');
 
 const DATA = loadAll();
 let detector = createDetector(DATA);
 let dbStatus = supabase.isConfigured() ? 'unreachable' : 'not-configured';
-let dbDetail = supabase.isConfigured() ? 'Supabase configured; first check pending' : 'SUPABASE_URL / key not set in server/.env (run setup-keys); serving bundled real data files';
+let dbDetail = supabase.isConfigured() ? 'Supabase configured; first check pending' : 'Supabase keys not pasted yet (SETUP_KEYS.bat once; URL prefilled); serving bundled real data files';
+let autoSeedStatus = 'pending';
 let dbCounts = null;
 let liveSpecies = DATA.species, liveHabitats = DATA.habitats, liveDatasets = DATA.datasets;
 
@@ -128,7 +130,7 @@ app.get('/api/health', async (req, res) => {
   if (supabase.isConfigured()) await refreshSupabase();
   res.json({
     status: 'ok', version: '3.0.0', stack: 'Supabase (Postgres) + Express + React + Node',
-    db: dbStatus, db_detail: dbDetail, db_counts: dbCounts,
+    db: dbStatus, db_detail: dbDetail, db_counts: dbCounts, supabase_url: supabase.supabaseUrl(), auto_seed: autoSeedStatus,
     detector_ready: true, assistant_ready: assistant.configured().length > 0,
     providers_configured: assistant.configured(),
     providers: Object.fromEntries(assistant.PROVIDERS.map(p => [p.name, !!process.env[p.env]])),
@@ -144,6 +146,59 @@ app.get('/api/stats', (req, res) => res.json(DATA.stats));
 app.get('/api/species', (req, res) => res.json(liveSpecies));
 app.get('/api/habitats', (req, res) => res.json(liveHabitats));
 app.get('/api/datasets', (req, res) => res.json(liveDatasets));
+
+const findByName = (list, name) => list.find(x => x.name.toLowerCase() === String(name || '').trim().toLowerCase());
+app.get('/api/species/:name', (req, res) => {
+  const hit = findByName(liveSpecies, decodeURIComponent(req.params.name));
+  if (!hit) return res.status(404).json({ error: 'Species not found', species: liveSpecies.map(x => x.name) });
+  res.json(hit);
+});
+app.get('/api/habitats/:name', (req, res) => {
+  const hit = findByName(liveHabitats, decodeURIComponent(req.params.name));
+  if (!hit) return res.status(404).json({ error: 'Habitat not found', habitats: liveHabitats.map(x => x.name) });
+  res.json(hit);
+});
+/* Board: Supabase pins when configured, else bundled pins labelled fallback. */
+app.get('/api/board', async (req, res) => {
+  try {
+    const pins = await supabase.listBoardPins();
+    if (pins && pins.length) return res.json({ source: 'supabase', db: dbStatus, pins });
+    return res.json({ source: 'bundled-fallback', db: dbStatus, note: 'Supabase not configured/seeded yet; showing bundled board pins. Paste keys in SETUP_KEYS.bat and restart to auto-seed.', pins: loadBoardPins() });
+  } catch (e) { return res.json({ source: 'bundled-fallback', db: 'unreachable', note: 'Supabase unreachable; showing bundled board pins.', pins: loadBoardPins() }); }
+});
+app.post('/api/board', async (req, res) => {
+  const b = req.body || {};
+  const title = String(b.title || '').trim().slice(0, 160);
+  const category = String(b.category || '').trim().slice(0, 40);
+  const subject = String(b.subject || '').trim().slice(0, 120);
+  const height = Math.min(600, Math.max(200, Number(b.height) || 360));
+  if (!title || !category || !subject) return res.status(400).json({ error: 'title, category and subject are required' });
+  if (!supabase.hasServiceRole()) return res.status(503).json({ error: 'Board writes need Supabase: paste the service-role key once in SETUP_KEYS.bat and restart. Nothing was saved.', code: 'SUPABASE_NOT_CONFIGURED' });
+  const pin = { id: 'pin-user-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), title, category, subject, height };
+  try { await supabase.addBoardPin(pin); return res.status(201).json({ source: 'supabase', pin }); }
+  catch (e) { return res.status(502).json({ error: 'Supabase board insert failed: ' + String(e.message || e).slice(0, 200) }); }
+});
+app.get('/api/predictions', async (req, res) => {
+  try {
+    const rows = await supabase.listPredictions(req.query.limit);
+    if (rows) return res.json({ source: 'supabase', db: dbStatus, predictions: rows });
+    return res.json({ source: 'bundled-fallback', db: dbStatus, note: 'Predictions are saved only when Supabase keys are pasted (SETUP_KEYS.bat).', predictions: [] });
+  } catch (e) { return res.json({ source: 'bundled-fallback', db: 'unreachable', note: 'Supabase unreachable.', predictions: [] }); }
+});
+app.post('/api/predictions', async (req, res) => {
+  try {
+    const out = predictPayload(req.body || {});
+    const saved = await supabase.savePrediction(out).catch(() => false);
+    res.json({ ...out, saved_to_supabase: saved });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.get('/api/chat/history', async (req, res) => {
+  try {
+    const rows = await supabase.listChatHistory(req.query.limit);
+    if (rows) return res.json({ source: 'supabase', db: dbStatus, messages: rows });
+    return res.json({ source: 'bundled-fallback', db: dbStatus, note: 'Chat metadata is saved only when Supabase keys are pasted (SETUP_KEYS.bat).', messages: [] });
+  } catch (e) { return res.json({ source: 'bundled-fallback', db: 'unreachable', note: 'Supabase unreachable.', messages: [] }); }
+});
 app.get('/api/charts/forest-loss', (req, res) => res.json({ source: 'Global Forest Watch via Our World in Data', unit: 'hectares', series: DATA.treeCoverLoss }));
 app.get('/api/charts/temperature', (req, res) => res.json({ source: 'Our World in Data', unit: '°C anomaly', series: DATA.temperatureAnomaly }));
 app.get('/api/charts/climate', (req, res) => res.json({ source: 'FAO via Our World in Data', forest_share: DATA.forestShare, temperature_anomaly: DATA.temperatureAnomaly }));
@@ -158,7 +213,7 @@ app.get('/api/map/:layer', (req, res) => {
 app.post('/api/predict', async (req, res) => {
   try {
     const out = predictPayload(req.body || {});
-    supabase.savePrediction(out).catch(() => {});
+    out.saved_to_supabase = await supabase.savePrediction(out).catch(() => false);
     res.json(out);
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
@@ -221,7 +276,9 @@ if (fs.existsSync(clientDist)) {
   app.get('/', (req, res) => res.type('html').send('<h1>Wild Escape API</h1><p>React build not found. Run <code>npm run build</code> then restart, or <code>npm run dev</code>.</p><p><a href="/api/health">/api/health</a></p>'));
 }
 const PORT = process.env.PORT || 5000;
-refreshSupabase().catch(() => {}).then(() => {
-  app.listen(PORT, () => console.log(`Wild Escape server http://localhost:${PORT} (db: ${dbStatus}, providers: ${assistant.configured().join(', ') || 'none configured'})`));
-});
+(async () => {
+  try { const r = await autoSeed(); autoSeedStatus = r.status; } catch (e) { autoSeedStatus = 'error'; console.log('[Supabase] Auto-seed error: ' + e.message); }
+  await refreshSupabase().catch(() => {});
+  app.listen(PORT, () => console.log(`Wild Escape server http://localhost:${PORT} (db: ${dbStatus}, auto-seed: ${autoSeedStatus}, providers: ${assistant.configured().join(', ') || 'none configured'})`));
+})();
 module.exports = app;

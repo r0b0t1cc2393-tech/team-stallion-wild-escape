@@ -9,12 +9,15 @@ echo   WILD ESCAPE - API KEY SETUP
 echo ============================================================
 echo.
 echo HOW IT WORKS - READ THIS FIRST:
-echo   1. It asks 7 things, one by one: Groq, Gemini, NVIDIA
-echo      and OpenRouter AI keys, then 3 Supabase values:
-echo      Project URL, anon key, service_role key.
-echo      Supabase values: supabase.com - your project -
-echo      Settings - API. Run supabase\schema.sql in the
-echo      SQL Editor first, then: npm run seed:supabase
+echo   1. It asks only 6 pastes: Groq, Gemini, NVIDIA and
+echo      OpenRouter AI keys, then 2 Supabase keys:
+echo      anon key + service_role key.
+echo      Supabase project URL is ALREADY filled in:
+echo      https://qimzttezwjptoxrjznjj.supabase.co
+echo      Get keys: supabase.com - Wild Escape project -
+echo      Project Settings - API Keys. Schema is already
+echo      done and data auto-seeds on first RUN - you do
+echo      NOT run any SQL or seed command.
 echo      WARNING: service_role key is SERVER-ONLY secret.
 echo      Never share it, never put it in frontend/GitHub.
 echo   2. Paste your key with RIGHT-CLICK or Ctrl+V, then Enter.
@@ -47,10 +50,8 @@ echo.
 if not "%EXITCODE%"=="0" goto :setup_fail
 echo ============================================================
 echo   DONE. Keys saved in server\.env
-echo   If Supabase is new: run supabase\schema.sql in the
-echo   Supabase SQL Editor, then in this folder run:
-echo     npm run seed:supabase
-echo   Now double-click RUN_WILD_ESCAPE.bat to start the web.
+echo   Next step ONLY: double-click RUN_WILD_ESCAPE.bat
+echo   Database tables auto-seed themselves on startup.
 echo   Verify: http://localhost:5000/api/health
 echo           http://localhost:5000/api/health/providers
 echo   Or open Assistant page - Test API keys button.

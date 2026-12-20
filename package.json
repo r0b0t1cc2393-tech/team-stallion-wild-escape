@@ -10,7 +10,7 @@
     "seed": "node server/seed.js",
     "setup-keys": "node server/setup-keys.js",
     "seed:supabase": "node server/seed-supabase.js",
-    "test": "node --test server/tests/assistant.test.js"
+    "test": "node --test \"server/tests/*.test.js\""
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
