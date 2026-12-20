@@ -9,7 +9,7 @@
       "memory": 1024
     }
   },
-  "installCommand": "npm ci && npm ci --prefix server && npm ci --prefix client",
+  "installCommand": "npm ci && npm ci --prefix server && npm ci --prefix client --include=dev",
   "outputDirectory": "client/dist",
   "rewrites": [
     {

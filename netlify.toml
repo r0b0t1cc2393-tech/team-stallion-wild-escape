@@ -5,7 +5,7 @@
 # Paste secret env values in Netlify UI (Site settings -> Environment
 # variables) — no secret values live in this repo. See docs/DEPLOY_NETLIFY.md.
 [build]
-  command = "npm ci && npm ci --prefix server && npm ci --prefix client && npm run build --prefix client"
+  command = "npm ci && npm ci --prefix server && npm ci --prefix client --include=dev && npm run build --prefix client"
   publish = "client/dist"
   functions = "netlify/functions"
 
