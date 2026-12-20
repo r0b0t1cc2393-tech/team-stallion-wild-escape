@@ -70,7 +70,7 @@ becomes critical."
 3. Click Analyze with Detector AI — it auto-fills +3°C, −30% rain, 40% forest loss, fire +10%, flood +0%, encroachment +10% and shows each data type/source (20s).
 4. Result: CRITICAL 72/100. Read top reasons: forest loss, scenario
    intensity, threats (40s).
-5. Alternative Finder: Makalu Barun 89% match, SAFE. Say why: cooler,
+5. Alternative Finder: Makalu Barun 86% match, SAFE. Say why: cooler,
    wetter, more forest, correct elevation (40s).
 6. Switch to Bengal Tiger + Chitwan and Analyze — AI refills the scenario for that pair. Proves it is not
    always red (20s).

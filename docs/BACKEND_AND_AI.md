@@ -124,7 +124,7 @@ other security headers. Request bodies are capped at 64 KB.
 
 Demo calibration (labelled scenario-projection demo, based on actual researched inputs): Red Panda + Langtang,
 +3 °C / −30% rain / 40% forest loss / fire 10 / encroachment 10 →
-**CRITICAL 72/100**; top alternative **Makalu Barun 89% match, SAFE**,
+**CRITICAL 72/100**; top alternative **Makalu Barun 86% match, SAFE**,
 then Sagarmatha, Kanchenjunga, Annapurna.
 
 ## Real data, labels, limits

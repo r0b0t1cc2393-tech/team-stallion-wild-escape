@@ -27,7 +27,7 @@ PROJECT
   and Alternative Finder ranks safer habitats for the same species.
 - Demo moment: Red Panda in Langtang National Park at +3°C, -30% rainfall,
   40% forest loss = CRITICAL 72/100. Best alternative: Makalu Barun
-  National Park, 89% match, SAFE risk 27.
+  National Park, 86% match, SAFE risk 27.
 - Species: Bengal Tiger, Greater One-horned Rhino, Asian Elephant,
   Red Panda, Snow Leopard, Gharial.
 - Habitats: Chitwan, Bardia, Parsa, Banke, Shuklaphanta, Koshi Tappu,
