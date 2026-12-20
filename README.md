@@ -110,7 +110,7 @@ This exact result is verified by automated tests and `POST /api/predict` (see [A
 
 UI: premium Himalayan-editorial design (warm ivory, deep navy, Aegean, forest, gold), DM Serif Display / Inter / Caveat, custom CSS (no Tailwind CDN), inline SVG icons, left-rail navigation, Ctrl-K command palette, dark theme, mobile bottom navigation, toasts. Selection, scenario, theme and saved pins persist across pages.
 
-> 📷 **Photos note:** the 17 species/habitat `.webp` photos are included in `wild-escape-full-code.zip`. They could not be pushed to GitHub through the text-only push tool, so a GitHub/Vercel/Render/Netlify deploy may show gradient placeholders until the photos are uploaded once via GitHub web UI (**Add file → Upload files** into `client/public/assets/`). The local ZIP demo always shows real photos.
+> 📷 **Photos note:** the 17 species/habitat `.webp` photos are included in `wild-escape-full-code.zip`. They could not be pushed to GitHub through the text-only push tool, so a GitHub/Vercel/Render/Netlify deploy may show gradient placeholders until the photos are uploaded once to Supabase Storage bucket `wild-escape-photos` (run `supabase/storage.sql`, upload the 17 `img-*.webp` files) or via GitHub web UI into `client/public/assets/`. The client tries Supabase Storage public URLs first, then local `/assets/`, then a gradient placeholder. The local ZIP demo always shows real photos.
 
 ## How the Detector Works
 
@@ -201,7 +201,7 @@ Provenance/licences: [`data/external/README_DATASETS.md`](data/external/README_D
 | Frontend | React + Vite (`client/`), custom CSS design system, Leaflet + OpenStreetMap, Chart.js, inline SVG icons |
 | Backend | Node.js + Express (`server/`), detector model, grounded assistant, provider routing |
 | Database | **Supabase (Postgres)** — species, habitats, datasets, board pins, predictions, chat metadata; auto-seed on startup |
-| AI providers | Groq `openai/gpt-oss-120b` (vision preview `qwen/qwen3.8-27b`) · Gemini `gemini-3.6-flash` · NVIDIA NIM `meta/llama-3.1-8b-instruct` · OpenRouter `openrouter/free` router |
+| AI providers | Groq `openai/gpt-oss-120b` (vision preview `qwen/qwen3.8-27b`) · Gemini `gemini-3.6-flash` · NVIDIA NIM `google/gemma-3-12b-it` · OpenRouter `openrouter/free` router |
 | Maps/data | geoBoundaries GeoJSON, GBIF, NASA POWER, Global Forest Watch, FAO, Our World in Data |
 | Hosting configs | Vercel (`vercel.json` + `api/[...path].js`), Render (`render.yaml`), Netlify (`netlify.toml` + `netlify/functions/api.js`) |
 | Legacy/backup | Python stdlib backend (`backend/`, 12/12 tests), Google Stitch screens (`frontend/stitch/`), MongoDB models (superseded by Supabase) |
@@ -303,7 +303,7 @@ Names only — **never commit real values**. Locally they live in `server/.env`;
 |---|---|---|
 | `GROQ_API_KEY` | Assistant text + image | https://console.groq.com/keys |
 | `GEMINI_API_KEY` | Assistant text + image + **video** | https://aistudio.google.com/apikey |
-| `NVIDIA_API_KEY` | Assistant text | https://build.nvidia.com |
+| `NVIDIA_API_KEY` | Assistant text + image | https://build.nvidia.com |
 | `OPENROUTER_API_KEY` | Assistant text + image | https://openrouter.ai/keys |
 | `SUPABASE_URL` | Database | Prefilled `https://qimzttezwjptoxrjznjj.supabase.co` (override only for another project) |
 | `SUPABASE_ANON_KEY` | Database public/anon (= Publishable key) | Supabase → Project Settings → API Keys |
@@ -366,6 +366,7 @@ Base URL locally: `http://localhost:5000`. All responses JSON unless noted. Keys
 
 | Endpoint | Method | Purpose |
 |---|---|---|
+| `/api/photos` | GET | Supabase Storage photo URLs (17) + local fallback paths |
 | `/api/health` | GET | Status, `db` (`supabase` / `not-configured` / `unreachable`), `auto_seed`, counts, Supabase URL |
 | `/api/health/providers` | GET | Per-provider configured/working/error status (rate-limited) |
 | `/api/stats` | GET | Headline stats computed from real datasets, with sources |
@@ -439,7 +440,7 @@ Submission context: Himalayan White House Pre-Hackathon, build window 2026-12-20
 | `/api/health` db not `supabase` | Check anon/service-role pasted correctly (not swapped), restart; auto-seed runs on startup |
 | BAT window closes / nothing happens | Extract ZIP first; run BAT in extracted folder; read pause message + `wild-escape-run.log` / `wild-escape-setup.log` |
 | Port 5000 busy | Close previous server window or set `PORT` |
-| Photos missing on hosted/GitHub version | Upload `client/public/assets/*.webp` via GitHub web UI, or demo from ZIP |
+| Photos missing on hosted/GitHub version | Run `supabase/storage.sql` + upload 17 photos to bucket `wild-escape-photos`, or upload via GitHub web UI, or demo from ZIP |
 | Vercel/Netlify video fails | Payload limit — use local/Render for video, small image/text on serverless |
 | Render first load slow | Free-tier sleep — open link ~1 min before demo |
 

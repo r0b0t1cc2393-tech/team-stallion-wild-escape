@@ -93,7 +93,7 @@ app.use((req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'no-referrer-when-downgrade',
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-src https://www.google.com"
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-src https://www.google.com"
   });
   next();
 });
@@ -168,6 +168,15 @@ app.get('/api/health', async (req, res) => {
 app.get('/api/health/providers', providerCheckRateLimit, async (req, res) => {
   const providers = await assistant.testProviders();
   res.json({ providers, checked_at: new Date().toISOString() });
+});
+
+const PHOTO_FILES = ['img-00597a29.webp', 'img-0f59571b.webp', 'img-2d21bdca.webp', 'img-3c29e517.webp', 'img-5c634f81.webp', 'img-6aba8c2e.webp', 'img-6dcc9de9.webp', 'img-6de7093a.webp', 'img-73882d9c.webp', 'img-73aebae5.webp', 'img-7bbc98f7.webp', 'img-8496f9cd.webp', 'img-914126f0.webp', 'img-985b78b4.webp', 'img-99e32501.webp', 'img-bbe590c4.webp', 'img-d9b72d5a.webp'];
+app.get('/api/photos', (req, res) => {
+  const base = supabase.supabaseUrl().replace(/\/$/, '');
+  res.json({ bucket: 'wild-escape-photos', source: 'supabase-storage', supabase_url: base,
+    photos: PHOTO_FILES.map(file => ({ file,
+      url: base + '/storage/v1/object/public/wild-escape-photos/' + file,
+      local: '/assets/' + file })) });
 });
 app.get('/api/stats', (req, res) => res.json(DATA.stats));
 app.get('/api/species', (req, res) => res.json(liveSpecies));

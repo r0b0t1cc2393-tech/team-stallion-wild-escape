@@ -13,12 +13,14 @@ const PRESETS = {
   Demo: DEMO,
   Severe: { tempRise: 4, rainChange: -45, forestLoss: 55, fire: 30, flood: 15, encroachment: 25 }
 };
-const SPECIES_IMG = {
+const SUPABASE_PHOTO_BASE = 'https://qimzttezwjptoxrjznjj.supabase.co/storage/v1/object/public/wild-escape-photos/';
+const photoSrc = local => SUPABASE_PHOTO_BASE + String(local).split('/').pop();
+const SPECIES_IMG_LOCAL = {
   'Red Panda': 'assets/img-0f59571b.webp', 'Bengal Tiger': 'assets/img-914126f0.webp',
   'Greater One-horned Rhino': 'assets/img-6aba8c2e.webp', 'Asian Elephant': 'assets/img-73882d9c.webp',
   'Snow Leopard': 'assets/img-5c634f81.webp', 'Gharial': 'assets/img-d9b72d5a.webp'
 };
-const HABITAT_IMG = {
+const HABITAT_IMG_LOCAL = {
   'Langtang National Park': 'assets/img-73aebae5.webp', 'Makalu Barun National Park': 'assets/img-00597a29.webp',
   'Sagarmatha National Park': 'assets/img-3c29e517.webp', 'Kanchenjunga Conservation Area': 'assets/img-bbe590c4.webp',
   'Annapurna Conservation Area': 'assets/img-2d21bdca.webp', 'Chitwan National Park': 'assets/img-7bbc98f7.webp',
@@ -27,6 +29,8 @@ const HABITAT_IMG = {
   'Koshi Tappu Wildlife Reserve': 'assets/img-6aba8c2e.webp', 'Manaslu Conservation Area': 'assets/img-5c634f81.webp',
   'Shey Phoksundo National Park': 'assets/img-8496f9cd.webp'
 };
+const SPECIES_IMG = Object.fromEntries(Object.entries(SPECIES_IMG_LOCAL).map(([k,v])=>[k,photoSrc(v)]));
+const HABITAT_IMG = Object.fromEntries(Object.entries(HABITAT_IMG_LOCAL).map(([k,v])=>[k,photoSrc(v)]));
 const FALLBACK_IMGS = Object.values(HABITAT_IMG);
 const habImg = (name, i = 0) => HABITAT_IMG[name] || FALLBACK_IMGS[i % FALLBACK_IMGS.length];
 const fmt = n => Number(n).toLocaleString('en-US');

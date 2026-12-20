@@ -73,7 +73,7 @@ PROVIDER_SPECS = [
         "kind": "openai",
         "key_env": "NVIDIA_API_KEY",
         "model_env": "NVIDIA_MODEL",
-        "default_model": "meta/llama-3.1-8b-instruct",
+        "default_model": "google/gemma-3-12b-it",
         "url": "https://integrate.api.nvidia.com/v1/chat/completions",
     },
     {

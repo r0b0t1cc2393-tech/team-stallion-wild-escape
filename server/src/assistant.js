@@ -3,7 +3,7 @@
    configured provider fails, ask() throws a coded error and the API returns
    503 — it never invents a reply.
    Routing: text  Groq -> Gemini -> NVIDIA NIM -> OpenRouter
-            image Gemini -> OpenRouter vision -> Groq vision (preview model)
+            image Gemini -> OpenRouter vision -> Groq vision -> NVIDIA NIM vision
             video Gemini only (inline_data)
    Text attachments are extracted into the prompt.
    Keys only from server/.env. Never returned, logged or leaked in errors. */
@@ -23,12 +23,13 @@ const PROVIDERS = [
     model: () => process.env.GEMINI_MODEL || 'gemini-3.6-flash',
     visionModel: () => process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-3.6-flash',
     supports: { text: true, image: true, video: true }, pingTimeoutMs: 20000, chatTimeoutMs: 45000 },
-  // 8b hosted NIM endpoint is far more reliable for free-tier ping/chat
-  // than 70b cold starts; longer timeout below also helps.
+  // meta/llama-3.1-8b-instruct + llama-3.3-70b reached EOL/removed from
+  // hosted NIM catalog (410, 2026-08-26); google/gemma-3-12b-it verified
+  // active hosted multimodal model 2026-12-19.
   { name: 'NVIDIA NIM', env: 'NVIDIA_API_KEY', url: 'https://integrate.api.nvidia.com/v1/chat/completions',
-    model: () => process.env.NVIDIA_MODEL || 'meta/llama-3.1-8b-instruct',
-    visionModel: null,
-    supports: { text: true, image: false, video: false }, pingTimeoutMs: 60000, chatTimeoutMs: 60000 },
+    model: () => process.env.NVIDIA_MODEL || 'google/gemma-3-12b-it',
+    visionModel: () => process.env.NVIDIA_VISION_MODEL || process.env.NVIDIA_MODEL || 'google/gemma-3-12b-it',
+    supports: { text: true, image: true, video: false }, pingTimeoutMs: 60000, chatTimeoutMs: 60000 },
   // Specific :free models rotate/retire; openrouter/free router filters
   // for request capabilities incl. image understanding.
   { name: 'OpenRouter', env: 'OPENROUTER_API_KEY', url: 'https://openrouter.ai/api/v1/chat/completions',
@@ -88,7 +89,7 @@ function validateAttachments(attachments) {
 function providerOrder(attachments) {
   const kinds = new Set((attachments || []).map(a => a.kind));
   if (kinds.has('video')) return ['Gemini'];
-  if (kinds.has('image')) return ['Gemini', 'OpenRouter', 'Groq'];
+  if (kinds.has('image')) return ['Gemini', 'OpenRouter', 'Groq', 'NVIDIA NIM'];
   return ['Groq', 'Gemini', 'NVIDIA NIM', 'OpenRouter'];
 }
 function modelFor(p, attachments) {

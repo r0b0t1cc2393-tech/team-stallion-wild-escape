@@ -20,6 +20,12 @@ document.addEventListener('error', (e) => {
   const t = e.target;
   if (t && t.tagName === 'IMG' && !t.dataset.fallbackApplied) {
     t.dataset.fallbackApplied = '1';
+    const file = (t.src || '').split('/').pop();
+    if (/^img-[a-f0-9]+\.webp$/i.test(file) && t.src.includes('/storage/v1/object/public/wild-escape-photos/')) {
+      t.src = 'assets/' + file;
+    } else t.src = PHOTO_FALLBACK;
+  } else if (t && t.tagName === 'IMG' && t.dataset.fallbackApplied === '1') {
+    t.dataset.fallbackApplied = '2';
     t.src = PHOTO_FALLBACK;
   }
 }, true);
