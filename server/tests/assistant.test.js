@@ -45,7 +45,7 @@ test('ask with no keys throws NO_PROVIDER, never a canned answer', async () => {
   await assert.rejects(() => a.ask('Why is Langtang critical?', '', []),
     e => e.code === 'NO_PROVIDER' && e.status === 503 && Array.isArray(e.providers) && e.providers.length === 0);
   await assert.rejects(() => a.ask('', '', [], [vid]),
-    e => e.code === 'NO_PROVIDER' && /Gemini/.test(e.message));
+    e => e.code === 'NO_PROVIDER' && !/Gemini|Groq|NVIDIA|OpenRouter/.test(e.message));
 });
 
 test('Gemini payload: inline_data for image+video, text file in prompt', () => {

@@ -4,6 +4,12 @@
 
 **Team Stallion** · Himalayan White House Pre-Hackathon · Theme: **AI for Climate Change** · Nepal 🇳🇵
 
+## 🌐 Live Website — Open Here (No Download Needed)
+
+### 👉 https://wild-escape-team-stallion.vercel.app
+
+**Everyone can open the live web app directly in the browser — no need to download all files.** Download/ZIP/BAT instructions below are only for running locally or reviewing the full code.
+
 [![Node](https://img.shields.io/badge/Node.js-20-green)](https://nodejs.org)
 [![React](https://img.shields.io/badge/React-Vite-61dafb)](https://vite.dev)
 [![Supabase](https://img.shields.io/badge/Database-Supabase-3ecf8e)](https://supabase.com)
@@ -16,7 +22,7 @@
 | Link | Status |
 |---|---|
 | 💻 GitHub repository | https://github.com/r0b0t1cc2393-tech/team-stallion-wild-escape |
-| 🌐 Public demo (Vercel) | https://wild-escape-team-stallion.vercel.app — *deployment being fixed/verified (checked 2026-12-20, not live yet); use the local ZIP/BAT run below for the guaranteed demo* |
+| 🌐 **Live website** | **https://wild-escape-team-stallion.vercel.app** — open directly, no download needed |
 | 🗄️ Supabase project | Wild Escape, Mumbai `ap-south-1` — `https://qimzttezwjptoxrjznjj.supabase.co` (URL is public; keys are never in this repo) |
 | 📦 Full code ZIP | `wild-escape-full-code.zip` — includes photos + prebuilt client + BAT files (see [Quick Start](#quick-start-windows--3-steps)) |
 
@@ -34,6 +40,7 @@
 - [Habitats — Researched Data](#habitats--researched-data)
 - [Datasets, Sources & Honesty Limits](#datasets-sources--honesty-limits)
 - [Tech Stack](#tech-stack)
+- [External APIs Used](#external-apis-used)
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Quick Start (Windows — 3 Steps)](#quick-start-windows--3-steps)
@@ -104,7 +111,7 @@ This exact result is verified by automated tests and `POST /api/predict` (see [A
 | **Species** | Explorer + detail for 6 species: IUCN status, Nepal/global population, distribution, elevation, diet, size, lifespan, threats, conservation, climate sensitivity, source links |
 | **Habitats** | Explorer + detail for 13 habitats: category, area, established year, elevation range, districts, key species, threats, management, climate note |
 | **Discovery Board** | 25 curated pins; saving persists (Supabase when connected) |
-| **Assistant** | Bilingual chat, attach/drag-drop/paste image, video, text files; provider status pills; **Test API keys** button; honest error if no key works |
+| **Assistant** | Bilingual chat, attach/drag-drop/paste image, video, text files; honest error if assistant unavailable; provider details hidden for security |
 | **Methodology & Datasets** | Formula, datasets, sources, observed/derived/projection labelling, limitations |
 | **Report** | Ranger report download (text/JSON/CSV) + print handout |
 
@@ -208,6 +215,24 @@ Provenance/licences: [`data/external/README_DATASETS.md`](data/external/README_D
 
 > Model defaults were updated Dec 2026 after provider shutdowns (Groq Llama 3.3 retired 2026-08-16, Gemini 2.0 Flash shut down 2026-06-01, OpenRouter Llama 3.3 free retired Nov 2026). Delete any old `*_MODEL=` lines from `server/.env`.
 
+## External APIs Used
+
+**Yes — external APIs were used in this project.** The web UI does not display provider/model details for security, but the backend uses these external services (keys stay server-side only, never in the browser/GitHub/ZIP):
+
+| External API / service | Used for | When it is called |
+|---|---|---|
+| AI assistant APIs (multiple providers with automatic fallback) | Bilingual text answers, image understanding, video understanding, grounded in Wild Escape data | When a user asks the Assistant; text/image/video routed to a working provider automatically |
+| GBIF API | Nepal species occurrence record counts (daily update) | Daily GitHub Action + manual `npm run update:daily` |
+| Open-Meteo API | Current temperature/weather across 13 habitats (daily update) | Daily GitHub Action |
+| NASA POWER API | Climate data / Nepal grid temperature + rainfall | Daily update + bundled climate datasets |
+| Supabase API (Postgres + Storage) | Database tables (species, habitats, datasets, pins, predictions, chat metadata) + real photo storage | Every API request / photo load |
+| OpenStreetMap tiles + Google Maps embed | Real Nepal map basemap / roads-terrain context | Map page |
+| Global Forest Watch / FAO / Our World in Data datasets | Tree-cover loss, forest share, temperature anomaly, CO₂ evidence charts | Downloaded, documented in `data/` with sources |
+| geoBoundaries | Nepal country/province/district GeoJSON boundaries | Map page (bundled files) |
+| Wikimedia Commons | Real searched species/place photographs with credits in `docs/IMAGE_CREDITS.md` | Photos bundled + stored in Supabase Storage |
+
+No external API key is exposed in the frontend. AI/data keys live only in backend environment variables on the host (or local `server/.env`).
+
 ## Architecture
 
 ```text
@@ -266,7 +291,7 @@ wild-escape/
 2. Double-click **`SETUP_KEYS.bat`** — paste 6 keys once (right-click/Ctrl+V, stars `****` show, Enter skips): 4 AI keys + Supabase anon (Publishable) + service_role (Secret). Supabase URL is prefilled. Keys save only to gitignored `server/.env` on that computer.
 3. Double-click **`RUN_WILD_ESCAPE.bat`** — installs/builds if needed, auto-seeds Supabase, opens http://localhost:5000. Keep the black window open; Ctrl+C stops.
 
-Verify: http://localhost:5000/api/health → expect `db: "supabase"` with counts. Assistant → **Test API keys** → each provider Working.
+Verify: http://localhost:5000/api/health → expect `db: "supabase"` with counts. Assistant answers from external AI APIs (provider details hidden in UI for security).
 
 > Why aren't keys already in the code/ZIP/GitHub? The Supabase service-role key bypasses all database security, and AI keys carry your quota. In a public repo/ZIP they would be stolen/revoked within minutes. Paste-once into local `.env` is the safe design — see [Security](#security--privacy).
 
@@ -415,7 +440,7 @@ Image chat uses `attachments: [{ "name": "photo.jpg", "mime": "image/jpeg", "dat
 1. **Problem (30 s):** warming + forest loss numbers; national average hides local collapse.
 2. **Detector (60 s):** Red Panda + Langtang, +3 °C / −30% rain / 40% forest loss → CRITICAL 72, stress bars + reasons.
 3. **Refuge (45 s):** Alternative Finder → Makalu Barun 89% SAFE, comparison + real Nepal map with GBIF points.
-4. **Assistant (30 s):** ask in Nepali/Roman Nepali, attach a habitat photo; show Test API keys / provider routing.
+4. **Assistant (30 s):** ask in Nepali/Roman Nepali, attach a habitat photo; show grounded answer (provider details hidden for security).
 5. **Action (15 s):** ranger report download; honesty line — real data, labelled prototype, decision support not official alert.
 
 Submission context: Himalayan White House Pre-Hackathon, build window 2026-12-20 11:00–17:00 NPT, feature freeze 16:30, GitHub + Drive submission by 16:50, top teams pitch next day (3 min pitch + 3 min demo + 1 min Q&A). AI tools and public data allowed when named — see Credits.
@@ -463,6 +488,7 @@ Never screenshot or share key values when asking for help — health/provider JS
 - **Database/hosting:** Supabase, Vercel, Render, Netlify configurations included.
 - **Data:** Global Forest Watch, Our World in Data, GBIF, NASA POWER, FAO, geoBoundaries, Open-Meteo/ERA5, IUCN Red List, Nepal DNPWC, WWF/NTNC, UNESCO.
 - **Libraries/maps:** React, Vite, Express, Leaflet, OpenStreetMap contributors, Chart.js.
+- **Photos:** real photographs from Wikimedia Commons (freely licensed, mostly CC BY-SA) — no AI-generated images. Per-photo author/license/source: [`docs/IMAGE_CREDITS.md`](docs/IMAGE_CREDITS.md).
 - Detailed citations: [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md), [`data/external/README_DATASETS.md`](data/external/README_DATASETS.md).
 - Docs: [`docs/FRONTEND_PRD.md`](docs/FRONTEND_PRD.md) · [`docs/WORKING_MECHANISM.md`](docs/WORKING_MECHANISM.md) · [`docs/BACKEND_AND_AI.md`](docs/BACKEND_AND_AI.md) · [`docs/RESEARCH_AND_IMPLEMENTATION_PLAN.md`](docs/RESEARCH_AND_IMPLEMENTATION_PLAN.md) · [`docs/PITCH_AND_SUBMISSION.md`](docs/PITCH_AND_SUBMISSION.md)
 

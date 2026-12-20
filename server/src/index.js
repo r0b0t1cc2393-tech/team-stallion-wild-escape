@@ -65,7 +65,7 @@ function makeRateLimit(maxPerMinute, message) {
   };
 }
 const chatRateLimit = makeRateLimit(30, 'Too many chat requests, wait a minute.');
-const providerCheckRateLimit = makeRateLimit(5, 'Provider check is rate-limited (5/min); wait a minute.');
+const providerCheckRateLimit = makeRateLimit(5, 'Too many checks, wait a minute.');
 async function chatHandler(req, res) {
   const body = req.body || {};
   let attachments;
@@ -78,13 +78,10 @@ async function chatHandler(req, res) {
   try {
     const out = await assistant.ask(q, String(body.context || '').slice(0, 1000), body.history, attachments);
     supabase.saveChat({ question: q, provider: out.provider, attachments }).catch(() => {});
-    return res.json(out);
+    return res.json({ answer: out.answer, offline: false, sources: out.sources || [] });
   } catch (e) {
-    if (e.code === 'NO_PROVIDER' || e.code === 'ALL_PROVIDERS_FAILED') {
-      return res.status(503).json({ error: e.message, code: e.code, providers: e.providers || [] });
-    }
     if (e.code === 'INVALID_ATTACHMENT') return res.status(400).json({ error: e.message, code: e.code });
-    return res.status(503).json({ error: 'Assistant unavailable: ' + e.message, code: 'ALL_PROVIDERS_FAILED', providers: [] });
+    return res.status(503).json({ error: 'Assistant unavailable right now. Please try again in a moment.', code: 'ASSISTANT_UNAVAILABLE' });
   }
 }
 const app = express();
@@ -156,24 +153,20 @@ function predictPayload(body) {
 app.get('/api/health', async (req, res) => {
   if (supabase.isConfigured()) await refreshSupabase();
   res.json({
-    status: 'ok', version: '3.0.0', stack: 'Supabase (Postgres) + Express + React + Node',
-    db: dbStatus, db_detail: dbDetail, db_counts: dbCounts, supabase_url: supabase.supabaseUrl(), auto_seed: autoSeedStatus,
+    status: 'ok', version: '3.0.0',
     detector_ready: true, assistant_ready: assistant.configured().length > 0,
-    providers_configured: assistant.configured(),
-    providers: Object.fromEntries(assistant.PROVIDERS.map(p => [p.name, !!process.env[p.env]])),
-    offline_assistant: false,
     datasets: { species: liveSpecies.length, habitats: liveHabitats.length, districts: 75, provinces: 7, gbif_points: 1142 }
   });
 });
 app.get('/api/health/providers', providerCheckRateLimit, async (req, res) => {
-  const providers = await assistant.testProviders();
-  res.json({ providers, checked_at: new Date().toISOString() });
+  const checks = await assistant.testProviders();
+  res.json({ assistant_ready: checks.some(c => c.working === true), checked_at: new Date().toISOString() });
 });
 
 const PHOTO_FILES = ['img-00597a29.webp', 'img-0f59571b.webp', 'img-2d21bdca.webp', 'img-3c29e517.webp', 'img-5c634f81.webp', 'img-6aba8c2e.webp', 'img-6dcc9de9.webp', 'img-6de7093a.webp', 'img-73882d9c.webp', 'img-73aebae5.webp', 'img-7bbc98f7.webp', 'img-8496f9cd.webp', 'img-914126f0.webp', 'img-985b78b4.webp', 'img-99e32501.webp', 'img-bbe590c4.webp', 'img-d9b72d5a.webp'];
 app.get('/api/photos', (req, res) => {
   const base = supabase.supabaseUrl().replace(/\/$/, '');
-  res.json({ bucket: 'wild-escape-photos', source: 'supabase-storage', supabase_url: base,
+  res.json({
     photos: PHOTO_FILES.map(file => ({ file,
       url: base + '/storage/v1/object/public/wild-escape-photos/' + file,
       local: '/assets/' + file })) });
@@ -202,9 +195,9 @@ app.get('/api/habitats/:name', (req, res) => {
 app.get('/api/board', async (req, res) => {
   try {
     const pins = await supabase.listBoardPins();
-    if (pins && pins.length) return res.json({ source: 'supabase', db: dbStatus, pins });
-    return res.json({ source: 'bundled-fallback', db: dbStatus, note: 'Supabase not configured/seeded yet; showing bundled board pins. Paste keys in SETUP_KEYS.bat and restart to auto-seed.', pins: loadBoardPins() });
-  } catch (e) { return res.json({ source: 'bundled-fallback', db: 'unreachable', note: 'Supabase unreachable; showing bundled board pins.', pins: loadBoardPins() }); }
+    if (pins && pins.length) return res.json({ pins });
+    return res.json({ pins: loadBoardPins() });
+  } catch (e) { return res.json({ pins: loadBoardPins() }); }
 });
 app.post('/api/board', async (req, res) => {
   const b = req.body || {};
@@ -213,31 +206,31 @@ app.post('/api/board', async (req, res) => {
   const subject = String(b.subject || '').trim().slice(0, 120);
   const height = Math.min(600, Math.max(200, Number(b.height) || 360));
   if (!title || !category || !subject) return res.status(400).json({ error: 'title, category and subject are required' });
-  if (!supabase.hasServiceRole()) return res.status(503).json({ error: 'Board writes need Supabase: paste the service-role key once in SETUP_KEYS.bat and restart. Nothing was saved.', code: 'SUPABASE_NOT_CONFIGURED' });
+  if (!supabase.hasServiceRole()) return res.status(503).json({ error: 'Board saving is unavailable right now. Nothing was saved.', code: 'BOARD_UNAVAILABLE' });
   const pin = { id: 'pin-user-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), title, category, subject, height };
-  try { await supabase.addBoardPin(pin); return res.status(201).json({ source: 'supabase', pin }); }
-  catch (e) { return res.status(502).json({ error: 'Supabase board insert failed: ' + String(e.message || e).slice(0, 200) }); }
+  try { await supabase.addBoardPin(pin); return res.status(201).json({ pin }); }
+  catch (e) { return res.status(502).json({ error: 'Board saving failed. Please try again.' }); }
 });
 app.get('/api/predictions', async (req, res) => {
   try {
     const rows = await supabase.listPredictions(req.query.limit);
-    if (rows) return res.json({ source: 'supabase', db: dbStatus, predictions: rows });
-    return res.json({ source: 'bundled-fallback', db: dbStatus, note: 'Predictions are saved only when Supabase keys are pasted (SETUP_KEYS.bat).', predictions: [] });
-  } catch (e) { return res.json({ source: 'bundled-fallback', db: 'unreachable', note: 'Supabase unreachable.', predictions: [] }); }
+    if (rows) return res.json({ predictions: rows });
+    return res.json({ predictions: [] });
+  } catch (e) { return res.json({ predictions: [] }); }
 });
 app.post('/api/predictions', async (req, res) => {
   try {
     const out = predictPayload(req.body || {});
     const saved = await supabase.savePrediction(out).catch(() => false);
-    res.json({ ...out, saved_to_supabase: saved });
+    res.json({ ...out, saved });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 app.get('/api/chat/history', async (req, res) => {
   try {
     const rows = await supabase.listChatHistory(req.query.limit);
-    if (rows) return res.json({ source: 'supabase', db: dbStatus, messages: rows });
-    return res.json({ source: 'bundled-fallback', db: dbStatus, note: 'Chat metadata is saved only when Supabase keys are pasted (SETUP_KEYS.bat).', messages: [] });
-  } catch (e) { return res.json({ source: 'bundled-fallback', db: 'unreachable', note: 'Supabase unreachable.', messages: [] }); }
+    if (rows) return res.json({ messages: rows.map(({ provider, ...m }) => m) });
+    return res.json({ messages: [] });
+  } catch (e) { return res.json({ messages: [] }); }
 });
 app.get('/api/charts/forest-loss', (req, res) => res.json({ source: 'Global Forest Watch via Our World in Data', unit: 'hectares', series: DATA.treeCoverLoss }));
 app.get('/api/charts/temperature', (req, res) => res.json({ source: 'Our World in Data', unit: '°C anomaly', series: DATA.temperatureAnomaly }));
@@ -253,7 +246,7 @@ app.get('/api/map/:layer', (req, res) => {
 app.post('/api/predict', async (req, res) => {
   try {
     const out = predictPayload(req.body || {});
-    out.saved_to_supabase = await supabase.savePrediction(out).catch(() => false);
+    out.saved = await supabase.savePrediction(out).catch(() => false);
     res.json(out);
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
