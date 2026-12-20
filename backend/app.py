@@ -37,9 +37,11 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": (
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "default-src 'self'; script-src 'self'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "img-src 'self' data: blob: https://tile.openstreetmap.org; "
-        "connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'"
+        "connect-src 'self'; font-src 'self' data: https://fonts.gstatic.com; "
+        "frame-src https://www.google.com; object-src 'none'; base-uri 'self'"
     ),
 }
 

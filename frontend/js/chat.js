@@ -1,94 +1,61 @@
-/* Assistant chat: backend LLM router first, offline FAQ fallback. */
+/* Wild Escape assistant chat: POST /api/chat only (keys stay in backend).
+   Offline fallback answers from verified local facts, bilingual. */
 window.WE = window.WE || {};
 WE.Chat = (function () {
   'use strict';
-  var FAQ = [
-    [['red panda'], 'Red pandas live in cool eastern Himalayan forests at 2,200–4,300 m and are heat-sensitive. Warming pushes their habitat uphill. GBIF holds 35 Nepal occurrence records in our dataset.'],
-    [['tiger'], 'Bengal tigers live mainly in Terai parks: Chitwan, Bardia, Parsa, Banke and Shuklaphanta. Forest loss, encroachment and flooding are the main risks.'],
-    [['rhino'], 'Greater one-horned rhinos graze Terai floodplain grasslands in Chitwan, Bardia, Parsa and Shuklaphanta. GBIF holds 803 Nepal records, the most of our six species.'],
-    [['elephant'], 'Asian elephants move through Terai forest corridors between Nepal and India. Corridor blockage and crop conflict are key threats.'],
-    [['snow leopard'], 'Snow leopards live above 3,000 m. Sagarmatha warms about +0.22°C per decade in NASA POWER data, shrinking cold habitat.'],
-    [['gharial'], 'Gharials are critically endangered river crocodiles needing clean water and sandy nesting banks in Chitwan, Bardia and Koshi Tappu.'],
-    [['forest', 'deforestation', 'tree'], 'Nepal lost 52,133 hectares of tree cover from 2001 to 2024. Agriculture drove 23,320 ha and wildfire 4,845 ha. Loss in 2024 was 2,579 ha.'],
-    [['climate', 'warming', 'temperature', 'global'], 'Nepal temperature anomaly rose from -0.02°C in 2001 to +0.87°C in 2024 and +0.96°C in 2025. Hotter years correlate with more wildfire forest loss (r = 0.49).'],
-    [['alternative', 'where', 'move'], 'The Alternative Finder scores every other habitat under the same climate scenario and ranks safest matches, with bonuses for known habitat and correct elevation.'],
-    [['how', 'work', 'model', 'detector', 'ai'], 'Detector AI scores heat, rainfall, forest, water, elevation and threats per species sensitivity, fully offline. This assistant adds open questions through a multi-provider router.'],
-    [['data', 'source', 'dataset'], 'Sources: Global Forest Watch and Hansen forest loss via Our World in Data, FAO forest area, GBIF occurrences, geoBoundaries maps, NASA POWER and Open-Meteo climate.'],
-    [['critical', 'risk', 'score'], 'Risk score combines six stress factors. SAFE is below 45, WARNING is 45–69 and CRITICAL is 70 or above. Hard ecological limits can push a habitat to critical.'],
-    [['team', 'stallion'], 'Team Stallion built Wild Escape for the Himalayan White House Pre-Hackathon, theme AI for Climate Change.'],
-    [['map', 'district'], 'The map shows 75 Nepal districts from geoBoundaries, 1,142 GBIF species points and 13 habitat markers coloured by current risk.']
-  ];
-  function offlineAnswer(question) {
+  function offlineAnswer(question, state) {
     var q = String(question || '').toLowerCase();
-    for (var i = 0; i < FAQ.length; i++) {
-      var keys = FAQ[i][0];
-      for (var j = 0; j < keys.length; j++) {
-        if (q.indexOf(keys[j]) !== -1) return FAQ[i][1];
-      }
+    var r = state && state.result;
+    var alt = state && state.alternatives && state.alternatives[0];
+    var nepali = /[\u0900-\u097F]/.test(q);
+    var roman = /\b(kina|cha|chha|kasari|kati|jungle|jangal|harayo|nepalma|bhan|garne)\b/.test(q);
+    if (q.indexOf('forest') > -1 || q.indexOf('jangal') > -1 || q.indexOf('जङ्गल') > -1 || q.indexOf('deforest') > -1) {
+      if (nepali) return 'नेपालमा २००१–२०२४ मा ५२,१३३ हेक्टर रूख आवरण हरायो (Global Forest Watch)। कृषि कारणले २३,३२० हेक्टर र डढेलोले ४,८४५ हेक्टर। रूख आवरण हराउनु भनेको सधैं वन विनाश होइन।';
+      if (roman) return 'Nepalma 2001–2024 ma 52,133 hectare tree cover harayo (Global Forest Watch). Agriculture bata 23,320 ha, wildfire bata 4,845 ha. Tree cover loss bhaneko sadhai deforestation hoina.';
+      return 'Nepal lost 52,133 hectares of tree cover from 2001 to 2024 (Global Forest Watch via Our World in Data): 23,320 ha agriculture-driven and 4,845 ha wildfire-driven. The peak year was 2009 at 5,028 ha. Tree cover loss is not automatically deforestation.';
     }
-    return 'Ask me about red pandas, tigers, rhinos, elephants, snow leopards, gharials, forest loss, warming, alternatives, data sources, the map, or how the detector works.';
-  }
-  function escapeHtml(text) {
-    return String(text)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-  function addMessage(role, text, provider) {
-    var log = document.getElementById('chatLog');
-    if (!log) return;
-    var div = document.createElement('div');
-    div.className = 'chat-msg ' + role;
-    var who = role === 'user' ? 'You' : 'Wild Escape AI';
-    div.innerHTML = '<span class="who">' + who + '</span>' +
-      escapeHtml(text) +
-      (provider ? '<span class="provider">via ' + escapeHtml(provider) + '</span>' : '');
-    log.appendChild(div);
-    log.scrollTop = log.scrollHeight;
-    return div;
-  }
-  function showTyping() {
-    var log = document.getElementById('chatLog');
-    var div = document.createElement('div');
-    div.className = 'typing';
-    div.id = 'typingIndicator';
-    div.innerHTML = '<i></i><i></i><i></i>';
-    log.appendChild(div);
-    log.scrollTop = log.scrollHeight;
-  }
-  function hideTyping() {
-    var typing = document.getElementById('typingIndicator');
-    if (typing) typing.remove();
-  }
-  async function ask(question, context) {
-    addMessage('user', question);
-    showTyping();
-    var answer = null;
-    var provider = 'Offline FAQ';
-    try {
-      var response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: question, context: context || '' })
-      });
-      if (response.ok) {
-        var data = await response.json();
-        answer = data.answer;
-        provider = data.provider || provider;
-      }
-    } catch (error) {
-      answer = null;
+    if (q.indexOf('warm') > -1 || q.indexOf('temperature') > -1 || q.indexOf('climate') > -1 || q.indexOf('तापक्रम') > -1) {
+      return 'Nepal\'s temperature anomaly rose from −0.02°C in 2001 to +0.87°C in 2024 (Our World in Data). NASA POWER points show Sagarmatha warming about +0.22°C per decade. Hotter years correlate with more wildfire forest loss (r = 0.49) — correlation, not proof of causation.';
     }
-    hideTyping();
-    if (!answer) answer = offlineAnswer(question);
-    addMessage('assistant', answer, provider);
-    return { answer: answer, provider: provider };
+    if (q.indexOf('match') > -1 || q.indexOf('risk score') > -1 || q.indexOf('difference') > -1) {
+      return 'Risk score (0–100) measures ecological stress for the selected habitat under your scenario: SAFE below 45, WARNING 45–69, CRITICAL 70+. Match % ranks alternative habitats by suitability under the same scenario. Match is a prototype ranking, not a probability of species survival.';
+    }
+    if (r && (q.indexOf('critical') > -1 || q.indexOf('kina') > -1 || q.indexOf('why') > -1 || q.indexOf('किन') > -1)) {
+      var top = (r.reasons && r.reasons[0]) || {};
+      if (roman) return state.species + ' ' + state.habitat + ' ma ' + r.status + ' cha, risk score ' + r.riskScore + '/100, yo simulated scenario ma. Sabai bhanda thulo dabab ' + String(top.factor || 'forest stress').toLowerCase() + ' ho.' + (alt ? ' Sabai bhanda ramro alternative ' + alt.habitat + ' ho, ' + alt.matchPct + '% match (' + alt.status + ').' : '');
+      if (nepali) return state.species + ' ' + state.habitat + ' मा ' + r.status + ' छ, जोखिम ' + r.riskScore + '/100 (सिमुलेटेड परिदृश्य)।' + (alt ? ' उत्तम विकल्प ' + alt.habitat + ' हो, ' + alt.matchPct + '% म्याच।' : '');
+      return r.explanation || (state.species + ' in ' + state.habitat + ' is ' + r.status + ' at ' + r.riskScore + '/100 under this simulated scenario.');
+    }
+    if (alt && (q.indexOf('alternative') > -1 || q.indexOf('makalu') > -1 || q.indexOf('refuge') > -1 || q.indexOf('suitable') > -1)) {
+      return alt.habitat + ' ranks first with ' + alt.matchPct + '% match and ' + alt.status + ' status (risk ' + alt.riskScore + '/100) under the same scenario for ' + state.species + '. ' + (alt.explanation || 'It combines lower ecological stress, elevation fit and known-habitat evidence.') + ' Match is a suitability ranking, not survival probability.';
+    }
+    if (q.indexOf('how') > -1 || q.indexOf('model') > -1 || q.indexOf('formula') > -1 || q.indexOf('method') > -1) {
+      return 'Wild Escape Detector AI combines seven stresses: risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water + 0.10·elevation + 0.10·threats + 0.12·scenario intensity. SAFE <45, WARNING 45–69, CRITICAL ≥70, with hard ecological limits. See Methodology for datasets and limitations.';
+    }
+    if (q.indexOf('red panda') > -1) return 'Red Panda (Ailurus fulgens, Endangered) needs cool bamboo forest at 2,200–4,300 m, at least 1,500 mm rainfall and 45% forest cover in our prototype profile. GBIF holds 35 Nepal occurrence records in our dataset — records, not population size.';
+    if (q.indexOf('tiger') > -1) return 'Bengal Tiger (Panthera tigris tigris, Endangered) lives mainly in Terai parks — Chitwan, Bardia, Parsa, Banke, Shuklaphanta. GBIF Nepal records in our dataset: 316.';
+    if (q.indexOf('snow leopard') > -1) return 'Snow Leopard (Panthera uncia, Vulnerable) lives above 3,000 m. Only 12 GBIF Nepal records are in our dataset, reflecting how hard the species is to observe, not a population count.';
+    if (q.indexOf('data') > -1 || q.indexOf('source') > -1) return 'Sources: Global Forest Watch/OWID forest loss, FAO forest share, GBIF occurrences (1,142 map points), NASA POWER climate, geoBoundaries Nepal boundaries (75 districts), Open-Meteo/ERA5. Full provenance is on the Methodology page.';
+    return 'I can explain the current result, alternatives, forest loss, warming, species, methodology and data sources — in English, Roman Nepali or Devanagari. Try: "Why is this habitat critical?" or "red panda kina critical cha?"';
   }
-  return {
-    ask: ask,
-    offlineAnswer: offlineAnswer,
-    addMessage: addMessage,
-    escapeHtml: escapeHtml
-  };
+  function ask(question, state) {
+    var context = '';
+    if (state && state.result) {
+      context = state.species + ' in ' + state.habitat + ': ' + state.result.status + ' ' + state.result.riskScore + '/100. Scenario +' +
+        state.scenario.tempRise + 'C, rain ' + state.scenario.rainChange + '%, forest loss ' + state.scenario.forestLoss + '%.' +
+        (state.alternatives && state.alternatives[0] ? ' Top alternative ' + state.alternatives[0].habitat + ' ' + state.alternatives[0].matchPct + '% ' + state.alternatives[0].status + '.' : '');
+    }
+    return fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: question, context: context, history: (state && state.chatHistory || []).slice(-6) })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('chat API ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      return { answer: data.answer, provider: data.provider || 'Backend assistant', offline: !!data.offline, sources: data.sources || [] };
+    }).catch(function () {
+      return { answer: offlineAnswer(question, state), provider: 'Offline grounded assistant (local)', offline: true, sources: [] };
+    });
+  }
+  return { ask: ask, offlineAnswer: offlineAnswer };
 })();

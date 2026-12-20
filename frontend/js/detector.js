@@ -228,7 +228,19 @@ WE.Detector = (function () {
       return b.stress - a.stress;
     });
 
+    var stressBreakdown = [
+      { key: 'heat', factor: 'Heat stress', stress: Math.round(heat * 10) / 10, weight: 0.24, explanation: 'Future ' + round(future.tempC, 1) + '°C vs species range ' + species.tempMinC + '-' + species.tempMaxC + '°C.' },
+      { key: 'rain', factor: 'Rainfall stress', stress: Math.round(rain * 10) / 10, weight: 0.14, explanation: 'Future rainfall ' + Math.round(future.rainMm) + ' mm vs species minimum ' + species.rainMinMm + ' mm.' },
+      { key: 'forest', factor: 'Forest stress', stress: Math.round(forest * 10) / 10, weight: 0.20, explanation: 'Future forest cover ' + round(future.forestPct, 1) + '% vs species minimum ' + species.forestMinPct + '%.' },
+      { key: 'water', factor: 'Water stress', stress: Math.round(water * 10) / 10, weight: 0.10, explanation: 'Habitat water score ' + habitat.waterScore + '/100 vs species need ' + species.waterNeed + '/100 (prototype).' },
+      { key: 'elevation', factor: 'Elevation stress', stress: Math.round(elevation * 10) / 10, weight: 0.10, explanation: 'Habitat ' + habitat.elevationM + ' m vs species range ' + species.elevMinM + '-' + species.elevMaxM + ' m.' },
+      { key: 'threats', factor: 'Threat stress', stress: Math.round(threat * 10) / 10, weight: 0.10, explanation: 'Baseline fire/flood/encroachment prototype scores plus scenario additions.' },
+      { key: 'scenario', factor: 'Scenario intensity', stress: Math.round(intensity * 10) / 10, weight: 0.12, explanation: 'Combined temperature rise, rainfall loss and forest loss in the user scenario.' }
+    ];
     var result = {
+      stressBreakdown: stressBreakdown,
+      current: { tempC: habitat.meanTempC, rainMm: habitat.rainfallMm, forestPct: habitat.forestCoverPct, waterScore: habitat.waterScore, elevationM: habitat.elevationM, areaKm2: habitat.areaKm2 },
+      future: { tempC: round(future.tempC, 1), rainMm: Math.round(future.rainMm), forestPct: round(future.forestPct, 1) },
       species: species.name,
       scientificName: species.scientificName,
       habitat: habitat.name,
@@ -280,7 +292,9 @@ WE.Detector = (function () {
           knownHabitat: known,
           elevationFit: elevationFit,
           elevationM: habitat.elevationM,
-          areaKm2: habitat.areaKm2
+          areaKm2: habitat.areaKm2,
+          lat: habitat.lat, lon: habitat.lon,
+          explanation: result.status + ' at risk ' + result.riskScore + '/100 under the same scenario.' + (known ? ' Known habitat for this species.' : '') + (elevationFit ? ' Elevation fits the species range.' : '')
         };
       })
       .sort(function (a, b) {

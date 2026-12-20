@@ -1,135 +1,19 @@
-/* Animations and motion utilities. Reduced motion respected in base.css. */
-@keyframes fade-in{
-  from{opacity:0}
-  to{opacity:1}
-}
-.animate-fade-in{
-  animation:fade-in .55s ease both;
-}
-@keyframes fade-up{
-  from{opacity:0;transform:translateY(14px)}
-  to{opacity:1;transform:none}
-}
-.animate-fade-up{
-  animation:fade-up .55s ease both;
-}
-@keyframes fade-down{
-  from{opacity:0;transform:translateY(-14px)}
-  to{opacity:1;transform:none}
-}
-.animate-fade-down{
-  animation:fade-down .55s ease both;
-}
-@keyframes scale-in{
-  from{opacity:0;transform:scale(.96)}
-  to{opacity:1;transform:scale(1)}
-}
-.animate-scale-in{
-  animation:scale-in .55s ease both;
-}
-@keyframes slide-left{
-  from{opacity:0;transform:translateX(18px)}
-  to{opacity:1;transform:none}
-}
-.animate-slide-left{
-  animation:slide-left .55s ease both;
-}
-@keyframes slide-right{
-  from{opacity:0;transform:translateX(-18px)}
-  to{opacity:1;transform:none}
-}
-.animate-slide-right{
-  animation:slide-right .55s ease both;
-}
-@keyframes float{
-  0%,100%{transform:translateY(0)}
-  50%{transform:translateY(-7px)}
-}
-.animate-float{
-  animation:float .55s ease both;
-}
-@keyframes bounce-soft{
-  0%,100%{transform:translateY(0)}
-  50%{transform:translateY(-5px)}
-}
-.animate-bounce-soft{
-  animation:bounce-soft .55s ease both;
-}
-@keyframes wiggle{
-  0%,100%{transform:rotate(0)}
-  25%{transform:rotate(-2deg)}
-  75%{transform:rotate(2deg)}
-}
-.animate-wiggle{
-  animation:wiggle .55s ease both;
-}
-@keyframes grow-bar{
-  from{width:0}
-}
-.animate-grow-bar{
-  animation:grow-bar .55s ease both;
-}
-.animate-float{
-  animation:float 3.2s ease-in-out infinite;
-}
-.animate-bounce-soft{
-  animation:bounce-soft 1.8s ease-in-out infinite;
-}
-.delay-1{
-  animation-delay:80ms;
-}
-.delay-2{
-  animation-delay:160ms;
-}
-.delay-3{
-  animation-delay:240ms;
-}
-.delay-4{
-  animation-delay:320ms;
-}
-.delay-5{
-  animation-delay:400ms;
-}
-.delay-6{
-  animation-delay:480ms;
-}
-.delay-7{
-  animation-delay:560ms;
-}
-.delay-8{
-  animation-delay:640ms;
-}
-.duration-fast{
-  animation-duration:160ms;
-  transition-duration:160ms;
-}
-.duration-normal{
-  animation-duration:280ms;
-  transition-duration:280ms;
-}
-.duration-slow{
-  animation-duration:480ms;
-  transition-duration:480ms;
-}
-.hover-lift{
-  transition:transform var(--transition),box-shadow var(--transition);
-}
-.hover-lift:hover{
-  transform:translateY(-4px);
-  box-shadow:var(--shadow-lg);
-}
-.hover-scale{
-  transition:transform var(--transition);
-}
-.hover-scale:hover{
-  transform:scale(1.03);
-}
-.reveal{
-  opacity:0;
-  transform:translateY(16px);
-  transition:opacity .6s ease,transform .6s ease;
-}
-.reveal.visible{
-  opacity:1;
-  transform:none;
+/* Animations — subtle entrance only; content is visible without JS */
+@keyframes rise-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(14px)}}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.35}}
+.reveal{opacity:1;animation:rise-in .55s var(--ease) both}
+.reveal-1{animation-delay:.06s}.reveal-2{animation-delay:.12s}
+.reveal-3{animation-delay:.18s}.reveal-4{animation-delay:.24s}
+.fade-in{animation:fade-in .4s var(--ease) both}
+.hero-annotation{animation:fade-in .8s .35s var(--ease) both}
+.badge-critical::before{animation:pulse-dot 1.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important;
+  }
+  html{scroll-behavior:auto}
+  .reveal,.fade-in{opacity:1;transform:none}
 }

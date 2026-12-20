@@ -2,7 +2,7 @@
 
 Team Stallion · Himalayan White House Pre-Hackathon · AI for Climate Change.
 Zero-dependency Python 3 stdlib backend. No pip install needed for the demo.
-The frontend UI is unchanged by this work (Google Stitch design awaits approval).
+The approved Google Stitch frontend is implemented against these APIs. Backend CSP allows `frame-src https://www.google.com` for the keyless Google Maps embed on the Map page (no Google API key anywhere) and Google Fonts with system-font offline fallback.
 
 ## Run
 

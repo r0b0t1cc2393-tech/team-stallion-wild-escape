@@ -1,135 +1,139 @@
-/* Leaflet map with SVG fallback. */
+/* Wild Escape maps.
+   Data Map: Leaflet + OpenStreetMap + real geoBoundaries Nepal GeoJSON
+   (country / 7 provinces / 75 districts) + real GBIF points from backend,
+   with bundled district GeoJSON + points as offline fallback.
+   Google Maps: keyless embed iframe only (no API key, no Google tiles in
+   Leaflet). Lazy-loaded by app.js only when the Google tab is opened. */
 window.WE = window.WE || {};
 WE.Map = (function () {
   'use strict';
-  var map = null;
-  var habitatLayer = null;
-  var pointsLayer = null;
-  var onSelect = null;
-  var speciesColors = {
-    'Panthera tigris': '#e67e22',
-    'Rhinoceros unicornis': '#8e44ad',
-    'Elephas maximus': '#2980b9',
-    'Ailurus fulgens': '#c0392b',
-    'Panthera uncia': '#16a085',
-    'Gavialis gangeticus': '#b7950b'
-  };
-  function statusColor(status) {
-    if (status === 'CRITICAL') return '#b91c1c';
-    if (status === 'WARNING') return '#d97706';
-    return '#2e7d4f';
-  }
-  function init(selectHandler) {
-    onSelect = selectHandler;
-    var element = document.getElementById('leafletMap');
-    var fallback = document.getElementById('fallbackMap');
-    if (typeof L === 'undefined' || !element) {
-      if (element) element.style.display = 'none';
-      if (fallback) fallback.style.display = 'block';
-      return false;
+  var NEPAL_CENTER = [28.2, 84.1];
+  var cache = {};
+
+  function googleEmbedUrl(habitat) {
+    if (habitat && Number.isFinite(Number(habitat.lat)) && Number.isFinite(Number(habitat.lon))) {
+      var q = encodeURIComponent(habitat.name + ', Nepal');
+      return 'https://www.google.com/maps?q=' + q + '&ll=' + Number(habitat.lat) + ',' + Number(habitat.lon) + '&z=10&output=embed';
     }
-    map = L.map('leafletMap', { scrollWheelZoom: false })
-      .setView([28.2, 84.1], 7);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 18
-    }).addTo(map);
-    L.geoJSON(WE.DATA.districtGeoJson, {
-      style: {
-        color: '#5d8a6a',
-        weight: 0.7,
-        fillColor: '#bcd8bf',
-        fillOpacity: 0.28
-      },
-      onEachFeature: function (feature, layer) {
-        layer.bindTooltip(feature.properties.shapeName);
+    return 'https://www.google.com/maps?q=Nepal&ll=' + NEPAL_CENTER[0] + ',' + NEPAL_CENTER[1] + '&z=7&output=embed';
+  }
+  function googleOpenUrl(habitat) {
+    if (habitat && Number.isFinite(Number(habitat.lat))) {
+      return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(habitat.lat + ',' + habitat.lon);
+    }
+    return 'https://www.google.com/maps/search/?api=1&query=Nepal';
+  }
+  function fetchJson(url) {
+    if (cache[url]) return Promise.resolve(cache[url]);
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (data) { cache[url] = data; return data; });
+  }
+  function riskOf(risks, name) {
+    return (risks || []).find(function (r) { return r.habitat === name; }) || null;
+  }
+
+  /* opts: {habitats, risks, selected, onSelect, layers:{districts,provinces,points,habitats}, mini, focusSelected} */
+  function init(el, opts) {
+    opts = opts || {};
+    if (!el) return null;
+    if (!window.L) {
+      el.innerHTML = '<div class="map-fallback-msg"><strong>Data Map library unavailable offline.</strong>' +
+        '<p>Nepal district boundaries and GBIF layers need Leaflet. Habitat coordinates are still listed in the sidebar, ' +
+        'and the Google Maps tab can show road/terrain context when online.</p></div>';
+      return null;
+    }
+    if (el._weMap) { try { el._weMap.remove(); } catch (e) {} el._weMap = null; }
+    el.innerHTML = '';
+    var map = window.L.map(el, { scrollWheelZoom: !opts.mini, attributionControl: true });
+    el._weMap = map;
+    map.setView(NEPAL_CENTER, opts.mini ? 6 : 7);
+    var tiles = window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 15, attribution: '&copy; OpenStreetMap contributors'
+    });
+    tiles.on('tileerror', function () {
+      if (!el._tileWarned) {
+        el._tileWarned = true;
+        WE.UI.toast('Map tiles unavailable — real Nepal boundaries and markers still shown.');
       }
-    }).addTo(map);
-    pointsLayer = L.layerGroup(
-      WE.DATA.speciesPoints.map(function (point) {
-        return L.circleMarker([point[0], point[1]], {
-          radius: 2.4,
-          color: speciesColors[point[2]] || '#333333',
-          weight: 1,
-          fillOpacity: 0.7
-        });
-      })
-    ).addTo(map);
-    habitatLayer = L.layerGroup().addTo(map);
-    L.control.scale({ imperial: false }).addTo(map);
-    return true;
-  }
-  function setPointsVisible(visible) {
-    if (!map || !pointsLayer) {
-      var fallbackPoints = document.getElementById('fallbackPoints');
-      if (fallbackPoints) {
-        fallbackPoints.style.display = visible ? '' : 'none';
-      }
-      return;
-    }
-    if (visible) {
-      pointsLayer.addTo(map);
-    } else {
-      map.removeLayer(pointsLayer);
-    }
-  }
-  function drawHabitats(speciesName, scenario, selectedHabitat) {
-    var risks = WE.Detector.allHabitatRisks(speciesName, scenario);
-    var byName = {};
-    risks.forEach(function (risk) { byName[risk.habitat] = risk; });
-    if (map && habitatLayer) {
-      habitatLayer.clearLayers();
-      WE.DATA.habitats.forEach(function (habitat) {
-        var risk = byName[habitat.name];
-        var marker = L.circleMarker([habitat.lat, habitat.lon], {
-          radius: habitat.name === selectedHabitat ? 11 : 8,
-          color: '#ffffff',
-          weight: 2,
-          fillColor: statusColor(risk.status),
-          fillOpacity: 0.95
-        });
-        marker.bindTooltip(
-          '<b>' + habitat.name + '</b><br>' +
-          risk.status + ' · risk ' + risk.riskScore + '/100'
-        );
-        marker.on('click', function () {
-          if (onSelect) onSelect(habitat.name);
-        });
-        marker.addTo(habitatLayer);
+    });
+    tiles.addTo(map);
+
+    var layers = Object.assign({ districts: true, provinces: false, points: true, habitats: true }, opts.layers || {});
+    var groups = { districts: window.L.layerGroup(), provinces: window.L.layerGroup(), points: window.L.layerGroup(), habitats: window.L.layerGroup() };
+
+    function addGeo(url, group, style, fallback) {
+      return fetchJson(url).then(function (geo) {
+        window.L.geoJSON(geo, { style: style }).addTo(group);
+      }).catch(function () {
+        if (fallback) { try { window.L.geoJSON(fallback, { style: style }).addTo(group); } catch (e) {} }
       });
     }
-    var fallbackMarkers = document.getElementById('fallbackMarkers');
-    if (fallbackMarkers) {
-      fallbackMarkers.innerHTML = WE.DATA.habitats.map(function (habitat) {
-        var risk = byName[habitat.name];
-        var x = (habitat.lon - 80.0) / 8.3 * 760;
-        var y = (30.5 - habitat.lat) / 4.2 * 380;
-        var radius = habitat.name === selectedHabitat ? 10 : 7;
-        return '<circle class="habitat-marker" cx="' + x.toFixed(1) +
-          '" cy="' + y.toFixed(1) + '" r="' + radius +
-          '" fill="' + statusColor(risk.status) +
-          '" onclick="WE.App.selectHabitat(\'' + habitat.name + '\')">' +
-          '<title>' + habitat.name + ': ' + risk.status + ' ' +
-          risk.riskScore + '</title></circle>';
-      }).join('');
+    // Real Nepal outline + boundaries (never a redrawn blob).
+    addGeo('/api/map/country', groups.districts, { color: '#103A5C', weight: 2, fillColor: '#82977A', fillOpacity: 0.08 }, null);
+    if (layers.districts) {
+      addGeo('/api/map/districts', groups.districts, { color: '#426B50', weight: 0.7, fillOpacity: 0.03 }, WE.DATA.districtGeoJson);
     }
-    return risks;
-  }
-  function focusHabitat(habitatName) {
-    var habitat = WE.Detector.findHabitat(habitatName);
-    if (map && habitat) {
-      map.flyTo([habitat.lat, habitat.lon], 8, { duration: 0.8 });
+    if (layers.provinces) {
+      addGeo('/api/map/provinces', groups.provinces, { color: '#1B6FA8', weight: 1.4, dashArray: '5 4', fillOpacity: 0.02 }, null);
     }
+    if (layers.points) {
+      fetchJson('/api/map/occurrences?limit=2000').then(function (geo) {
+        var feats = (geo && geo.features) || [];
+        feats.forEach(function (f) {
+          var c = f.geometry && f.geometry.coordinates;
+          if (!c) return;
+          var p = f.properties || {};
+          window.L.circleMarker([c[1], c[0]], { radius: 2.4, color: '#1B6FA8', weight: 0.6, fillColor: '#7FC3E8', fillOpacity: 0.75 })
+            .bindPopup('<strong>' + WE.UI.esc(p.species || p.scientific_name || 'GBIF record') + '</strong><br>' +
+              WE.UI.esc(p.locality || 'Nepal') + '<br><span>GBIF occurrence record — historical record, not a real-time animal location or population size.</span>')
+            .addTo(groups.points);
+        });
+      }).catch(function () {
+        (WE.DATA.speciesPoints || []).forEach(function (pt) {
+          window.L.circleMarker([pt[0], pt[1]], { radius: 2.4, color: '#1B6FA8', weight: 0.6, fillColor: '#7FC3E8', fillOpacity: 0.75 })
+            .bindPopup('<strong>' + WE.UI.esc(pt[2] || 'GBIF record') + '</strong><br>GBIF occurrence record — not a real-time location.')
+            .addTo(groups.points);
+        });
+      });
+    }
+    if (layers.habitats) {
+      (opts.habitats || WE.DATA.habitats).forEach(function (h) {
+        var risk = riskOf(opts.risks, h.name);
+        var status = risk ? risk.status : 'SAFE';
+        var color = WE.UI.statusColor(status);
+        var selected = h.name === opts.selected;
+        var marker = window.L.circleMarker([h.lat, h.lon], {
+          radius: selected ? 10 : 7, color: '#FFFFFF', weight: 2, fillColor: color, fillOpacity: 0.95
+        }).bindPopup(
+          '<strong>' + WE.UI.esc(h.name) + '</strong><br>' + WE.UI.esc(h.region) +
+          '<br>Elevation ' + WE.UI.num(h.elevationM) + ' m · Forest ' + WE.UI.num(h.forestCoverPct) + '%' +
+          (risk ? '<br><strong>' + WE.UI.esc(status) + ' · risk ' + WE.UI.num(risk.riskScore) + '/100</strong> for selected species/scenario' : '') +
+          '<br><button type="button" class="btn btn-primary btn-sm" data-map-select="' + WE.UI.esc(h.name) + '">Select habitat</button>' +
+          ' <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + googleOpenUrl(h) + '">Google Maps</a>'
+        );
+        marker.on('click', function () { if (opts.onSelect) opts.onSelect(h.name, false); });
+        marker.addTo(groups.habitats);
+        if (selected && opts.focusSelected) map.setView([h.lat, h.lon], 8);
+      });
+    }
+    Object.keys(groups).forEach(function (key) { if (layers[key] || key === 'districts') groups[key].addTo(map); });
+    map.on('popupopen', function (e) {
+      var node = e.popup.getElement();
+      if (!node) return;
+      var btn = node.querySelector('[data-map-select]');
+      if (btn) btn.addEventListener('click', function () {
+        if (opts.onSelect) opts.onSelect(btn.getAttribute('data-map-select'), true);
+        map.closePopup();
+      });
+    });
+    setTimeout(function () { try { map.invalidateSize(); } catch (e) {} }, 60);
+    return {
+      map: map,
+      reset: function () { map.setView(NEPAL_CENTER, opts.mini ? 6 : 7); },
+      focus: function (habitat) { if (habitat) map.setView([habitat.lat, habitat.lon], 9); }
+    };
   }
-  function resetView() {
-    if (map) map.flyTo([28.2, 84.1], 7, { duration: 0.8 });
-  }
-  return {
-    init: init,
-    drawHabitats: drawHabitats,
-    setPointsVisible: setPointsVisible,
-    focusHabitat: focusHabitat,
-    resetView: resetView,
-    statusColor: statusColor
-  };
+  return { init: init, googleEmbedUrl: googleEmbedUrl, googleOpenUrl: googleOpenUrl, NEPAL_CENTER: NEPAL_CENTER };
 })();

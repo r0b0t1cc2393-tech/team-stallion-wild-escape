@@ -1,150 +1,28 @@
-/* Dark theme. Toggle adds data-theme="dark" to html. */
-html[data-theme="dark"]{
-  --bg:#101b14;
-  --surface:#18261d;
-  --surface-2:#1d2f23;
-  --text:#eef3ec;
-  --muted:#b8c8ba;
-  --faint:#9db3a4;
-  --border:#2c4234;
-  --border-strong:#3c5a46;
-  --primary:#dceadd;
-  --primary-hover:#ffffff;
+/* Dark theme — deep forest / navy surfaces, authored separately (not inverted).
+   Loaded after components, so variable overrides cascade everywhere. */
+[data-theme="dark"]{
+  --canvas:#122019; --surface:#1A2B22; --surface-2:#21362B; --surface-3:#2A4436;
+  --navy:#0E2A44; --aegean:#5FA8D3; --sky:#7FC3E8; --sky-soft:#1C3548;
+  --forest:#7FA98C; --forest-deep:#A9C6B2; --moss:#93A98D; --moss-soft:#24382C;
+  --gold:#F4B942; --gold-soft:#3A2F16; --pink:#E57A9C; --pink-soft:#3B2430;
+  --text:#EDF2EC; --muted:#A7B5AC; --faint:#7E8F85;
+  --border:#2C4236; --border-strong:#3A5547;
+  --safe:#6FBF93; --safe-soft:#1E3A2B;
+  --warning:#E4B45C; --warning-soft:#3A2F16;
+  --critical:#E07B7B; --critical-soft:#3D2424;
+  --on-navy:#EDF2EC; --on-aegean:#0E2A44;
+  --shadow:0 1px 2px rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.22);
+  --shadow-lift:0 2px 4px rgba(0,0,0,.3),0 14px 30px rgba(0,0,0,.3);
+  color-scheme:dark;
 }
-html[data-theme="dark"] body{
-  background:var(--bg);
-  color:var(--text);
-}
-html[data-theme="dark"] .topnav{
-  background:rgba(16,27,20,.95);
-  border-bottom-color:var(--border);
-}
-html[data-theme="dark"] .topnav .brand{
-  color:var(--paper-200);
-}
-html[data-theme="dark"] .topnav nav a{
-  color:#cfddd2;
-}
-html[data-theme="dark"] .topnav nav a:hover{
-  background:#22382a;
-  color:#ffffff;
-}
-html[data-theme="dark"] .card,html[data-theme="dark"] .profile-card,html[data-theme="dark"] .dataset-card,html[data-theme="dark"] .insight,html[data-theme="dark"] .method-step,html[data-theme="dark"] .team-card,html[data-theme="dark"] .accordion-item{
-  background:var(--surface);
-  border-color:var(--border);
-  color:var(--text);
-}
-html[data-theme="dark"] .species-card{
-  background:var(--surface-2);
-  color:var(--text);
-  border-color:var(--border);
-}
-html[data-theme="dark"] .species-card.active{
-  background:#22382a;
-}
-html[data-theme="dark"] .habitat-info,html[data-theme="dark"] .future-cell,html[data-theme="dark"] .fact,html[data-theme="dark"] .explanation{
-  background:#22382a;
-  color:var(--text);
-}
-html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{
-  background:var(--surface-2);
-  color:var(--text);
-  border-color:var(--border-strong);
-}
-html[data-theme="dark"] table,html[data-theme="dark"] .table-wrap{
-  background:var(--surface-2);
-  color:var(--text);
-}
-html[data-theme="dark"] th{
-  background:#22382a;
-  color:#cfddd2;
-}
-html[data-theme="dark"] td{
-  border-bottom-color:var(--border);
-}
-html[data-theme="dark"] tbody tr:nth-child(even){
-  background:#1a2a20;
-}
-html[data-theme="dark"] tbody tr:hover{
-  background:#22382a;
-}
-html[data-theme="dark"] .chat-log{
-  background:var(--surface-2);
-  border-color:var(--border);
-}
-html[data-theme="dark"] .chat-msg.assistant{
-  background:#22382a;
-}
-html[data-theme="dark"] .chat-msg.user{
-  background:#2c4a36;
-}
-html[data-theme="dark"] .stats{
-  background:var(--surface);
-  border-color:var(--border);
-}
-html[data-theme="dark"] .stat b{
-  color:var(--paper-200);
-}
-html[data-theme="dark"] .pin,html[data-theme="dark"] .saved-board{
-  background:var(--surface);
-  border-color:var(--border);
-  color:var(--text);
-}
-html[data-theme="dark"] .pin-filter{
-  background:#22382a;
-  color:#eef3ec;
-}
-html[data-theme="dark"] .pin-filter.active{
-  background:var(--paper-200);
-  color:var(--ink-900);
-}
-html[data-theme="dark"] .pin-search input{
-  background:#22382a;
-  color:var(--text);
-}
-html[data-theme="dark"] .segmented{
-  background:#22382a;
-  border-color:var(--border);
-}
-html[data-theme="dark"] .segmented button{
-  color:#cfddd2;
-}
-html[data-theme="dark"] .segmented button.active{
-  background:var(--paper-200);
-  color:var(--ink-900);
-}
-html[data-theme="dark"] .btn-primary{
-  background:var(--paper-200);
-  color:var(--ink-900);
-  border-color:var(--paper-200);
-}
-html[data-theme="dark"] .btn-secondary{
-  background:transparent;
-  color:var(--paper-200);
-  border-color:var(--paper-400);
-}
-html[data-theme="dark"] .drawer,html[data-theme="dark"] .modal,html[data-theme="dark"] .command-palette{
-  background:var(--surface);
-  color:var(--text);
-}
-html[data-theme="dark"] .menu{
-  background:var(--surface-2);
-  border-color:var(--border);
-}
-html[data-theme="dark"] .menu a,html[data-theme="dark"] .menu button{
-  color:var(--text);
-}
-html[data-theme="dark"] .banner{
-  background:#3a2d10;
-  color:#f7e8bd;
-  border-bottom-color:#63400f;
-}
-html[data-theme="dark"] .section-head{
-  border-bottom-color:var(--paper-400);
-}
-html[data-theme="dark"] .alt-match,html[data-theme="dark"] .insight .big,html[data-theme="dark"] .statistic-value{
-  color:var(--paper-200);
-}
-html[data-theme="dark"] .leaflet-container{
-  filter:brightness(.92);
-}
+[data-theme="dark"] body{background:var(--canvas)}
+[data-theme="dark"] .side-nav{background:#0F241B;border-right-color:var(--border)}
+[data-theme="dark"] .topbar{background:var(--canvas);border-bottom-color:var(--border)}
+[data-theme="dark"] .bottom-nav{background:#0F241B;border-top-color:var(--border)}
+[data-theme="dark"] .input,[data-theme="dark"] .select{background:var(--surface-2);color:var(--text)}
+[data-theme="dark"] .btn-primary{background:var(--aegean);color:var(--on-aegean);border-color:var(--aegean)}
+[data-theme="dark"] .btn-primary:hover{background:var(--sky);border-color:var(--sky)}
+[data-theme="dark"] .hero-copy,[data-theme="dark"] .detail-hero{background:var(--surface)}
+[data-theme="dark"] table.data-table th{background:var(--surface-2)}
+[data-theme="dark"] .msg-ai{background:var(--surface-2)}
+[data-theme="dark"] .leaflet-box{background:var(--surface-2)}
