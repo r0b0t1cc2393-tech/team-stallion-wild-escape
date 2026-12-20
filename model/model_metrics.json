@@ -1,0 +1,26 @@
+{
+  "model": "DecisionTreeClassifier (CART, Gini, max_depth=7, pure Python)",
+  "rows": 2280,
+  "train_rows": 1824,
+  "test_rows": 456,
+  "test_accuracy": 0.9189,
+  "label_counts": {
+    "SAFE": 1218,
+    "WARNING": 691,
+    "CRITICAL": 371
+  },
+  "features": [
+    "temp_rise_c",
+    "rainfall_change_pct",
+    "forest_loss_pct",
+    "fire_risk",
+    "flood_risk",
+    "encroachment",
+    "temp_stress",
+    "rain_stress",
+    "forest_stress",
+    "water_stress",
+    "elevation_stress"
+  ],
+  "note": "Prototype scenario dataset from curated public profiles; see docs/DATA_SOURCES.md"
+}
