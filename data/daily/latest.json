@@ -1,0 +1,618 @@
+{
+  "schema_version": 1,
+  "fetched_at": "2026-12-20T09:58:34.341Z",
+  "status": "ok",
+  "summary": "GBIF Nepal occurrence records: Bengal Tiger 318, Greater One-horned Rhino 810, Asian Elephant 197, Red Panda 77, Snow Leopard 17, Gharial 433 (total 1,852; records, not population). Open-Meteo current temperature across 13 habitats: warmest Koshi Tappu Wildlife Reserve 21.4°C, coldest Kanchenjunga Conservation Area -8.6°C. Forecast precipitation today is 0 mm at all 13 habitat points. NASA POWER Nepal centre grid cell (3516 m) 2026-12-17: -3.85°C, precipitation 2.88 mm/day.",
+  "briefing": null,
+  "sources": {
+    "gbif": {
+      "name": "GBIF occurrence search (country=NP)",
+      "url": "https://api.gbif.org/v1/occurrence/search?country=NP&limit=0",
+      "status": "ok",
+      "fetched": "6/6"
+    },
+    "open_meteo": {
+      "name": "Open-Meteo forecast API",
+      "url": "https://api.open-meteo.com/v1/forecast",
+      "status": "ok",
+      "fetched": "13/13"
+    },
+    "nasa_power": {
+      "name": "NASA POWER daily point (Nepal centre)",
+      "url": "https://power.larc.nasa.gov/api/temporal/daily/point",
+      "status": "ok"
+    },
+    "groq_briefing": {
+      "name": "Groq briefing (optional, GROQ_API_KEY)",
+      "status": "not-configured"
+    }
+  },
+  "gbif": {
+    "country": "NP",
+    "note": "GBIF occurrence records in Nepal (observer records, not population size)",
+    "total_records": 1852,
+    "species": [
+      {
+        "species": "Bengal Tiger",
+        "scientific_name": "Panthera tigris tigris",
+        "gbif_query_name": "Panthera tigris",
+        "occurrence_count": 318,
+        "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Panthera%20tigris&limit=0",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "species": "Greater One-horned Rhino",
+        "scientific_name": "Rhinoceros unicornis",
+        "gbif_query_name": "Rhinoceros unicornis",
+        "occurrence_count": 810,
+        "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Rhinoceros%20unicornis&limit=0",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "species": "Asian Elephant",
+        "scientific_name": "Elephas maximus",
+        "gbif_query_name": "Elephas maximus",
+        "occurrence_count": 197,
+        "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Elephas%20maximus&limit=0",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "species": "Red Panda",
+        "scientific_name": "Ailurus fulgens",
+        "gbif_query_name": "Ailurus fulgens",
+        "occurrence_count": 77,
+        "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Ailurus%20fulgens&limit=0",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "species": "Snow Leopard",
+        "scientific_name": "Panthera uncia",
+        "gbif_query_name": "Panthera uncia",
+        "occurrence_count": 17,
+        "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Panthera%20uncia&limit=0",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "species": "Gharial",
+        "scientific_name": "Gavialis gangeticus",
+        "gbif_query_name": "Gavialis gangeticus",
+        "occurrence_count": 433,
+        "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Gavialis%20gangeticus&limit=0",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      }
+    ]
+  },
+  "climate": {
+    "timezone": "Asia/Kathmandu",
+    "note": "Open-Meteo current conditions + 3-day forecast at each habitat profile point",
+    "habitats": [
+      {
+        "habitat": "Chitwan National Park",
+        "region": "Central Terai",
+        "lat": 27.53,
+        "lon": 84.35,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 19.5,
+          "relative_humidity_pct": 55,
+          "precipitation_mm": 0,
+          "weather_code": 2
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 20.2,
+            "temp_min_c": 10.2,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 22.3,
+            "temp_min_c": 10,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 21.8,
+            "temp_min_c": 11.6,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Bardia National Park",
+        "region": "Western Terai",
+        "lat": 28.38,
+        "lon": 81.47,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 17.3,
+          "relative_humidity_pct": 63,
+          "precipitation_mm": 0,
+          "weather_code": 2
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 17.5,
+            "temp_min_c": 8,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 19.6,
+            "temp_min_c": 6.9,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 19.4,
+            "temp_min_c": 9.5,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Parsa National Park",
+        "region": "Central Terai",
+        "lat": 27.47,
+        "lon": 84.85,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 19,
+          "relative_humidity_pct": 52,
+          "precipitation_mm": 0,
+          "weather_code": 2
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 19.3,
+            "temp_min_c": 7.6,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 22,
+            "temp_min_c": 10.7,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 21.4,
+            "temp_min_c": 12,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Banke National Park",
+        "region": "Western Terai",
+        "lat": 28.12,
+        "lon": 81.95,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 16.4,
+          "relative_humidity_pct": 66,
+          "precipitation_mm": 0,
+          "weather_code": 3
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 17.1,
+            "temp_min_c": 7.1,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 19.9,
+            "temp_min_c": 9.1,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 18.6,
+            "temp_min_c": 10.3,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Shuklaphanta National Park",
+        "region": "Far-western Terai",
+        "lat": 28.83,
+        "lon": 80.18,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 16.6,
+          "relative_humidity_pct": 71,
+          "precipitation_mm": 0,
+          "weather_code": 2
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 16.7,
+            "temp_min_c": 6.6,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 19.7,
+            "temp_min_c": 7.6,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 20.6,
+            "temp_min_c": 8.8,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Koshi Tappu Wildlife Reserve",
+        "region": "Eastern Terai",
+        "lat": 26.65,
+        "lon": 87.05,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 21.4,
+          "relative_humidity_pct": 48,
+          "precipitation_mm": 0,
+          "weather_code": 2
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 22.2,
+            "temp_min_c": 10.4,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 22.4,
+            "temp_min_c": 10.1,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 22.4,
+            "temp_min_c": 10.2,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Langtang National Park",
+        "region": "Central Himalaya",
+        "lat": 28.21,
+        "lon": 85.52,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 7.3,
+          "relative_humidity_pct": 48,
+          "precipitation_mm": 0,
+          "weather_code": 1
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 9.7,
+            "temp_min_c": -7.5,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 9.7,
+            "temp_min_c": -5,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 9.9,
+            "temp_min_c": -4.2,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Sagarmatha National Park",
+        "region": "Eastern Himalaya",
+        "lat": 27.93,
+        "lon": 86.72,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 3.1,
+          "relative_humidity_pct": 28,
+          "precipitation_mm": 0,
+          "weather_code": 0
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 4.8,
+            "temp_min_c": -10.6,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 5,
+            "temp_min_c": -10.8,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 5.5,
+            "temp_min_c": -3.1,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Makalu Barun National Park",
+        "region": "Eastern Himalaya",
+        "lat": 27.75,
+        "lon": 87.15,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": -1.6,
+          "relative_humidity_pct": 23,
+          "precipitation_mm": 0,
+          "weather_code": 0
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 0.4,
+            "temp_min_c": -10.8,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": -0.5,
+            "temp_min_c": -9.3,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": -0.7,
+            "temp_min_c": -6.7,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Kanchenjunga Conservation Area",
+        "region": "Eastern Himalaya",
+        "lat": 27.72,
+        "lon": 88.05,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": -8.6,
+          "relative_humidity_pct": 11,
+          "precipitation_mm": 0,
+          "weather_code": 1
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": -6.1,
+            "temp_min_c": -19.2,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": -9.1,
+            "temp_min_c": -20.5,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": -8.9,
+            "temp_min_c": -22.7,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Annapurna Conservation Area",
+        "region": "Western Himalaya",
+        "lat": 28.55,
+        "lon": 83.95,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": -1.4,
+          "relative_humidity_pct": 33,
+          "precipitation_mm": 0,
+          "weather_code": 1
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 0.4,
+            "temp_min_c": -13,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": -1,
+            "temp_min_c": -14.8,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": -2.5,
+            "temp_min_c": -16.9,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Manaslu Conservation Area",
+        "region": "Central Himalaya",
+        "lat": 28.55,
+        "lon": 84.65,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": 6.9,
+          "relative_humidity_pct": 24,
+          "precipitation_mm": 0,
+          "weather_code": 2
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": 8.4,
+            "temp_min_c": -8.7,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": 7.8,
+            "temp_min_c": -7.8,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": 6.7,
+            "temp_min_c": -9,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 10
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      },
+      {
+        "habitat": "Shey Phoksundo National Park",
+        "region": "Trans-Himalaya",
+        "lat": 29.35,
+        "lon": 82.95,
+        "current": {
+          "time": "2026-12-20T15:30",
+          "temperature_c": -2.5,
+          "relative_humidity_pct": 49,
+          "precipitation_mm": 0,
+          "weather_code": 1
+        },
+        "forecast": [
+          {
+            "date": "2026-12-20",
+            "temp_max_c": -1.6,
+            "temp_min_c": -18,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-21",
+            "temp_max_c": -2.3,
+            "temp_min_c": -12.7,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 0
+          },
+          {
+            "date": "2026-12-22",
+            "temp_max_c": -3.6,
+            "temp_min_c": -13.4,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 2
+          }
+        ],
+        "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
+        "fetched_at": "2026-12-20T09:58:34.341Z",
+        "stale": false
+      }
+    ]
+  },
+  "nasa_power": {
+    "point": {
+      "label": "Nepal centre grid cell",
+      "lat": 28.39,
+      "lon": 84.09,
+      "grid_elevation_m": 3516.05
+    },
+    "latest_date": "2026-12-17",
+    "temperature_c": -3.85,
+    "precipitation_mm_day": 2.88,
+    "source_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,PRECTOTCORR&community=AG&longitude=84.09&latitude=28.39&start=20261210&end=20261217&format=JSON",
+    "fetched_at": "2026-12-20T09:58:34.341Z",
+    "stale": false
+  }
+}

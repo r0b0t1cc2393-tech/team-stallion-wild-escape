@@ -62,3 +62,9 @@ create policy "public read board_pins" on public.board_pins for select to anon, 
 grant usage on schema public to anon, authenticated, service_role;
 grant select on public.species, public.habitats, public.datasets, public.board_pins to anon, authenticated;
 grant all privileges on public.species, public.habitats, public.datasets, public.board_pins, public.predictions, public.chat_messages to service_role;
+drop policy if exists "service role all species" on public.species; create policy "service role all species" on public.species for all to service_role using(true) with check(true);
+drop policy if exists "service role all habitats" on public.habitats; create policy "service role all habitats" on public.habitats for all to service_role using(true) with check(true);
+drop policy if exists "service role all datasets" on public.datasets; create policy "service role all datasets" on public.datasets for all to service_role using(true) with check(true);
+drop policy if exists "service role all board_pins" on public.board_pins; create policy "service role all board_pins" on public.board_pins for all to service_role using(true) with check(true);
+drop policy if exists "service role all predictions" on public.predictions; create policy "service role all predictions" on public.predictions for all to service_role using(true) with check(true);
+drop policy if exists "service role all chat_messages" on public.chat_messages; create policy "service role all chat_messages" on public.chat_messages for all to service_role using(true) with check(true);
