@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 node_modules/
 *.db
+
+# MERN
+node_modules/
+client/dist/
+server/.env
+.env

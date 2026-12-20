@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wild Escape — Critical Habitat Detector &amp; Alternative Finder for Nepal</title>
+<meta name="description" content="Team Stallion: detect critical wildlife habitats in Nepal under climate change and discover safer alternative refuges, grounded in real public datasets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=DM+Serif+Display&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/pinterest.css">
+<link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/library-patterns.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/santorini.css">
+<link rel="stylesheet" href="css/print.css">
+</head>
+<body>
+<a class="skip-link" href="#app">Skip to content</a>
+<div class="app-shell">
+  <aside class="side-nav" aria-label="Primary">
+    <a class="brand" href="stitch/home.html" aria-label="Wild Escape home">
+      <span class="brand-mark" aria-hidden="true"><i data-lucide="mountain-snow"></i></span>
+      <span><span class="brand-name">Wild Escape</span><span class="brand-sub">Nepal Habitat Intelligence</span></span>
+    </a>
+    <nav class="nav-list" id="sideNav" aria-label="Main navigation"></nav>
+    <div class="side-foot">
+      <div class="profile-chip">
+        <span class="avatar" aria-hidden="true">TS</span>
+        <span><strong>Team Stallion</strong><span class="small muted">Ranger workspace</span></span>
+      </div>
+      <p class="small muted">Understand the Risk.<br>Discover the Refuge.<br>Protect the Wild.</p>
+    </div>
+  </aside>
+  <div class="main-wrap">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow" id="topbarEyebrow">Himalayan White House Pre-Hackathon</div>
+        <div class="topbar-title" id="topbarTitle">Wild Escape</div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge" id="backendBadge" role="status">Checking backend…</span>
+        <button type="button" class="search-btn" id="commandButton" aria-haspopup="dialog">
+          <i data-lucide="search"></i><span>Search</span><kbd>Ctrl K</kbd>
+        </button>
+        <button type="button" class="icon-btn theme-btn" id="themeButton" aria-label="Toggle dark theme"><i data-lucide="moon"></i></button>
+        <a class="icon-btn" href="#/methodology" aria-label="Help and methodology"><i data-lucide="circle-help"></i></a>
+      </div>
+    </header>
+    <main class="page" id="app" tabindex="-1"></main>
+    <footer class="footer">
+      <span><strong>Wild Escape</strong> · Team Stallion · AI for Climate Change</span>
+      <span class="muted">Real public data: Global Forest Watch · GBIF · NASA POWER · FAO · geoBoundaries · OpenStreetMap · Google Maps context</span>
+    </footer>
+  </div>
+</div>
+<nav class="bottom-nav" id="bottomNav" aria-label="Mobile navigation"></nav>
+<div class="modal-backdrop" id="commandModal" hidden>
+  <div class="command-box" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="row">
+      <i data-lucide="search" aria-hidden="true"></i>
+      <input class="input" id="commandInput" type="search" placeholder="Search species, habitats, pages, actions…" aria-label="Command search" autocomplete="off">
+      <button type="button" class="btn btn-ghost btn-sm" id="closeCommandButton">Esc</button>
+    </div>
+    <div id="commandList" role="listbox" aria-label="Search results"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="print-only" id="printArea"></div>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/detector.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/map.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/report.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/santorini.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

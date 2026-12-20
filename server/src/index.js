@@ -1,0 +1,192 @@
+/* Wild Escape MERN server: Express API + React build.
+   MongoDB via MONGODB_URI (server/.env). Without a reachable MongoDB the
+   server runs on the same real data files and reports db:"fallback" —
+   it never fakes a Mongo connection. */
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+const express = require('express');
+const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
+let mongoose = null;
+try { mongoose = require('mongoose'); } catch (e) { /* fallback mode */ }
+const { loadAll, ROOT } = require('./data');
+const createDetector = require('./detector');
+const assistant = require('./assistant');
+const models = mongoose ? require('./models') : null;
+
+const DATA = loadAll();
+const detector = createDetector(DATA);
+let dbStatus = 'fallback';
+let dbDetail = 'MONGODB_URI not set; serving real data files (same data seed.js imports)';
+let liveSpecies = DATA.species, liveHabitats = DATA.habitats, liveDatasets = DATA.datasets;
+
+async function connectMongo() {
+  if (!process.env.MONGODB_URI || !mongoose) return;
+  try {
+    await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 4000 });
+    dbStatus = 'connected'; dbDetail = 'MongoDB connected via Mongoose';
+    const [sp, hb, ds] = await Promise.all([
+      models.Species.find().lean(), models.Habitat.find().lean(), models.Dataset.find().lean()]);
+    if (sp.length) liveSpecies = sp;
+    if (hb.length) liveHabitats = hb;
+    if (ds.length) liveDatasets = ds;
+    if (!sp.length) dbDetail += ' (empty — run npm run seed)';
+  } catch (e) {
+    dbStatus = 'fallback';
+    dbDetail = 'MongoDB unreachable; serving real data files. Check MONGODB_URI / mongod.';
+  }
+}
+
+const app = express();
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'no-referrer-when-downgrade',
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-src https://www.google.com"
+  });
+  next();
+});
+app.use(cors({ origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/] }));
+app.use(express.json({ limit: '64kb' }));
+app.use((err, req, res, next) => {
+  if (err && (err.type === 'entity.parse.failed' || err instanceof SyntaxError)) {
+    return res.status(400).json({ error: 'Malformed JSON body' });
+  }
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body too large (max 64kb)' });
+  }
+  return next(err);
+});
+
+const chatHits = new Map();
+function rateLimit(req, res, next) {
+  const now = Date.now(), key = req.ip;
+  const hits = (chatHits.get(key) || []).filter(t => now - t < 60000);
+  if (hits.length >= 30) return res.status(429).json({ error: 'Too many chat requests, wait a minute.' });
+  hits.push(now); chatHits.set(key, hits); next();
+}
+const scenarioOf = b => ({
+  tempRise: b.temp_rise != null ? b.temp_rise : b.tempRise,
+  rainChange: b.rain_change != null ? b.rain_change : b.rainChange,
+  forestLoss: b.forest_loss != null ? b.forest_loss : b.forestLoss,
+  fire: b.fire, flood: b.flood, encroachment: b.encroachment
+});
+function predictPayload(body) {
+  const scenario = scenarioOf(body || {});
+  const r = detector.predict(body.species, body.habitat, scenario);
+  const alternatives = detector.alternatives(body.species, body.habitat, scenario, 6);
+  return {
+    species: r.species, scientific_name: r.scientificName, habitat: r.habitat, region: r.region,
+    status: r.status, risk_score: r.riskScore, riskScore: r.riskScore,
+    future_temp_c: r.futureTempC, future_rain_mm: r.futureRainMm, future_forest_pct: r.futureForestPct,
+    current: { temp_c: r.current.tempC, rain_mm: r.current.rainMm, forest_pct: r.current.forestPct },
+    stress_breakdown: r.stressBreakdown, reasons: r.reasons, ranger_actions: r.actions,
+    explanation: r.explanation, known_habitat: r.knownHabitat, scenario: r.scenario,
+    alternatives: alternatives.map(a => ({ ...a, match_pct: a.matchPct, risk_score: a.riskScore, known_habitat: a.knownHabitat }))
+  };
+}
+
+app.get('/api/health', (req, res) => res.json({
+  status: 'ok', version: '3.0.0', stack: 'MERN (MongoDB, Express, React, Node)',
+  db: dbStatus, db_detail: dbDetail,
+  detector_ready: true, assistant_ready: true,
+  providers_configured: assistant.configured(),
+  providers: Object.fromEntries(assistant.PROVIDERS.map(p => [p.name, !!process.env[p.env]])),
+  offline_assistant: true,
+  datasets: { species: liveSpecies.length, habitats: liveHabitats.length, districts: 75, provinces: 7, gbif_points: 1142 }
+}));
+app.get('/api/stats', (req, res) => res.json(DATA.stats));
+app.get('/api/species', (req, res) => res.json(liveSpecies));
+app.get('/api/habitats', (req, res) => res.json(liveHabitats));
+app.get('/api/datasets', (req, res) => res.json(liveDatasets));
+app.get('/api/charts/forest-loss', (req, res) => res.json({ source: 'Global Forest Watch via Our World in Data', unit: 'hectares', series: DATA.treeCoverLoss }));
+app.get('/api/charts/temperature', (req, res) => res.json({ source: 'Our World in Data', unit: '°C anomaly', series: DATA.temperatureAnomaly }));
+app.get('/api/charts/climate', (req, res) => res.json({ source: 'FAO via Our World in Data', forest_share: DATA.forestShare, temperature_anomaly: DATA.temperatureAnomaly }));
+const MAP_FILES = { country: 'nepal_country_boundary.geojson', provinces: 'nepal_provinces.geojson', districts: 'nepal_districts.geojson', occurrences: 'nepal_species_occurrence_points.geojson' };
+app.get('/api/map/:layer', (req, res) => {
+  const file = MAP_FILES[req.params.layer];
+  if (!file) return res.status(404).json({ error: 'Unknown map layer' });
+  const p = path.join(ROOT, 'data/external/maps', file);
+  if (!fs.existsSync(p)) return res.status(404).json({ error: 'Map data unavailable' });
+  res.type('application/geo+json').send(fs.readFileSync(p, 'utf8'));
+});
+app.post('/api/predict', async (req, res) => {
+  try {
+    const out = predictPayload(req.body || {});
+    if (dbStatus === 'connected' && models) {
+      models.Prediction.create({ species: out.species, habitat: out.habitat, scenario: out.scenario, status: out.status, riskScore: out.risk_score, topAlternative: out.alternatives[0]?.habitat, matchPct: out.alternatives[0]?.matchPct }).catch(() => {});
+    }
+    res.json(out);
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/compare', (req, res) => {
+  try {
+    const { species, habitat, scenarios } = req.body || {};
+    if (scenarios != null && (!Array.isArray(scenarios) || scenarios.some(x => !x || typeof x !== 'object' || !x.scenario || typeof x.scenario !== 'object'))) {
+      return res.status(400).json({ error: 'scenarios must be an array of {label, scenario} objects' });
+    }
+    const list = (scenarios && scenarios.length ? scenarios : [
+      { label: 'Current', scenario: { tempRise: 0, rainChange: 0, forestLoss: 0, fire: 0, flood: 0, encroachment: 0 } },
+      { label: 'Moderate', scenario: { tempRise: 1.5, rainChange: -15, forestLoss: 15, fire: 5, flood: 5, encroachment: 5 } },
+      { label: 'Demo', scenario: { tempRise: 3, rainChange: -30, forestLoss: 40, fire: 10, flood: 0, encroachment: 10 } },
+      { label: 'Severe', scenario: { tempRise: 4, rainChange: -45, forestLoss: 55, fire: 30, flood: 15, encroachment: 25 } }
+    ]).map(s => ({ label: s.label, scenario: scenarioOf({ ...s.scenario, temp_rise: s.scenario.temp_rise }) }));
+    res.json({ species, habitat, comparisons: detector.compareScenarios(species, habitat, list) });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/report', (req, res) => {
+  try {
+    const out = predictPayload(req.body || {});
+    const format = (req.body && req.body.format) || 'text';
+    if (!['text', 'json', 'csv'].includes(format)) {
+      return res.status(400).json({ error: 'format must be text, json or csv' });
+    }
+    if (format === 'json') return res.json(out);
+    if (format === 'csv') {
+      const rows = [['rank', 'habitat', 'region', 'match_pct', 'risk_score', 'status'],
+        ...out.alternatives.map((a, i) => [i + 1, a.habitat, a.region, a.matchPct, a.riskScore, a.status])];
+      return res.type('text/csv').set('Content-Disposition', 'attachment; filename="wild-escape-alternatives.csv"').send(rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n'));
+    }
+    const s = out.scenario;
+    res.type('text/plain').set('Content-Disposition', 'attachment; filename="wild-escape-ranger-handout.txt"').send([
+      'WILD ESCAPE — RANGER HANDOUT', 'Team Stallion · Nepal Conservation Intelligence', 'Generated: ' + new Date().toISOString().slice(0, 10), '',
+      `Species: ${out.species} (${out.scientific_name})`, `Habitat: ${out.habitat}, ${out.region}`,
+      `Status: ${out.status} · Risk score: ${out.risk_score}/100 (simulated scenario)`,
+      `Scenario: +${s.tempRise}°C, rainfall ${s.rainChange}%, forest loss ${s.forestLoss}%, fire ${s.fire}%, flood ${s.flood}%, encroachment ${s.encroachment}%`,
+      `Future climate: ${out.future_temp_c}°C, ${out.future_rain_mm} mm rainfall, ${out.future_forest_pct}% forest cover`, '',
+      out.explanation, '', 'Top alternative refuges:',
+      ...out.alternatives.slice(0, 4).map((a, i) => `${i + 1}. ${a.habitat} — ${a.matchPct}% match, ${a.status} (risk ${a.riskScore}/100)`),
+      '', 'Ranger actions:', ...out.ranger_actions.map(a => '- ' + a), '',
+      'Evidence: Nepal tree-cover loss 52,133 ha 2001–2024 (GFW); GBIF 1,142 occurrence points (records, not population).',
+      'Match % is a prototype suitability ranking, not survival probability. Decision support only — not an official alert.'
+    ].join('\n'));
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/chat', rateLimit, async (req, res) => {
+  const q = String((req.body || {}).question || '').slice(0, 2000);
+  if (!q.trim()) return res.status(400).json({ error: 'Question required' });
+  const out = await assistant.ask(q, String((req.body || {}).context || '').slice(0, 1000), (req.body || {}).history);
+  if (dbStatus === 'connected' && models) models.ChatLog.create({ question: q.slice(0, 300), provider: out.provider, offline: out.offline }).catch(() => {});
+  res.json(out);
+});
+app.use('/api', (req, res) => res.status(404).json({ error: 'Unknown API route' }));
+
+const clientDist = path.join(ROOT, 'client/dist');
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get('*', (req, res) => {
+    if (req.path.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(req.path)) {
+      return res.status(404).json({ error: 'Not found' });
+    }
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+  app.use((req, res) => res.status(404).json({ error: 'Not found' }));
+} else {
+  app.get('/', (req, res) => res.type('html').send('<h1>Wild Escape MERN API</h1><p>React build not found. Run <code>npm run build</code> then restart, or <code>npm run dev</code>.</p><p><a href="/api/health">/api/health</a></p>'));
+}
+const PORT = process.env.PORT || 5000;
+connectMongo().then(() => {
+  app.listen(PORT, () => console.log(`Wild Escape MERN server http://localhost:${PORT} (db: ${dbStatus})`));
+});
+module.exports = app;

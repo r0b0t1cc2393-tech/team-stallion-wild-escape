@@ -1,0 +1,14 @@
+{
+  "name": "wild-escape-mern",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Wild Escape — MERN stack Nepal conservation intelligence (Team Stallion)",
+  "scripts": {
+    "dev": "concurrently -n server,client \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "seed": "node server/seed.js",
+    "setup-keys": "node server/setup-keys.js"
+  },
+  "devDependencies": { "concurrently": "^9.1.0" }
+}

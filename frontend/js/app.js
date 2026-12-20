@@ -870,14 +870,16 @@
   }
   function renderNav() {
     var active = state.route === 'alternatives' || state.route === 'report' ? 'detector' : state.route;
+    var stitchPage = { home: 'stitch/home.html', detector: 'stitch/detector.html', map: 'stitch/map.html', board: 'stitch/board.html',
+      species: 'stitch/species.html', habitats: 'stitch/habitats.html', assistant: 'stitch/assistant.html', methodology: 'stitch/methodology.html' };
     document.getElementById('sideNav').innerHTML = NAV.map(function (n) {
-      return '<a class="nav-link ' + (active === n[0] ? 'active' : '') + '" href="#/' + n[0] + '" ' + (active === n[0] ? 'aria-current="page"' : '') + '>' +
+      return '<a class="nav-link ' + (active === n[0] ? 'active' : '') + '" href="' + stitchPage[n[0]] + '" ' + (active === n[0] ? 'aria-current="page"' : '') + '>' +
         '<span class="nav-icon"><i data-lucide="' + n[2] + '"></i></span><span class="nav-label">' + n[1] + '</span></a>';
-    }).join('') + '<a class="nav-link ' + (state.route === 'alternatives' ? 'active' : '') + '" href="#/alternatives"><span class="nav-icon"><i data-lucide="compass"></i></span><span class="nav-label">Alternatives</span></a>' +
-      '<a class="nav-link ' + (state.route === 'report' ? 'active' : '') + '" href="#/report"><span class="nav-icon"><i data-lucide="file-down"></i></span><span class="nav-label">Reports</span></a>';
+    }).join('') + '<a class="nav-link ' + (state.route === 'alternatives' ? 'active' : '') + '" href="stitch/alternatives.html"><span class="nav-icon"><i data-lucide="compass"></i></span><span class="nav-label">Alternatives</span></a>' +
+      '<a class="nav-link ' + (state.route === 'report' ? 'active' : '') + '" href="stitch/report.html"><span class="nav-icon"><i data-lucide="file-down"></i></span><span class="nav-label">Reports</span></a>';
     var bottom = [['home', 'Home', 'house'], ['detector', 'Detector', 'radar'], ['map', 'Map', 'map'], ['board', 'Board', 'layout-grid'], ['assistant', 'Assistant', 'message-circle-question']];
     document.getElementById('bottomNav').innerHTML = bottom.map(function (n) {
-      return '<a class="bottom-link ' + (active === n[0] ? 'active' : '') + '" href="#/' + n[0] + '"><i data-lucide="' + n[2] + '"></i><span>' + n[1] + '</span></a>';
+      return '<a class="bottom-link ' + (active === n[0] ? 'active' : '') + '" href="' + stitchPage[n[0]] + '"><i data-lucide="' + n[2] + '"></i><span>' + n[1] + '</span></a>';
     }).join('');
     document.getElementById('topbarTitle').textContent = TITLES[state.route] || 'Wild Escape';
   }

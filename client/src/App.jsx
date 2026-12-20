@@ -1,0 +1,1345 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import L from 'leaflet';
+import Chart from 'chart.js/auto';
+import OFFLINE from './offline-data.json';
+import DISTRICTS_SIMPLIFIED from './nepal-districts-simplified.json';
+import createDetector from './detector.js';
+
+const detector = createDetector(OFFLINE);
+const DEMO = { tempRise: 3, rainChange: -30, forestLoss: 40, fire: 10, flood: 0, encroachment: 10 };
+const PRESETS = {
+  Current: { tempRise: 0, rainChange: 0, forestLoss: 0, fire: 0, flood: 0, encroachment: 0 },
+  Moderate: { tempRise: 1.5, rainChange: -15, forestLoss: 15, fire: 5, flood: 5, encroachment: 5 },
+  Demo: DEMO,
+  Severe: { tempRise: 4, rainChange: -45, forestLoss: 55, fire: 30, flood: 15, encroachment: 25 }
+};
+const SPECIES_IMG = {
+  'Red Panda': 'assets/img-0f59571b.webp', 'Bengal Tiger': 'assets/img-914126f0.webp',
+  'Greater One-horned Rhino': 'assets/img-6aba8c2e.webp', 'Asian Elephant': 'assets/img-73882d9c.webp',
+  'Snow Leopard': 'assets/img-5c634f81.webp', 'Gharial': 'assets/img-d9b72d5a.webp'
+};
+const HABITAT_IMG = {
+  'Langtang National Park': 'assets/img-73aebae5.webp', 'Makalu Barun National Park': 'assets/img-00597a29.webp',
+  'Sagarmatha National Park': 'assets/img-3c29e517.webp', 'Kanchenjunga Conservation Area': 'assets/img-bbe590c4.webp',
+  'Annapurna Conservation Area': 'assets/img-2d21bdca.webp', 'Chitwan National Park': 'assets/img-7bbc98f7.webp',
+  'Bardia National Park': 'assets/img-73882d9c.webp', 'Shuklaphanta National Park': 'assets/img-914126f0.webp',
+  'Parsa National Park': 'assets/img-d9b72d5a.webp', 'Banke National Park': 'assets/img-0f59571b.webp',
+  'Koshi Tappu Wildlife Reserve': 'assets/img-6aba8c2e.webp', 'Manaslu Conservation Area': 'assets/img-5c634f81.webp',
+  'Shey Phoksundo National Park': 'assets/img-8496f9cd.webp'
+};
+const FALLBACK_IMGS = Object.values(HABITAT_IMG);
+const habImg = (name, i = 0) => HABITAT_IMG[name] || FALLBACK_IMGS[i % FALLBACK_IMGS.length];
+const fmt = n => Number(n).toLocaleString('en-US');
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const statusClass = s => 'status status-' + s.toLowerCase();
+const stressColor = v => v >= 70 ? 'var(--critical)' : v >= 45 ? 'var(--warning)' : 'var(--safe)';
+
+const ICONS = {
+  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  detector: '<path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+  paw: '<circle cx="6" cy="9" r="2"/><circle cx="11" cy="5.5" r="2"/><circle cx="16.5" cy="7" r="2"/><path d="M12 12c3.2 0 6 2.6 6 5.2 0 1.9-1.5 3-3.4 2.6-1.6-.4-3.6-.4-5.2 0C7.5 20.2 6 19.1 6 17.2 6 14.6 8.8 12 12 12z"/>',
+  trees: '<path d="M12 2 7 9h3l-4 6h5v7h2v-7h5l-4-6h3z"/>',
+  board: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>',
+  flask: '<path d="M10 2v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 8V2"/><path d="M8.5 2h7M7 15h10"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  download: '<path d="M12 3v12M6.5 10.5 12 16l5.5-5.5"/><path d="M4 21h16"/>',
+  print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  shield: '<path d="M12 2 4 5v6c0 5 3.4 8.7 8 11 4.6-2.3 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/>',
+  mountain: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'
+};
+const Icon = ({ name, size = 19 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+    dangerouslySetInnerHTML={{ __html: ICONS[name] || '' }} />
+);
+const NAV = [
+  ['home', 'Home', 'home'], ['detector', 'Detector', 'detector'], ['alternatives', 'Alternatives', 'compass'],
+  ['map', 'Map', 'map'], ['species', 'Species', 'paw'], ['habitats', 'Habitats', 'trees'],
+  ['board', 'Discovery Board', 'board'], ['assistant', 'Assistant', 'chat'],
+  ['methodology', 'Methodology', 'flask'], ['report', 'Report', 'file']
+];
+function store(key, fallback) {
+  try { const v = localStorage.getItem('wild-escape:' + key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+function save(key, value) { try { localStorage.setItem('wild-escape:' + key, JSON.stringify(value)); } catch (e) {} }
+async function api(path, options) {
+  const res = await fetch(path, options);
+  if (!res.ok) throw new Error('API ' + res.status);
+  return res;
+}
+
+function normalizeResult(d) {
+  if (!d) return null;
+  return {
+    species: d.species, habitat: d.habitat, region: d.region, status: d.status,
+    riskScore: d.risk_score != null ? d.risk_score : d.riskScore,
+    futureTempC: d.future_temp_c != null ? d.future_temp_c : d.futureTempC,
+    futureRainMm: d.future_rain_mm != null ? d.future_rain_mm : d.futureRainMm,
+    futureForestPct: d.future_forest_pct != null ? d.future_forest_pct : d.futureForestPct,
+    current: d.current ? {
+      tempC: d.current.temp_c != null ? d.current.temp_c : d.current.tempC,
+      rainMm: d.current.rain_mm != null ? d.current.rain_mm : d.current.rainMm,
+      forestPct: d.current.forest_pct != null ? d.current.forest_pct : d.current.forestPct
+    } : null,
+    stressBreakdown: d.stress_breakdown || d.stressBreakdown || [],
+    reasons: d.reasons || [], actions: d.ranger_actions || d.actions || [],
+    explanation: d.explanation || ''
+  };
+}
+const normalizeAlt = a => ({
+  habitat: a.habitat, region: a.region, matchPct: a.match_pct != null ? a.match_pct : a.matchPct,
+  riskScore: a.risk_score != null ? a.risk_score : a.riskScore, status: a.status,
+  knownHabitat: a.known_habitat != null ? a.known_habitat : a.knownHabitat,
+  elevationM: a.elevation_m != null ? a.elevation_m : a.elevationM,
+  areaKm2: a.area_km2 != null ? a.area_km2 : a.areaKm2,
+  lat: a.lat, lon: a.lon, explanation: a.explanation || ''
+});
+async function runPredict(state) {
+  const s = state.scenario;
+  try {
+    const res = await api('/api/predict', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ species: state.species, habitat: state.habitat, temp_rise: s.tempRise, rain_change: s.rainChange, forest_loss: s.forestLoss, fire: s.fire, flood: s.flood, encroachment: s.encroachment })
+    });
+    const d = await res.json();
+    return { result: normalizeResult(d), alternatives: (d.alternatives || []).map(normalizeAlt), source: 'Express API' };
+  } catch (e) {
+    const r = detector.predict(state.species, state.habitat, s);
+    return { result: normalizeResult(r), alternatives: detector.alternatives(state.species, state.habitat, s, 6).map(normalizeAlt), source: 'Offline detector (local)' };
+  }
+}
+function offlineChat(question, state) {
+  const q = String(question || '').toLowerCase();
+  const nepali = /[\u0900-\u097F]/.test(q);
+  const roman = /\b(kina|cha|chha|kasari|kati|jangal|harayo|nepalma|garne|ramro)\b/.test(q);
+  const r = state.result, alt = state.alternatives && state.alternatives[0];
+  if (/forest|jangal|deforest|जङ्गल/.test(q)) {
+    if (nepali) return 'नेपालमा २००१–२०२४ मा ५२,१३३ हेक्टर रूख आवरण हरायो (Global Forest Watch)। कृषि कारणले २३,३२० हेक्टर र डढेलोले ४,८४५ हेक्टर।';
+    if (roman) return 'Nepalma 2001–2024 ma 52,133 hectare tree cover harayo (Global Forest Watch). Agriculture bata 23,320 ha, wildfire bata 4,845 ha. Tree cover loss bhaneko sadhai deforestation hoina.';
+    return 'Nepal lost 52,133 hectares of tree cover from 2001 to 2024 (Global Forest Watch): 23,320 ha agriculture-driven, 4,845 ha wildfire-driven, peak 2009 at 5,028 ha. Tree cover loss is not automatically deforestation.';
+  }
+  if (/warm|temperature|climate|तापक्रम/.test(q)) return 'Nepal temperature anomaly: −0.02°C in 2001, +0.87°C in 2024, +0.96°C in 2025 (Our World in Data). Sagarmatha warming about +0.22°C/decade (NASA POWER). Correlation with wildfire loss r = 0.49 — not proof of causation.';
+  if (r && /critical|kina|why|किन/.test(q)) {
+    if (roman) return state.species + ' ' + state.habitat + ' ma ' + r.status + ' cha, risk ' + r.riskScore + '/100 yo simulated scenario ma.' + (alt ? ' Best alternative ' + alt.habitat + ' ho, ' + alt.matchPct + '% match (' + alt.status + ').' : '');
+    if (nepali) return state.species + ' ' + state.habitat + ' मा ' + r.status + ' छ, जोखिम ' + r.riskScore + '/100।' + (alt ? ' उत्तम विकल्प ' + alt.habitat + ', ' + alt.matchPct + '% म्याच।' : '');
+    return r.explanation;
+  }
+  if (alt && /alternative|makalu|refuge|suitable|ramro/.test(q)) return alt.habitat + ' ranks first: ' + alt.matchPct + '% match, ' + alt.status + ' (risk ' + alt.riskScore + '/100) for ' + state.species + ' under the same scenario. Match is a prototype suitability ranking, not survival probability.';
+  if (/match|risk score|difference/.test(q)) return 'Risk score 0–100 measures ecological stress: SAFE <45, WARNING 45–69, CRITICAL ≥70. Match % ranks alternative habitats by suitability under the same scenario — prototype ranking, not survival probability.';
+  if (/how|model|formula|method/.test(q)) return 'Risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water + 0.10·elevation + 0.10·threats + 0.12·scenario intensity, with hard ecological limits. Prototype accuracy 91.89%, not field-validated.';
+  if (/red panda/.test(q)) return 'Red Panda (Endangered): cool bamboo forest 2,200–4,300 m, ≥1,500 mm rain, ≥45% forest in our prototype profile. GBIF Nepal records: 35 (records, not population).';
+  if (/tiger/.test(q)) return 'Bengal Tiger (Endangered), Terai parks Chitwan/Bardia/Parsa/Banke/Shuklaphanta. GBIF Nepal records: 316.';
+  if (/snow leopard/.test(q)) return 'Snow Leopard (Vulnerable), above 3,000 m. GBIF Nepal records: 12 — hard to observe, not a population count.';
+  if (/data|source|dataset/.test(q)) return 'Sources: GFW/OWID forest loss, FAO forest share, GBIF 1,142 points, NASA POWER, geoBoundaries 75 districts. WDPA/ICIMOD/WorldClim pending, marked unavailable. See Methodology.';
+  if (/ranger|action|protect|garne/.test(q)) return 'CRITICAL ranger actions: alert team, protect corridor, prepare alternative-habitat plan, increase patrols, monitor weekly. Report page makes a printable handout.';
+  return 'Ask me about the current result, alternatives, forest loss, warming, species or methodology — English, Roman Nepali or Devanagari. Try "red panda kina critical cha?"';
+}
+
+function SectionHead({ num, title, sub, action }) {
+  return (
+    <div className="section-head">
+      <div>
+        {num && <div className="num-label">{num}</div>}
+        <h2>{title}</h2>
+        {sub && <p>{sub}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+function RiskRing({ score, status }) {
+  const r = 64, c = 2 * Math.PI * r;
+  const color = status === 'CRITICAL' ? 'var(--critical)' : status === 'WARNING' ? 'var(--warning)' : 'var(--safe)';
+  return (
+    <div className="ring" role="img" aria-label={'Risk score ' + score + ' of 100, ' + status}>
+      <svg width="148" height="148">
+        <circle className="ring-bg" cx="74" cy="74" r={r} fill="none" strokeWidth="13" />
+        <circle className="ring-fg" cx="74" cy="74" r={r} fill="none" stroke={color} strokeWidth="13"
+          strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
+      </svg>
+      <div className="ring-center"><span className="score">{score}</span><small>/ 100 RISK</small></div>
+    </div>
+  );
+}
+function StressBars({ items }) {
+  return (
+    <div className="stress">
+      {items.map(it => (
+        <div className="stress-row" key={it.key || it.factor}>
+          <div className="stress-top"><strong>{it.factor}</strong><span>{Math.round(it.stress)} · weight {it.weight}</span></div>
+          <div className="stress-bar"><div className="stress-fill" style={{ width: Math.min(100, it.stress) + '%', background: stressColor(it.stress) }} /></div>
+          {it.explanation && <small>{it.explanation}</small>}
+        </div>
+      ))}
+    </div>
+  );
+}
+function ChartBox({ id, type, data, options }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!ref.current || !window.Chart && !Chart) return;
+    const chart = new Chart(ref.current, { type, data, options });
+    return () => chart.destroy();
+  }, [JSON.stringify(data)]);
+  return <div className="chart-box"><canvas ref={ref} id={id} aria-label="Data chart" /></div>;
+}
+const chartOpts = (unit) => {
+  const dark = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
+  const tick = dark ? '#9DB2C0' : '#5B6771';
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmt(c.parsed.y) + ' ' + unit } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: tick, maxTicksLimit: 8, font: { family: 'Inter', size: 11 } } },
+      y: { grid: { color: dark ? 'rgba(157,178,192,.16)' : 'rgba(104,115,125,.14)' }, ticks: { color: tick, font: { family: 'Inter', size: 11 } } }
+    }
+  };
+};
+
+function Home({ state, setState, go, stats }) {
+  const r = state.result, alt = state.alternatives[0];
+  const featured = ['Langtang National Park', 'Makalu Barun National Park', 'Chitwan National Park']
+    .map(n => OFFLINE.habitats.find(h => h.name === n)).filter(Boolean);
+  return (
+    <div className="fade-in">
+      <section className="hero">
+        <div className="hero-copy">
+          <div className="eyebrow">Nepal Conservation Intelligence</div>
+          <h1>Explore Nepal's <em>Living Wilderness</em></h1>
+          <p className="lede">Wild Escape combines curated protected-area profiles, GBIF biodiversity records and climate stress modelling to detect vulnerable habitats — and discover climate-resilient refuges across Nepal.</p>
+          <div className="card insight-card">
+            <div className="insight-top">
+              <span className="chip chip-source">Derived Indicator · GFW &amp; curated profiles</span>
+              {r && <span className={statusClass(r.status)}>{r.status} · {r.riskScore}</span>}
+            </div>
+            <h3>Eastern &amp; Central Montane Shift</h3>
+            <p>Under +3°C warming and −30% monsoon rainfall, mid-elevation bamboo corridors in Langtang face acute desiccation, shifting optimal Red Panda suitability eastward toward Makalu Barun.</p>
+            <a href="#/detector">Inspect Langtang simulation <Icon name="arrow" size={15} /></a>
+          </div>
+          <div className="hero-actions">
+            <a className="btn btn-primary" href="#/detector">Run Habitat Detector</a>
+            <a className="btn btn-ghost" href="#/map">Open Nepal Map</a>
+          </div>
+        </div>
+        <div>
+          <div className="hero-photo">
+            <img src={habImg('Langtang National Park')} alt="Langtang National Park Himalayan valley" />
+            <span className="hero-chip left">Rasuwa &amp; Nuwakot · Central Himalaya</span>
+            <span className="hero-chip right">6°C mean · 1,800 mm/yr · 3,200 m</span>
+            <div className="hero-caption">
+              <div><span className="hand">Protect the wild</span><h2>Langtang National Park</h2></div>
+              <a className="btn" href="#/habitats/langtang-national-park">Explore Habitat</a>
+            </div>
+          </div>
+          <div className="hero-thumbs">
+            {[['Makalu Barun National Park', '86% Match · SAFE'], ['Sagarmatha National Park', 'High Alpine'], ['Chitwan National Park', 'Terai Floodplain']].map(([n, s], i) => (
+              <a className="hero-thumb" key={n} href={'#/habitats/' + slug(n)}>
+                <img src={habImg(n, i)} alt={n} />
+                <span><strong>{n.replace(' National Park', '')}</strong><small>{s}</small></span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="stat-band" aria-label="Evidence statistics">
+        {[
+          ['Observed · Global Forest Watch', fmt(stats.tree_cover_loss_ha_2001_2024) + ' ha', 'Nepal tree-cover loss 2001–2024; peak 2009 at 5,028 ha'],
+          ['Curated · IUCN & DNPWC', '6', 'Focal Nepal species with thermal & canopy thresholds'],
+          ['Curated · Protected Areas', '13', 'Nepal habitat profiles across Terai to High Himalaya'],
+          ['Observed · GBIF Occurrences', fmt(stats.species_points), 'Historical occurrence points (records, not population size)']
+        ].map(([src, big, p]) => (
+          <div className="card stat-card" key={src}><span className="chip chip-source">{src}</span><div className="big">{big}</div><p>{p}</p></div>
+        ))}
+      </section>
+
+      <SectionHead num="01 · Quick Detector" title="Launch a habitat simulation" sub="Pick a species, habitat and scenario. The full Detector shows stress breakdown, future climate and ranger actions." />
+      <div className="quick-grid">
+        <div className="card quick-card">
+          <div className="panel-head"><h3>Quick Detector Launch</h3><span className="chip chip-source">Simulated scenario</span></div>
+          <div className="field-grid">
+            <label className="field">Species
+              <select value={state.species} onChange={e => setState({ species: e.target.value })}>
+                {OFFLINE.species.map(s => <option key={s.name}>{s.name}</option>)}
+              </select></label>
+            <label className="field">Habitat
+              <select value={state.habitat} onChange={e => setState({ habitat: e.target.value })}>
+                {OFFLINE.habitats.map(h => <option key={h.name}>{h.name}</option>)}
+              </select></label>
+            <label className="field">Preset
+              <select value={state.preset} onChange={e => PRESETS[e.target.value] && setState({ preset: e.target.value, scenario: { ...PRESETS[e.target.value] } })}>
+                {Object.keys(PRESETS).map(p => <option key={p} value={p}>{p}{p === 'Demo' ? ' (+3°C / −30%)' : ''}</option>)}
+                <option value="Custom">Custom</option>
+              </select></label>
+          </div>
+          <a className="btn btn-primary" href="#/detector" style={{ width: '100%' }}><Icon name="detector" /> Run Detector</a>
+        </div>
+        <div className="card quick-card">
+          <div className="panel-head"><h3>Locked demo result</h3><span className="chip chip-source">Simulated · Red Panda</span></div>
+          {r ? (
+            <div className="demo-result">
+              <span className="score">{r.riskScore}</span>
+              <div>
+                <span className={statusClass(r.status)}>{r.status}</span>
+                <p>{state.species} in {state.habitat}. {alt && <>Top refuge: <strong>{alt.habitat}</strong>, {alt.matchPct}% match ({alt.status}).</>}</p>
+                <a href="#/alternatives">See ranked alternatives</a>
+              </div>
+            </div>
+          ) : <div className="skeleton" />}
+        </div>
+      </div>
+
+      <SectionHead num="02 · Featured Habitats" title="From Terai floodplain to high Himalaya" sub="Thirteen curated Nepal habitat profiles with elevation, climate, forest cover and threat scores."
+        action={<a className="btn btn-ghost btn-sm" href="#/habitats">All 13 habitats</a>} />
+      <div className="habitat-mosaic">
+        {featured.map((h, i) => (
+          <a className={'hab-card' + (i === 0 ? ' tall' : '')} key={h.name} href={'#/habitats/' + slug(h.name)}>
+            <img src={habImg(h.name, i)} alt={h.name} />
+            <span className="chip">{h.region}</span>
+            <div className="hab-card-body"><h3>{h.name}</h3>
+              <p>{fmt(h.elevationM)} m · {h.meanTempC}°C mean · {fmt(h.rainfallMm)} mm rain · {h.forestCoverPct}% forest</p></div>
+          </a>
+        ))}
+      </div>
+
+      <SectionHead num="03 · Focal Species" title="Six species, one climate question" sub="GBIF Nepal occurrence records shown honestly — records are evidence of presence, not population size."
+        action={<a className="btn btn-ghost btn-sm" href="#/species">Species explorer</a>} />
+      <div className="species-strip">
+        {OFFLINE.species.map(s => (
+          <a className="species-mini" key={s.name} href={'#/species/' + slug(s.name)}>
+            <img src={SPECIES_IMG[s.name]} alt={s.name} />
+            <div><strong>{s.name}</strong><small>{s.scientificName}</small><br />
+              <span className={'iucn' + (s.iucnStatus === 'Vulnerable' ? ' vu' : '')}>{s.iucnStatus}</span>
+              <small style={{ display: 'block', marginTop: 7, fontStyle: 'normal' }}>{fmt(s.gbifNepalRecords)} GBIF records</small></div>
+          </a>
+        ))}
+      </div>
+
+      <SectionHead num="04 · Evidence" title="What the real data says" sub="Observed series from Global Forest Watch and Our World in Data — no invented statistics." />
+      <div className="chart-grid">
+        <div className="card panel">
+          <div className="panel-head"><div><h3>Tree-cover loss, Nepal</h3><p>52,133 ha lost 2001–2024 · agriculture 23,320 ha · wildfire 4,845 ha</p></div><span className="chip chip-source">Observed · GFW</span></div>
+          <ChartBox id="forestChart" type="bar" options={chartOpts('ha')}
+            data={{ labels: OFFLINE.treeCoverLoss.map(d => d.year), datasets: [{ data: OFFLINE.treeCoverLoss.map(d => d.hectares), backgroundColor: OFFLINE.treeCoverLoss.map(d => d.year === 2009 ? '#C94C4C' : '#426B50'), borderRadius: 5 }] }} />
+        </div>
+        <div className="card panel">
+          <div className="panel-head"><div><h3>Temperature anomaly</h3><p>−0.02°C in 2001 → +0.87°C in 2024 → +0.96°C in 2025</p></div><span className="chip chip-source">Observed · OWID</span></div>
+          <ChartBox id="tempChart" type="line" options={chartOpts('°C')}
+            data={{ labels: OFFLINE.temperatureAnomaly.map(d => d.year), datasets: [{ data: OFFLINE.temperatureAnomaly.map(d => d.anomalyC), borderColor: '#C94C4C', backgroundColor: 'rgba(201,76,76,.14)', fill: true, tension: .35, pointRadius: 2.5 }] }} />
+        </div>
+      </div>
+
+      <SectionHead num="05 · How It Works" title="Understand. Discover. Protect." />
+      <div className="steps">
+        {[['01', 'Detect the risk', 'Choose species + habitat, set a climate scenario, and Detector AI scores seven ecological stresses with hard limits.'],
+          ['02', 'Discover the refuge', 'Alternative Finder ranks safer Nepal habitats under the same scenario and compares them side by side on the real Nepal map.'],
+          ['03', 'Protect the wild', 'Ranger actions, a bilingual Assistant and a printable handout turn the simulation into a field-ready plan.']]
+          .map(([n, t, p]) => <div className="card step" key={n}><div className="step-num">{n}</div><h3>{t}</h3><p>{p}</p></div>)}
+      </div>
+      <div className="story-band">
+        <div className="card story">
+          <span className="eyebrow">Why it matters</span>
+          <h3>Habitat moves uphill. Species cannot always follow.</h3>
+          <p>Warming compresses cool bamboo forest in Langtang while eastern refuges like Makalu Barun stay suitable longer. Wild Escape makes that shift visible before it becomes irreversible.</p>
+          <a className="btn" style={{ background: '#fff', color: '#103A5C' }} href="#/alternatives">Find the refuge</a>
+        </div>
+        <div className="card panel">
+          <span className="eyebrow">Honest by design</span>
+          <h3 style={{ margin: '10px 0' }}>Observed, derived, prototype, simulated — labelled.</h3>
+          <p style={{ color: 'var(--muted)', margin: 0 }}>GBIF records are not population. Match % is not survival probability. Pending datasets (WDPA, ICIMOD, WorldClim) are marked unavailable, never invented.</p>
+          <p style={{ marginTop: 14 }}><a href="#/methodology">Read methodology &amp; datasets</a></p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const SLIDERS = [
+  ['tempRise', 'Temperature rise', 0, 4, 0.1, v => '+' + v + '°C', 'Added to habitat mean temperature'],
+  ['rainChange', 'Rainfall change', -50, 20, 1, v => v + '%', 'Monsoon rainfall shift vs today'],
+  ['forestLoss', 'Forest loss', 0, 60, 1, v => v + '%', 'Share of current forest cover lost'],
+  ['fire', 'Fire pressure', 0, 50, 1, v => '+' + v + '%', 'Extra wildfire pressure score'],
+  ['flood', 'Flood pressure', 0, 50, 1, v => '+' + v + '%', 'Extra flood pressure score'],
+  ['encroachment', 'Encroachment', 0, 50, 1, v => '+' + v + '%', 'Human encroachment pressure']
+];
+function Detector({ state, setState, analyze, busy, toast }) {
+  const r = state.result, alt = state.alternatives[0];
+  const setScenario = (k, v) => setState({ scenario: { ...state.scenario, [k]: Number(v) }, preset: 'Custom' });
+  return (
+    <div className="fade-in">
+      <div className="page-head">
+        <div className="eyebrow">Detector AI · Simulated scenario</div>
+        <h1>Habitat Detector</h1>
+        <p className="lede">Seven ecological stresses, hard ecological limits, one honest risk score. Demo locked: Red Panda + Langtang at +3°C / −30% rain = CRITICAL 72.</p>
+      </div>
+      <div className="detector-grid">
+        <div>
+          <section className="card detector-step">
+            <div className="num-label">01 · Species</div><h2>Choose the species</h2>
+            <p className="sub">Prototype climate tolerances from curated IUCN/DNPWC profiles.</p>
+            <div className="pick-grid">
+              {OFFLINE.species.map(s => (
+                <button type="button" key={s.name} className={'pick' + (state.species === s.name ? ' selected' : '')}
+                  onClick={() => setState({ species: s.name })} aria-pressed={state.species === s.name}>
+                  <img src={SPECIES_IMG[s.name]} alt={s.name} />
+                  <span className="check"><Icon name="check" size={14} /></span>
+                  <div><strong>{s.name}</strong><small>{s.iucnStatus} · {fmt(s.gbifNepalRecords)} GBIF records</small></div>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="card detector-step">
+            <div className="num-label">02 · Habitat</div><h2>Choose the habitat</h2>
+            <p className="sub">Thirteen Nepal protected-area profiles, Terai to high Himalaya.</p>
+            <div className="hab-pick-grid">
+              {OFFLINE.habitats.map(h => (
+                <button type="button" key={h.name} className={'hab-pick' + (state.habitat === h.name ? ' selected' : '')}
+                  onClick={() => setState({ habitat: h.name })} aria-pressed={state.habitat === h.name}>
+                  <strong>{h.name}</strong><small>{h.region} · {fmt(h.elevationM)} m</small>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="card detector-step">
+            <div className="num-label">03 · Scenario</div><h2>Set the climate future</h2>
+            <p className="sub">A user simulation, not a forecast. Presets or fine-tune each pressure.</p>
+            <div className="preset-row">
+              {Object.keys(PRESETS).map(p => (
+                <button type="button" key={p} className={'preset' + (state.preset === p ? ' active' : '')}
+                  onClick={() => setState({ preset: p, scenario: { ...PRESETS[p] } })}>{p}</button>
+              ))}
+            </div>
+            <div className="slider-list">
+              {SLIDERS.map(([key, label, min, max, step, format, hint]) => {
+                const v = state.scenario[key];
+                return (
+                  <div className="slider-field" key={key}>
+                    <label htmlFor={'sl-' + key}>{label}<span className="val">{format(v)}</span></label>
+                    <input id={'sl-' + key} type="range" min={min} max={max} step={step} value={v}
+                      style={{ '--fill': ((v - min) / (max - min) * 100) + '%' }}
+                      onChange={e => setScenario(key, e.target.value)} />
+                    <small>{hint}</small>
+                  </div>
+                );
+              })}
+            </div>
+            <button type="button" className="btn btn-primary" style={{ width: '100%', marginTop: 22, padding: 15 }}
+              disabled={busy} onClick={() => analyze(true)}>
+              <Icon name="detector" /> {busy ? 'Simulating ecological stress…' : 'Analyze Habitat'}
+            </button>
+          </section>
+        </div>
+        <aside className="card result-panel" aria-live="polite">
+          <div className="panel-head"><h3>Risk verdict</h3><span className="chip chip-source">Simulated</span></div>
+          {r ? (<>
+            <div className="ring-wrap">
+              <RiskRing score={r.riskScore} status={r.status} />
+              <div>
+                <span className={statusClass(r.status)}>{r.status}</span>
+                <div className="result-title">{state.species} in {state.habitat.replace(' National Park', ' NP')}</div>
+                <p className="result-explain">{r.explanation}</p>
+              </div>
+            </div>
+            {r.current && (
+              <div className="climate-compare">
+                <div className="climate-box"><h4>Current climate</h4>
+                  <div className="row"><span>Temperature</span><strong>{r.current.tempC}°C</strong></div>
+                  <div className="row"><span>Rainfall</span><strong>{fmt(r.current.rainMm)} mm</strong></div>
+                  <div className="row"><span>Forest cover</span><strong>{r.current.forestPct}%</strong></div></div>
+                <div className="climate-box future"><h4>Future scenario</h4>
+                  <div className="row"><span>Temperature</span><strong>{r.futureTempC}°C</strong></div>
+                  <div className="row"><span>Rainfall</span><strong>{fmt(r.futureRainMm)} mm</strong></div>
+                  <div className="row"><span>Forest cover</span><strong>{r.futureForestPct}%</strong></div></div>
+              </div>
+            )}
+            <h3 style={{ fontSize: 19, marginBottom: 12 }}>Stress breakdown</h3>
+            <StressBars items={r.stressBreakdown} />
+            <h3 style={{ fontSize: 19, margin: '20px 0 4px' }}>Ranger actions</h3>
+            <ul className="action-list">
+              {r.actions.map(a => <li key={a}><Icon name="shield" size={18} /><span>{a}</span></li>)}
+            </ul>
+            {alt && (
+              <div className="alt-highlight">
+                <img src={habImg(alt.habitat)} alt={alt.habitat} />
+                <div><small>Top alternative refuge</small><strong>{alt.habitat}</strong><small>{alt.status} · risk {alt.riskScore}/100</small></div>
+                <span className="match">{alt.matchPct}%</span>
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+              <a className="btn btn-navy btn-sm" href="#/alternatives">All alternatives</a>
+              <a className="btn btn-ghost btn-sm" href="#/report">Ranger report</a>
+              <a className="btn btn-ghost btn-sm" href="#/assistant">Ask Assistant</a>
+            </div>
+            <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 14 }}>Source: {state.resultSource}. Match % is a prototype suitability ranking, not survival probability.</p>
+          </>) : <div className="skeleton" />}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Alternatives({ state, setState, go }) {
+  const alts = state.alternatives.slice(0, 4);
+  const current = state.result;
+  return (
+    <div className="fade-in">
+      <div className="page-head">
+        <div className="eyebrow">Alternative Finder · Same scenario</div>
+        <h1>Discover the Refuge</h1>
+        <p className="lede">Safer Nepal habitats for {state.species} under the identical climate scenario that makes {state.habitat} {current ? current.status + ' (' + current.riskScore + '/100)' : 'stressed'}.</p>
+      </div>
+      {alts.some(a => a.status === 'CRITICAL') && (
+        <div className="callout" style={{ marginBottom: 18 }}><strong>Read honestly:</strong> only refuges marked SAFE are safe under this scenario — lower-ranked habitats can still be CRITICAL, shown red so the ranking never oversells them.</div>
+      )}
+      <div className="alt-grid">
+        {alts.map((a, i) => (
+          <article className="card alt-card" key={a.habitat}>
+            <img src={habImg(a.habitat, i)} alt={a.habitat} />
+            <div className="alt-card-body">
+              <span className="alt-rank">Refuge #{i + 1} · {a.region}</span>
+              <h3>{a.habitat}</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="match-big" style={{ color: a.status === 'SAFE' ? 'var(--safe)' : a.status === 'WARNING' ? 'var(--warning)' : 'var(--critical)' }}>{a.matchPct}% <small>match</small></span>
+                <span className={statusClass(a.status)}>{a.status}</span>
+              </div>
+              <p>{a.explanation}</p>
+              <div className="meta-row">
+                <span className="chip">{fmt(a.elevationM)} m</span>
+                <span className="chip">{fmt(a.areaKm2)} km²</span>
+                {a.knownHabitat && <span className="chip">Known habitat</span>}
+              </div>
+              <div style={{ display: 'flex', gap: 9, marginTop: 8 }}>
+                <button type="button" className="btn btn-navy btn-sm" onClick={() => { setState({ habitat: a.habitat }); go('map'); }}>View on Map</button>
+                <a className="btn btn-ghost btn-sm" href={'#/habitats/' + slug(a.habitat)}>Profile</a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <SectionHead num="Comparison" title="Side by side, same future" sub="Risk and match computed by the same Detector AI formula for every habitat." />
+      <div className="card table-wrap">
+        <table className="data">
+          <thead><tr><th>Habitat</th><th>Region</th><th>Match</th><th>Risk</th><th>Status</th><th>Elevation</th><th>Area</th><th>Known habitat</th></tr></thead>
+          <tbody>
+            {state.alternatives.map(a => (
+              <tr key={a.habitat}>
+                <td><strong>{a.habitat}</strong></td><td>{a.region}</td>
+                <td><strong>{a.matchPct}%</strong></td><td>{a.riskScore}/100</td>
+                <td><span className={statusClass(a.status)}>{a.status}</span></td>
+                <td>{fmt(a.elevationM)} m</td><td>{fmt(a.areaKm2)} km²</td>
+                <td>{a.knownHabitat ? 'Yes' : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="callout"><strong>Honest caveat:</strong> match % is a prototype suitability ranking (risk + known-habitat evidence + elevation fit), not a probability that the species survives or migrates there. Corridors, prey, bamboo and human conflict decide real outcomes.</div>
+    </div>
+  );
+}
+
+function MapPage({ state, setState }) {
+  const [tab, setTab] = useState('data');
+  const [layers, setLayers] = useState({ districts: true, provinces: false, gbif: true, risk: true });
+  const [query, setQuery] = useState('');
+  const mapRef = useRef(null), leafletRef = useRef(null), layerRefs = useRef({});
+  const selected = OFFLINE.habitats.find(h => h.name === state.habitat) || OFFLINE.habitats[0];
+  const risks = useMemo(() => {
+    const out = {};
+    OFFLINE.habitats.forEach(h => { try { out[h.name] = detector.predict(state.species, h.name, state.scenario); } catch (e) {} });
+    return out;
+  }, [state.species, JSON.stringify(state.scenario)]);
+
+  useEffect(() => {
+    if (tab !== 'data' || !mapRef.current || leafletRef.current) return;
+    const map = L.map(mapRef.current, { scrollWheelZoom: true });
+    if (mapRef.current.clientWidth < 640) map.fitBounds([[26.3, 80.0], [30.5, 88.3]], { padding: [8, 8] });
+    else map.setView([28.2, 84.1], 7);
+    leafletRef.current = map;
+    const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors · Boundaries: geoBoundaries · Occurrences: GBIF', maxZoom: 12
+    });
+    tiles.on('tileerror', () => setTileMsg('Basemap tiles need internet — boundaries, GBIF points and risk markers still work offline.'));
+    tiles.addTo(map);
+    const addGeo = async (layer, style) => {
+      try {
+        const res = await api('/api/map/' + layer);
+        const gj = await res.json();
+        const l = L.geoJSON(gj, { style, pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 2.6, color: '#1B6FA8', weight: .8, fillColor: '#7FC3E8', fillOpacity: .75 }) });
+        layerRefs.current[layer] = l;
+        const on = layer === 'occurrences' ? layers.gbif : layers[layer];
+        if (on) {
+          l.addTo(map);
+          if (layer === 'occurrences' && layerRefs.current.gbifLocal && map.hasLayer(layerRefs.current.gbifLocal)) {
+            map.removeLayer(layerRefs.current.gbifLocal);
+          }
+        }
+      } catch (e) {
+        if (layer === 'districts') {
+          const l = L.geoJSON(DISTRICTS_SIMPLIFIED, { style });
+          layerRefs.current[layer] = l;
+          if (layers[layer]) l.addTo(map);
+        }
+      }
+    };
+    addGeo('districts', { color: '#82977A', weight: .7, fillColor: '#426B50', fillOpacity: .05 });
+    addGeo('provinces', { color: '#103A5C', weight: 1.4, fillOpacity: 0 });
+    addGeo('occurrences', {});
+    const riskLayer = L.layerGroup();
+    OFFLINE.habitats.forEach(h => {
+      const r = risks[h.name];
+      const color = !r ? '#68737D' : r.status === 'CRITICAL' ? '#C94C4C' : r.status === 'WARNING' ? '#D99A32' : '#347A58';
+      L.circleMarker([h.lat, h.lon], { radius: h.name === state.habitat ? 13 : 10, color: '#fff', weight: 2.5, fillColor: color, fillOpacity: .95 })
+        .bindPopup('<strong>' + h.name + '</strong><br>' + h.region + ' · ' + fmt(h.elevationM) + ' m<br>' +
+          (r ? state.species + ': <strong>' + r.status + ' ' + r.riskScore + '/100</strong> (simulated)' : ''))
+        .on('click', () => setState({ habitat: h.name }))
+        .bindTooltip(h.name.replace(' National Park', ' NP'), { permanent: h.name === state.habitat, direction: 'top', offset: [0, -12], className: 'map-selected-label' })
+        .addTo(riskLayer);
+    });
+    layerRefs.current.risk = riskLayer;
+    if (layers.risk) riskLayer.addTo(map);
+    const pts = L.layerGroup(OFFLINE.speciesPoints.map(p =>
+      L.circleMarker([p[0], p[1]], { radius: 2.4, color: '#1B6FA8', weight: .6, fillColor: '#7FC3E8', fillOpacity: .7 })));
+    layerRefs.current.gbifLocal = pts;
+    if (layers.gbif && !layerRefs.current.occurrences) pts.addTo(map);
+    return () => { map.remove(); leafletRef.current = null; layerRefs.current = {}; };
+  }, [tab]);
+
+  useEffect(() => {
+    const map = leafletRef.current; if (!map) return;
+    Object.entries({ districts: 'districts', provinces: 'provinces', risk: 'risk' }).forEach(([key, ref]) => {
+      const l = layerRefs.current[ref]; if (!l) return;
+      if (layers[key] && !map.hasLayer(l)) l.addTo(map);
+      if (!layers[key] && map.hasLayer(l)) map.removeLayer(l);
+    });
+    const occ = layerRefs.current.occurrences, local = layerRefs.current.gbifLocal;
+    if (layers.gbif) { if (occ && !map.hasLayer(occ)) occ.addTo(map); else if (!occ && local && !map.hasLayer(local)) local.addTo(map); }
+    else { if (occ && map.hasLayer(occ)) map.removeLayer(occ); if (local && map.hasLayer(local)) map.removeLayer(local); }
+  }, [layers]);
+
+  const [searchMsg, setSearchMsg] = useState('');
+  const [tileMsg, setTileMsg] = useState('');
+  const searchHabitat = () => {
+    const hit = OFFLINE.habitats.find(h => h.name.toLowerCase().includes(query.trim().toLowerCase()));
+    if (hit && query.trim()) {
+      setSearchMsg('');
+      setState({ habitat: hit.name });
+      if (leafletRef.current) leafletRef.current.flyTo([hit.lat, hit.lon], 9);
+    } else {
+      setSearchMsg('No habitat matches "' + query + '" — try Langtang, Chitwan or Makalu.');
+    }
+  };
+  const r = risks[selected.name];
+  const googleSrc = 'https://www.google.com/maps?q=' + encodeURIComponent(selected.name + ', Nepal') +
+    '&ll=' + selected.lat + ',' + selected.lon + '&z=10&output=embed';
+  return (
+    <div className="fade-in">
+      <div className="page-head">
+        <div className="eyebrow">Interactive Nepal Map · Real boundaries</div>
+        <h1>Nepal, mapped honestly</h1>
+        <p className="lede">Real geoBoundaries outline, 75 districts, 7 provinces, 1,142 GBIF occurrence points and habitat risk markers for {state.species}. Google Maps adds roads and terrain context.</p>
+      </div>
+      <div className="map-layout">
+        <div className="card map-card">
+          <div className="map-toolbar">
+            <div className="seg" role="tablist" aria-label="Map type">
+              <button type="button" className={tab === 'data' ? 'active' : ''} onClick={() => setTab('data')}>Data Map</button>
+              <button type="button" className={tab === 'google' ? 'active' : ''} onClick={() => setTab('google')}>Google Maps</button>
+            </div>
+            {tab === 'data' && [['districts', '75 Districts'], ['provinces', 'Provinces'], ['gbif', 'GBIF points'], ['risk', 'Risk markers']].map(([k, label]) => (
+              <button type="button" key={k} className={'layer-chip' + (layers[k] ? ' on' : '')}
+                onClick={() => setLayers({ ...layers, [k]: !layers[k] })} aria-pressed={layers[k]}>{label}</button>
+            ))}
+            <span style={{ flex: 1 }} />
+            <input type="search" placeholder="Search habitat…" value={query} style={{ width: 190, padding: '8px 13px', borderRadius: 999 }}
+              onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && searchHabitat()} aria-label="Search habitat" />
+            <button type="button" className="btn btn-ghost btn-sm" onClick={searchHabitat}>Find</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const m = leafletRef.current; if (!m) return; if (m.getSize().x < 640) m.fitBounds([[26.3, 80.0], [30.5, 88.3]], { padding: [8, 8] }); else m.setView([28.2, 84.1], 7); }}>Reset view</button>
+          </div>
+          {searchMsg && <p role="status" style={{ margin: '0 16px 10px', color: 'var(--critical)', fontWeight: 600, fontSize: 13.5 }}>{searchMsg}</p>}
+          {tab === 'data'
+            ? <div id="leafletMap" ref={mapRef} role="application" aria-label="Interactive map of Nepal" />
+            : (window.__WE_PREVIEW__
+              ? <div className="map-placeholder"><div><h3 style={{ fontFamily: 'var(--serif)', fontWeight: 400, fontSize: 24 }}>Google Maps — {selected.name}</h3>
+                  <p>Live Google embed loads in the full MERN app.<br />Data Map tab works fully here.</p></div></div>
+              : <iframe className="google-frame" title={'Google Maps — ' + selected.name} loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade" allowFullScreen src={googleSrc} />)}
+          <div className="legend">
+            <span><i style={{ background: '#347A58' }} />SAFE habitat</span>
+            <span><i style={{ background: '#D99A32' }} />WARNING</span>
+            <span><i style={{ background: '#C94C4C' }} />CRITICAL</span>
+            <span><i style={{ background: '#7FC3E8' }} />GBIF occurrence record</span>
+            <span>Risk = simulated scenario for {state.species}</span>
+            {tileMsg && <span role="status">{tileMsg}</span>}
+            {tab === 'google' && <a href={'https://www.google.com/maps/search/' + encodeURIComponent(selected.name + ', Nepal')} target="_blank" rel="noreferrer">Open in Google Maps</a>}
+          </div>
+        </div>
+        <aside className="card map-side">
+          <span className="chip chip-source">{selected.region}</span>
+          <img src={habImg(selected.name)} alt={selected.name} style={{ marginTop: 13 }} />
+          <h3>{selected.name}</h3>
+          {r && <p style={{ margin: '4px 0 12px' }}><span className={statusClass(r.status)}>{r.status} · {r.riskScore}/100</span></p>}
+          <div className="kv"><span>Elevation</span><strong>{fmt(selected.elevationM)} m</strong></div>
+          <div className="kv"><span>Mean temperature</span><strong>{selected.meanTempC}°C</strong></div>
+          <div className="kv"><span>Rainfall</span><strong>{fmt(selected.rainfallMm)} mm/yr</strong></div>
+          <div className="kv"><span>Forest cover</span><strong>{selected.forestCoverPct}%</strong></div>
+          <div className="kv"><span>Area</span><strong>{fmt(selected.areaKm2)} km²</strong></div>
+          <div className="kv"><span>Coordinates</span><strong>{selected.lat}, {selected.lon}</strong></div>
+          <div style={{ display: 'flex', gap: 9, marginTop: 16, flexWrap: 'wrap' }}>
+            <a className="btn btn-primary btn-sm" href="#/detector">Run Detector here</a>
+            <a className="btn btn-ghost btn-sm" href={'#/habitats/' + slug(selected.name)}>Full profile</a>
+          </div>
+          <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 14 }}>GBIF points are historical occurrence records, not live animal locations. Google tab is context only; Wild Escape layers live on the Data Map.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function SpeciesExplorer({ state, setState, go }) {
+  const [q, setQ] = useState(''), [filter, setFilter] = useState('All');
+  const list = OFFLINE.species.filter(s =>
+    (filter === 'All' || s.iucnStatus === filter) &&
+    (s.name + s.scientificName).toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="fade-in">
+      <div className="page-head"><div className="eyebrow">Species Explorer · IUCN &amp; GBIF</div>
+        <h1>Six focal species</h1>
+        <p className="lede">Prototype climate tolerances, known habitats and real GBIF Nepal record counts.</p></div>
+      <div className="toolbar">
+        <div className="grow"><input type="search" placeholder="Search species…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search species" /></div>
+        <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Filter by IUCN status">
+          <option>All</option><option>Critically Endangered</option><option>Endangered</option><option>Vulnerable</option>
+        </select>
+      </div>
+      {list.length ? <div className="explorer-grid">
+        {list.map(s => (
+          <article className="card explorer-card" key={s.name}>
+            <img src={SPECIES_IMG[s.name]} alt={s.name} />
+            <div className="explorer-body">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3>{s.name}</h3><span className={'iucn' + (s.iucnStatus === 'Vulnerable' ? ' vu' : '')}>{s.iucnStatus}</span>
+              </div>
+              <span className="sci">{s.scientificName}</span>
+              <p>{s.description}</p>
+              <div className="meta-row">
+                <span className="chip">{fmt(s.gbifNepalRecords)} GBIF records</span>
+                <span className="chip">{fmt(s.elevMinM)}–{fmt(s.elevMaxM)} m</span>
+                <span className="chip">{s.tempMinC}–{s.tempMaxC}°C</span>
+              </div>
+              <div style={{ display: 'flex', gap: 9 }}>
+                <a className="btn btn-navy btn-sm" href={'#/species/' + slug(s.name)}>Profile</a>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setState({ species: s.name }); go('detector'); }}>Run Detector</button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div> : <div className="empty-state"><h3>No species match</h3><p>Try a different search or IUCN filter.</p></div>}
+    </div>
+  );
+}
+function SpeciesDetail({ name, state, setState, go }) {
+  const s = OFFLINE.species.find(x => slug(x.name) === name);
+  if (!s) return (<div className="fade-in"><div className="empty-state"><h3>Species not found</h3>
+    <p>No focal species matches "{name}".</p><p><a href="#/species">Back to Species Explorer</a></p></div></div>);
+  return (
+    <div className="fade-in">
+      <div className="detail-hero">
+        <img src={SPECIES_IMG[s.name]} alt={s.name} />
+        <div className="detail-hero-body">
+          <span className={'iucn' + (s.iucnStatus === 'Vulnerable' ? ' vu' : '')}>{s.iucnStatus} · IUCN</span>
+          <h1>{s.name}</h1>
+          <p><em>{s.scientificName}</em> — {s.description}</p>
+        </div>
+      </div>
+      <div className="detail-grid">
+        <div className="card panel">
+          <h3>Climate tolerance profile</h3>
+          <p style={{ color: 'var(--muted)' }}>Prototype model inputs, labelled honestly — not official measurements.</p>
+          <div className="spec-grid">
+            {[['Temperature range', s.tempMinC + '–' + s.tempMaxC + '°C'], ['Elevation range', fmt(s.elevMinM) + '–' + fmt(s.elevMaxM) + ' m'],
+              ['Minimum rainfall', fmt(s.rainMinMm) + ' mm/yr'], ['Minimum forest', s.forestMinPct + '%'],
+              ['Water need', s.waterNeed + '/100'], ['Heat sensitivity', s.heatSensitivity + '×'],
+              ['GBIF Nepal records', fmt(s.gbifNepalRecords)], ['Known habitats', s.knownHabitats.length]]
+              .map(([k, v]) => <div className="spec" key={k}><small>{k}</small><strong>{v}</strong></div>)}
+          </div>
+          <h3 style={{ marginTop: 22 }}>Main threats</h3><p style={{ color: 'var(--muted)' }}>{s.mainThreats}</p>
+          <h3>Conservation action</h3><p style={{ color: 'var(--muted)' }}>{s.conservationAction}</p>
+        </div>
+        <aside className="card panel">
+          <h3>Known habitats</h3>
+          <div className="tag-list" style={{ margin: '13px 0 18px' }}>
+            {s.knownHabitats.map(h => <a className="chip" key={h} href={'#/habitats/' + slug(h)}>{h}</a>)}
+          </div>
+          <button type="button" className="btn btn-primary" style={{ width: '100%' }}
+            onClick={() => { setState({ species: s.name }); go('detector'); }}>Run Detector for {s.name}</button>
+          <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>GBIF records are historical occurrence evidence, not population size.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+function HabitatExplorer({ state, setState, go }) {
+  const [q, setQ] = useState(''), [region, setRegion] = useState('All regions');
+  const regions = ['All regions', ...new Set(OFFLINE.habitats.map(h => h.region))];
+  const list = OFFLINE.habitats.filter(h =>
+    (region === 'All regions' || h.region === region) && h.name.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="fade-in">
+      <div className="page-head"><div className="eyebrow">Habitat Explorer · 13 profiles</div>
+        <h1>Nepal's protected habitats</h1>
+        <p className="lede">Elevation, climate, forest cover and threat scores from Terai floodplain to the high Himalaya.</p></div>
+      <div className="toolbar">
+        <div className="grow"><input type="search" placeholder="Search habitats…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search habitats" /></div>
+        <select value={region} onChange={e => setRegion(e.target.value)} aria-label="Filter by region">
+          {regions.map(r => <option key={r}>{r}</option>)}
+        </select>
+      </div>
+      {list.length ? <div className="explorer-grid">
+        {list.map((h, i) => (
+          <article className="card explorer-card" key={h.name}>
+            <img src={habImg(h.name, i)} alt={h.name} />
+            <div className="explorer-body">
+              <span className="chip chip-source" style={{ alignSelf: 'flex-start' }}>{h.region}</span>
+              <h3>{h.name}</h3>
+              <div className="meta-row">
+                <span className="chip">{fmt(h.elevationM)} m</span><span className="chip">{h.meanTempC}°C</span>
+                <span className="chip">{fmt(h.rainfallMm)} mm</span><span className="chip">{h.forestCoverPct}% forest</span>
+                <span className="chip">{fmt(h.areaKm2)} km²</span>
+              </div>
+              <div style={{ display: 'flex', gap: 9, marginTop: 'auto' }}>
+                <a className="btn btn-navy btn-sm" href={'#/habitats/' + slug(h.name)}>Profile</a>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setState({ habitat: h.name }); go('detector'); }}>Run Detector</button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div> : <div className="empty-state"><h3>No habitats match</h3><p>Try another region or search.</p></div>}
+    </div>
+  );
+}
+function HabitatDetail({ name, state, setState, go }) {
+  const h = OFFLINE.habitats.find(x => slug(x.name) === name);
+  if (!h) return (<div className="fade-in"><div className="empty-state"><h3>Habitat not found</h3>
+    <p>No protected habitat matches "{name}".</p><p><a href="#/habitats">Back to Habitat Explorer</a></p></div></div>);
+  const speciesHere = OFFLINE.species.filter(s => s.knownHabitats.includes(h.name));
+  let risk = null;
+  try { risk = detector.predict(state.species, h.name, state.scenario); } catch (e) {}
+  return (
+    <div className="fade-in">
+      <div className="detail-hero">
+        <img src={habImg(h.name)} alt={h.name} />
+        <div className="detail-hero-body">
+          <span className="chip" style={{ background: 'rgba(255,255,255,.94)', color: '#103A5C', border: 'none' }}>{h.region}</span>
+          <h1>{h.name}</h1>
+          <p>{fmt(h.elevationM)} m · {h.meanTempC}°C mean · {fmt(h.rainfallMm)} mm rainfall · {h.forestCoverPct}% forest cover · {fmt(h.areaKm2)} km²</p>
+        </div>
+      </div>
+      <div className="detail-grid">
+        <div className="card panel">
+          <h3>Habitat profile</h3>
+          <div className="spec-grid" style={{ marginTop: 14 }}>
+            {[['Elevation', fmt(h.elevationM) + ' m'], ['Mean temperature', h.meanTempC + '°C'],
+              ['Rainfall', fmt(h.rainfallMm) + ' mm/yr'], ['Forest cover', h.forestCoverPct + '%'],
+              ['Water score', h.waterScore + '/100'], ['Area', fmt(h.areaKm2) + ' km²'],
+              ['Fire risk (prototype)', h.fireRisk + '/100'], ['Flood risk (prototype)', h.floodRisk + '/100'],
+              ['Encroachment (prototype)', h.encroachment + '/100'], ['Coordinates', h.lat + ', ' + h.lon]]
+              .map(([k, v]) => <div className="spec" key={k}><small>{k}</small><strong>{v}</strong></div>)}
+          </div>
+          <h3 style={{ marginTop: 22 }}>Species known here</h3>
+          <div className="tag-list" style={{ marginTop: 11 }}>
+            {speciesHere.length ? speciesHere.map(s => <a className="chip" key={s.name} href={'#/species/' + slug(s.name)}>{s.name}</a>)
+              : <span style={{ color: 'var(--muted)' }}>No focal species profile lists this as a known habitat.</span>}
+          </div>
+        </div>
+        <aside className="card panel">
+          <h3>Current scenario risk</h3>
+          {risk && <p style={{ margin: '12px 0' }}><span className={statusClass(risk.status)}>{risk.status} · {risk.riskScore}/100</span></p>}
+          <p style={{ color: 'var(--muted)' }}>{state.species} under +{state.scenario.tempRise}°C, {state.scenario.rainChange}% rain, {state.scenario.forestLoss}% forest loss (simulated).</p>
+          <button type="button" className="btn btn-primary" style={{ width: '100%', marginBottom: 10 }}
+            onClick={() => { setState({ habitat: h.name }); go('detector'); }}>Run Detector here</button>
+          <button type="button" className="btn btn-ghost" style={{ width: '100%' }}
+            onClick={() => { setState({ habitat: h.name }); go('map'); }}>View on Nepal Map</button>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+const BOARD_PINS = [
+  ['Langtang bamboo corridors under heat stress', 'Climate', 'Langtang National Park', 420], ['Makalu Barun: the eastern refuge', 'Refuge', 'Makalu Barun National Park', 380],
+  ['Red panda sign survey, spring', 'Species', 'Red Panda', 300], ['Chitwan floodplain grassland', 'Habitat', 'Chitwan National Park', 460],
+  ['Sagarmatha warming +0.22°C/decade', 'Climate', 'Sagarmatha National Park', 340], ['Tiger corridors of the Terai', 'Species', 'Bengal Tiger', 400],
+  ['Kanchenjunga cloud forest', 'Habitat', 'Kanchenjunga Conservation Area', 440], ['Rhino recovery in Bardia', 'Species', 'Greater One-horned Rhino', 320],
+  ['Annapurna rain shadow shift', 'Climate', 'Annapurna Conservation Area', 360], ['Snow leopard above 3,000 m', 'Species', 'Snow Leopard', 480],
+  ['Gharial riverbanks of Chitwan', 'Species', 'Gharial', 310], ['Elephant migration routes', 'Species', 'Asian Elephant', 390],
+  ['52,133 ha: reading tree-cover loss', 'Data', 'Langtang National Park', 330], ['GBIF points are not population', 'Data', 'Sagarmatha National Park', 300],
+  ['Fire season patrol planning', 'Ranger', 'Bardia National Park', 350], ['Flood-ready ranger handouts', 'Ranger', 'Chitwan National Park', 370],
+  ['Shuklaphanta grassland mosaic', 'Habitat', 'Shuklaphanta National Park', 410], ['Elevation squeeze explained', 'Climate', 'Makalu Barun National Park', 340],
+  ['Bamboo flowering and panda food', 'Species', 'Red Panda', 430], ['Monsoon −30%: what breaks first', 'Climate', 'Kanchenjunga Conservation Area', 360],
+  ['75 districts, one map', 'Data', 'Annapurna Conservation Area', 320], ['Corridor protection checklist', 'Ranger', 'Langtang National Park', 380],
+  ['Match % vs risk score', 'Data', 'Makalu Barun National Park', 300], ['Eastern montane shift story', 'Refuge', 'Kanchenjunga Conservation Area', 450],
+  ['Protect the wild: field notes', 'Ranger', 'Sagarmatha National Park', 400]
+].map(([title, category, subject, height], i) => ({
+  id: 'pin-' + i, title, category, height,
+  img: SPECIES_IMG[subject] || habImg(subject, i),
+  text: [
+    'Field note: what the Detector scenario means on the ground here.',
+    'Why this place matters for climate-resilient habitat planning.',
+    'Evidence, honestly labelled — observed, derived, prototype or simulated.',
+    'A ranger-ready idea from the Wild Escape intelligence board.',
+    'Corridors, elevation and monsoon shifts — the story in one pin.'
+  ][i % 5] + ' (' + subject + ')'
+}));
+function Board({ state, setState, toast }) {
+  const [q, setQ] = useState(''), [cat, setCat] = useState('All');
+  const cats = ['All', 'Climate', 'Species', 'Habitat', 'Refuge', 'Data', 'Ranger', 'Saved'];
+  const list = BOARD_PINS.filter(p =>
+    (cat === 'All' || (cat === 'Saved' ? state.saved.includes(p.id) : p.category === cat)) &&
+    p.title.toLowerCase().includes(q.toLowerCase()));
+  const toggle = p => {
+    const saved = state.saved.includes(p.id) ? state.saved.filter(id => id !== p.id) : [...state.saved, p.id];
+    setState({ saved }); save('saved', saved);
+    toast(state.saved.includes(p.id) ? 'Removed from saved' : 'Saved to your board');
+  };
+  return (
+    <div className="fade-in">
+      <div className="page-head"><div className="eyebrow">Discovery Board · {state.saved.length} saved</div>
+        <h1>Field discoveries</h1>
+        <p className="lede">Climate signals, species notes, refuges and ranger ideas — save the ones that matter for your pitch.</p></div>
+      <div className="toolbar">
+        <div className="grow"><input type="search" placeholder="Search discoveries…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search discoveries" /></div>
+        {cats.map(c => <button type="button" key={c} className={'preset' + (cat === c ? ' active' : '')} onClick={() => setCat(c)}>{c}</button>)}
+      </div>
+      {list.length ? <div className="board">
+        {list.map(p => (
+          <article className="pin" key={p.id}>
+            <img src={p.img} alt={p.title} style={{ height: p.height * 0.62 }} loading="lazy" />
+            <div className="pin-body">
+              <span className="chip chip-source">{p.category}</span>
+              <h3 style={{ marginTop: 9 }}>{p.title}</h3><p>{p.text}</p>
+              <div className="pin-foot">
+                <small style={{ color: 'var(--muted)', fontWeight: 700 }}>Team Stallion</small>
+                <button type="button" className={'save-btn' + (state.saved.includes(p.id) ? ' saved' : '')} onClick={() => toggle(p)}>
+                  <Icon name="bookmark" size={14} /> {state.saved.includes(p.id) ? 'Saved' : 'Save'}
+                </button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div> : <div className="empty-state"><h3>Nothing here yet</h3><p>{cat === 'Saved' ? 'Save a discovery and it will appear here.' : 'Try another search or category.'}</p></div>}
+    </div>
+  );
+}
+
+function Assistant({ state, health }) {
+  const [messages, setMessages] = useState([
+    { role: 'bot', text: 'Namaste! I am Wild Escape Assistant. Ask about the current result, alternatives, forest loss or species — English, Roman Nepali or Devanagari.', meta: 'Grounded assistant' }
+  ]);
+  const [input, setInput] = useState(''), [busy, setBusy] = useState(false);
+  const scrollRef = useRef(null);
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [messages]);
+  const context = state.result
+    ? state.species + ' in ' + state.habitat + ': ' + state.result.status + ' ' + state.result.riskScore + '/100. Scenario +' +
+      state.scenario.tempRise + 'C, rain ' + state.scenario.rainChange + '%, forest loss ' + state.scenario.forestLoss + '%.' +
+      (state.alternatives[0] ? ' Top alternative ' + state.alternatives[0].habitat + ' ' + state.alternatives[0].matchPct + '% ' + state.alternatives[0].status + '.' : '')
+    : '';
+  const ask = async text => {
+    const q = (text || input).trim(); if (!q || busy) return;
+    setInput(''); setBusy(true);
+    const history = messages.map(m => ({ role: m.role, content: m.text }));
+    setMessages(m => [...m, { role: 'user', text: q }]);
+    try {
+      const res = await api('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, context, history }) });
+      const d = await res.json();
+      setMessages(m => [...m, { role: 'bot', text: d.answer, meta: d.provider + (d.offline ? ' · offline' : '') }]);
+    } catch (e) {
+      setMessages(m => [...m, { role: 'bot', text: offlineChat(q, state), meta: 'Offline grounded assistant (local)' }]);
+    }
+    setBusy(false);
+  };
+  const suggestions = ['Why is this habitat critical?', 'red panda kina critical cha?', 'नेपालमा कति जङ्गल हरायो?',
+    'Which alternative is best?', 'How does the model work?', 'What data sources do you use?'];
+  return (
+    <div className="fade-in">
+      <div className="page-head"><div className="eyebrow">Assistant AI · Bilingual</div>
+        <h1>Ask the wild</h1>
+        <p className="lede">Grounded in Wild Escape data and your current prediction, in English, Roman Nepali or Devanagari — online when provider keys are configured, grounded offline otherwise.</p></div>
+      <div className="assistant-grid">
+        <div className="card chat-card">
+          <div className="chat-head"><h3>Wild Escape Assistant</h3>
+            <span className="chip chip-source">{health ? (health.providers_configured && health.providers_configured.length ? health.providers_configured.join(' · ') : 'Offline grounded') : 'Offline grounded'}</span></div>
+          <div className="chat-scroll" ref={scrollRef}>
+            {messages.map((m, i) => (
+              <div className={'msg ' + m.role} key={i}>{m.text}{m.meta && <span className="msg-meta">{m.meta}</span>}</div>
+            ))}
+            {busy && <div className="msg bot">Thinking…</div>}
+          </div>
+          <div className="suggest-row">
+            {suggestions.map(s => <button type="button" className="suggest" key={s} onClick={() => ask(s)}>{s}</button>)}
+          </div>
+          <form className="chat-input" onSubmit={e => { e.preventDefault(); ask(); }}>
+            <input type="text" value={input} onChange={e => setInput(e.target.value)}
+              placeholder="Ask in English, Roman Nepali or नेपाली…" aria-label="Ask the assistant" />
+            <button type="submit" className="btn btn-primary" disabled={busy}><Icon name="send" size={16} /> Send</button>
+          </form>
+        </div>
+        <aside className="card context-panel">
+          <h3>Prediction context</h3>
+          {state.result ? (<>
+            <p style={{ margin: '13px 0' }}><span className={statusClass(state.result.status)}>{state.result.status} · {state.result.riskScore}/100</span></p>
+            <div className="kv"><span>Species</span><strong>{state.species}</strong></div>
+            <div className="kv"><span>Habitat</span><strong>{state.habitat}</strong></div>
+            <div className="kv"><span>Scenario</span><strong>+{state.scenario.tempRise}°C · {state.scenario.rainChange}% rain</strong></div>
+            {state.alternatives[0] && <div className="kv"><span>Top refuge</span><strong>{state.alternatives[0].habitat} {state.alternatives[0].matchPct}%</strong></div>}
+          </>) : <p style={{ color: 'var(--muted)' }}>Run the Detector to attach context.</p>}
+          <h3 style={{ marginTop: 20 }}>Backend status</h3>
+          <div className="kv"><span>Stack</span><strong>MERN</strong></div>
+          <div className="kv"><span>Database</span><strong>{health ? health.db : 'offline preview'}</strong></div>
+          <div className="kv"><span>API keys</span><strong>Server .env only</strong></div>
+          <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>Keys never reach the browser. Without keys, the grounded offline assistant answers from verified facts.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+const DATASETS_UI = [
+  ['Nepal tree-cover loss', 'Global Forest Watch via OWID', '2001–2024', 'Observed', '52,133 ha total; agriculture 23,320 ha; wildfire 4,845 ha; peak 2009. Tree-cover loss ≠ deforestation.'],
+  ['Forest area share', 'FAO via OWID', '1990–2025', 'Observed', '40.10% of land in 1990 → 43.71% in 2025.'],
+  ['Species occurrences', 'GBIF', 'Historical', 'Observed', '1,142 mapped points, six species. Records, not population or live locations.'],
+  ['Habitat climate', 'NASA POWER', '1981–2025', 'Observed', 'Monthly points for seven habitats; Sagarmatha +0.22°C/decade.'],
+  ['Temperature anomaly', 'Our World in Data', '2001–2025', 'Observed', '−0.02°C (2001), +0.87°C (2024), +0.96°C (2025). CO₂ 16.1 Mt in 2025.'],
+  ['Nepal boundaries', 'geoBoundaries', 'Current', 'Observed', 'Country, 7 provinces, 75 districts — the real map outline.'],
+  ['Species & habitat profiles', 'Team Stallion curated', 'Hackathon', 'Prototype', '6 species, 13 habitats, tolerances and threat scores. Model inputs, not measurements.'],
+  ['Climate scenario', 'Detector sliders', 'Simulated', 'Simulated', 'User-chosen future pressures. A simulation, not a forecast.'],
+  ['WDPA · ICIMOD · WorldClim', 'Pending integration', '—', 'Unavailable', 'Protected-area polygons, land cover, CMIP6 — honestly unavailable, never invented.']
+];
+function Methodology() {
+  const weights = [['Heat stress', .24], ['Forest stress', .20], ['Rainfall stress', .14], ['Scenario intensity', .12],
+    ['Water stress', .10], ['Elevation stress', .10], ['Threat stress', .10]];
+  return (
+    <div className="fade-in">
+      <div className="page-head"><div className="eyebrow">Methodology &amp; Datasets</div>
+        <h1>How Wild Escape thinks</h1>
+        <p className="lede">Transparent formula, traceable datasets, honest limitations — built for judges to interrogate.</p></div>
+      <div className="chart-grid">
+        <div className="card panel">
+          <h3>Detector AI formula</h3>
+          <div className="formula" style={{ margin: '15px 0' }}>
+            risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water + 0.10·elevation + 0.10·threats + 0.12·scenario
+          </div>
+          {weights.map(([label, w]) => (
+            <div className="weight-row" key={label}><strong style={{ color: 'var(--navy)' }}>{label}</strong>
+              <div className="stress-bar"><div className="stress-fill" style={{ width: (w / .24 * 100) + '%', background: 'var(--aegean)' }} /></div>
+              <span>{w.toFixed(2)}</span></div>
+          ))}
+          <p style={{ color: 'var(--muted)' }}>SAFE &lt;45 · WARNING 45–69 · CRITICAL ≥70. Hard limits force CRITICAL when future temperature exceeds species maximum +2°C or elevation mismatch is extreme; an ecological-squeeze rule catches forest collapse for heat-sensitive species.</p>
+        </div>
+        <div className="card panel">
+          <h3>Model honesty</h3>
+          <div className="spec-grid" style={{ marginTop: 14 }}>
+            <div className="spec"><small>Prototype test accuracy</small><strong>91.89%</strong></div>
+            <div className="spec"><small>Training rows</small><strong>2,280 simulated</strong></div>
+            <div className="spec"><small>Field validated</small><strong>No — prototype</strong></div>
+            <div className="spec"><small>Match % meaning</small><strong>Suitability rank</strong></div>
+          </div>
+          <h3 style={{ marginTop: 20 }}>Limitations</h3>
+          <ul className="action-list">
+            {['GBIF records reflect observer effort, not true distribution or population.',
+              'Habitat threat scores are curated prototype inputs, not sensor measurements.',
+              'No corridor, prey, bamboo-phenology or conflict modelling yet.',
+              'Scenario is user-chosen; Wild Escape does not forecast climate.',
+              'Decision support only — not an official government alert system.']
+              .map(t => <li key={t}><Icon name="shield" size={18} /><span>{t}</span></li>)}
+          </ul>
+        </div>
+      </div>
+      <SectionHead num="Datasets" title="Traceable evidence" sub="Every number on this site traces to one of these sources, or is labelled prototype/simulated." />
+      <div className="dataset-grid">
+        {DATASETS_UI.map(([title, source, period, kind, desc]) => (
+          <article className="card dataset-card" key={title}>
+            <span className="chip chip-source">{period === '—' || period === kind ? kind : kind + ' · ' + period}</span>
+            <h3>{title}</h3>
+            <p><strong style={{ color: 'var(--navy)' }}>{source}</strong><br />{desc}</p>
+          </article>
+        ))}
+      </div>
+      <div className="callout"><strong>Correlations, carefully:</strong> temperature anomaly vs wildfire loss r = 0.49; vs total tree loss r = 0.13. Correlation is not causation — Wild Escape reports both without overclaiming.</div>
+    </div>
+  );
+}
+
+function Report({ state, toast }) {
+  const r = state.result, s = state.scenario;
+  const download = async format => {
+    const payload = { species: state.species, habitat: state.habitat, temp_rise: s.tempRise, rain_change: s.rainChange, forest_loss: s.forestLoss, fire: s.fire, flood: s.flood, encroachment: s.encroachment, format };
+    try {
+      const res = await api('/api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const blob = await res.blob();
+      triggerDownload(blob, 'wild-escape-report.' + (format === 'text' ? 'txt' : format));
+    } catch (e) {
+      let content, type = 'text/plain';
+      if (format === 'json') { content = JSON.stringify({ species: state.species, habitat: state.habitat, scenario: s, result: r, alternatives: state.alternatives }, null, 2); type = 'application/json'; }
+      else if (format === 'csv') {
+        content = 'rank,habitat,match_pct,risk_score,status\n' + state.alternatives.map((a, i) => [i + 1, '"' + a.habitat + '"', a.matchPct, a.riskScore, a.status].join(',')).join('\n');
+        type = 'text/csv';
+      } else content = handoutText(state);
+      triggerDownload(new Blob([content], { type }), 'wild-escape-report.' + (format === 'text' ? 'txt' : format));
+    }
+    toast('Report downloaded (' + format.toUpperCase() + ')');
+  };
+  const triggerDownload = (blob, name) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  const print = () => {
+    const area = document.getElementById('printArea');
+    if (area) area.innerHTML = '<pre style="font-family:Inter,sans-serif;white-space:pre-wrap">' + handoutText(state).replace(/</g, '&lt;') + '</pre>';
+    window.print();
+  };
+  if (!r) return <div className="skeleton" />;
+  return (
+    <div className="fade-in">
+      <div className="page-head"><div className="eyebrow">Report Generator · Ranger handout</div>
+        <h1>Take it to the field</h1>
+        <p className="lede">One-page handout from the current prediction — download or print for rangers and judges.</p></div>
+      <div className="report-grid">
+        <article className="card handout">
+          <span className="chip chip-source">Simulated scenario · Team Stallion</span>
+          <h2>{state.species} — {state.habitat}</h2>
+          <p style={{ margin: 0 }}><span className={statusClass(r.status)}>{r.status} · Risk {r.riskScore}/100</span></p>
+          <div className="rule" />
+          <p><strong>Scenario:</strong> +{s.tempRise}°C, rainfall {s.rainChange}%, forest loss {s.forestLoss}%, fire +{s.fire}%, flood +{s.flood}%, encroachment +{s.encroachment}%.</p>
+          <p><strong>Future climate:</strong> {r.futureTempC}°C, {fmt(r.futureRainMm)} mm rainfall, {r.futureForestPct}% forest cover.</p>
+          <p style={{ color: 'var(--muted)' }}>{r.explanation}</p>
+          <h3 style={{ marginTop: 20 }}>Top alternative refuges</h3>
+          <ol>
+            {state.alternatives.slice(0, 4).map(a => <li key={a.habitat}><strong>{a.habitat}</strong> — {a.matchPct}% match, {a.status} (risk {a.riskScore}/100)</li>)}
+          </ol>
+          <h3>Ranger actions</h3>
+          <ul className="action-list">{r.actions.map(a => <li key={a}><Icon name="shield" size={18} /><span>{a}</span></li>)}</ul>
+          <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 18 }}>
+            Evidence: Nepal tree-cover loss 52,133 ha 2001–2024 (GFW); GBIF 1,142 occurrence points (records, not population).
+            Match % is a prototype suitability ranking, not survival probability. Decision support only.
+          </p>
+          <span className="hand">protect the wild</span>
+        </article>
+        <aside className="card panel no-print">
+          <h3>Export</h3>
+          <p style={{ color: 'var(--muted)' }}>Generated by Express <code>/api/report</code>, with local fallback offline.</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button type="button" className="btn btn-primary" onClick={() => download('text')}><Icon name="download" size={16} /> Download Text</button>
+            <button type="button" className="btn btn-navy" onClick={() => download('json')}><Icon name="download" size={16} /> Download JSON</button>
+            <button type="button" className="btn btn-ghost" onClick={() => download('csv')}><Icon name="download" size={16} /> Alternatives CSV</button>
+            <button type="button" className="btn btn-ghost" onClick={print}><Icon name="print" size={16} /> Print handout</button>
+          </div>
+          <p style={{ color: 'var(--muted)', fontSize: 12.5 }}>Change species, habitat or scenario in the Detector and this handout updates instantly.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+function handoutText(state) {
+  const r = state.result, s = state.scenario;
+  if (!r) return 'Wild Escape report — run the Detector first.';
+  return ['WILD ESCAPE — RANGER HANDOUT', 'Team Stallion · Nepal Conservation Intelligence', '',
+    'Species: ' + state.species, 'Habitat: ' + state.habitat,
+    'Status: ' + r.status + ' · Risk ' + r.riskScore + '/100 (simulated)',
+    'Scenario: +' + s.tempRise + 'C, rain ' + s.rainChange + '%, forest loss ' + s.forestLoss + '%',
+    'Future: ' + r.futureTempC + 'C, ' + r.futureRainMm + ' mm, ' + r.futureForestPct + '% forest', '',
+    r.explanation, '', 'Top refuges:',
+    ...state.alternatives.slice(0, 4).map((a, i) => (i + 1) + '. ' + a.habitat + ' — ' + a.matchPct + '% match, ' + a.status),
+    '', 'Ranger actions:', ...r.actions.map(a => '- ' + a), '',
+    'Match % is a prototype ranking, not survival probability. Decision support only.'].join('\n');
+}
+
+class ErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (this.state.failed) return (<div className="empty-state"><h3>Something broke on this page</h3>
+      <p>The rest of Wild Escape still works — pick another page, or reload.</p>
+      <p><a href="#/home">Go Home</a> · <button type="button" className="btn btn-ghost btn-sm" onClick={() => location.reload()}>Reload</button></p></div>);
+    return this.props.children;
+  }
+}
+export default function App() {
+  const [route, setRoute] = useState(() => (location.hash || '#/home').replace(/^#\//, ''));
+  const [theme, setTheme] = useState(() => store('theme', 'light'));
+  const [health, setHealth] = useState(null);
+  const [stats, setStats] = useState(OFFLINE.stats);
+  const [busy, setBusy] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQ, setPaletteQ] = useState('');
+  const [state, setStateRaw] = useState(() => ({
+    species: store('species', 'Red Panda'),
+    habitat: store('habitat', 'Langtang National Park'),
+    scenario: { ...DEMO, ...store('scenario', {}) },
+    preset: store('preset', 'Demo'),
+    saved: store('saved', []),
+    result: null, alternatives: [], resultSource: ''
+  }));
+  const setState = patch => setStateRaw(prev => {
+    const next = { ...prev, ...patch };
+    if (patch.species) save('species', patch.species);
+    if (patch.habitat) save('habitat', patch.habitat);
+    if (patch.scenario) save('scenario', patch.scenario);
+    if (patch.preset) save('preset', patch.preset);
+    return next;
+  });
+  const toast = msg => {
+    const id = Date.now() + Math.random();
+    setToasts(t => [...t, { id, msg }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3400);
+  };
+  const go = page => { location.hash = '#/' + page; };
+  const analyze = async (announce) => {
+    setBusy(true);
+    const out = await runPredict(state);
+    setStateRaw(prev => ({ ...prev, result: out.result, alternatives: out.alternatives, resultSource: out.source }));
+    setBusy(false);
+    if (announce) toast(out.result.status + ' ' + out.result.riskScore + '/100 · ' + out.source);
+    return out;
+  };
+  const analyzeSeq = useRef(0);
+  useEffect(() => {
+    const seq = ++analyzeSeq.current;
+    const t = setTimeout(async () => {
+      const out = await runPredict(state);
+      if (analyzeSeq.current === seq) {
+        setStateRaw(prev => ({ ...prev, result: out.result, alternatives: out.alternatives, resultSource: out.source }));
+      }
+    }, 180);
+    return () => clearTimeout(t);
+  }, [state.species, state.habitat, JSON.stringify(state.scenario)]);
+  useEffect(() => {
+    const onHash = () => { setRoute((location.hash || '#/home').replace(/^#\//, '')); window.scrollTo({ top: 0 }); };
+    window.addEventListener('hashchange', onHash);
+    const onKey = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(o => !o); }
+      if (e.key === 'Escape') { setPaletteOpen(false); setPaletteQ(''); }
+    };
+    window.addEventListener('keydown', onKey);
+    api('/api/health').then(r => r.json()).then(setHealth).catch(() => setHealth(null));
+    api('/api/stats').then(r => r.json()).then(d => setStats({ ...OFFLINE.stats, ...d })).catch(() => {});
+    return () => { window.removeEventListener('hashchange', onHash); window.removeEventListener('keydown', onKey); };
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    save('theme', theme);
+  }, [theme]);
+
+  const [page, param] = route.split('/');
+  const active = NAV.some(([k]) => k === page) ? page : 'home';
+  const paletteItems = [
+    ...NAV.map(([k, label]) => ({ label, kind: 'Page', action: () => go(k) })),
+    ...OFFLINE.species.map(s => ({ label: s.name, kind: 'Species', action: () => go('species/' + slug(s.name)) })),
+    ...OFFLINE.habitats.map(h => ({ label: h.name, kind: 'Habitat', action: () => go('habitats/' + slug(h.name)) }))
+  ].filter(i => i.label.toLowerCase().includes(paletteQ.toLowerCase())).slice(0, 12);
+
+  let content;
+  if (page === 'detector') content = <Detector state={state} setState={setState} analyze={analyze} busy={busy} toast={toast} />;
+  else if (page === 'alternatives') content = <Alternatives state={state} setState={setState} go={go} />;
+  else if (page === 'map') content = <MapPage state={state} setState={setState} />;
+  else if (page === 'species' && param) content = <SpeciesDetail name={param} state={state} setState={setState} go={go} />;
+  else if (page === 'species') content = <SpeciesExplorer state={state} setState={setState} go={go} />;
+  else if (page === 'habitats' && param) content = <HabitatDetail name={param} state={state} setState={setState} go={go} />;
+  else if (page === 'habitats') content = <HabitatExplorer state={state} setState={setState} go={go} />;
+  else if (page === 'board') content = <Board state={state} setState={setState} toast={toast} />;
+  else if (page === 'assistant') content = <Assistant state={state} health={health} />;
+  else if (page === 'methodology') content = <Methodology />;
+  else if (page === 'report') content = <Report state={state} toast={toast} />;
+  else content = <Home state={state} setState={setState} go={go} stats={stats} />;
+
+  return (
+    <>
+      <div className="shell">
+        <aside className="rail" aria-label="Primary">
+          <a className="brand" href="#/home">
+            <span className="brand-mark"><Icon name="mountain" size={23} /></span>
+            <span className="brand-text"><strong>Wild Escape</strong><small>Team Stallion · Nepal</small></span>
+          </a>
+          <nav className="rail-nav">
+            {NAV.map(([key, label, icon]) => (
+              <a key={key} href={'#/' + key} className={active === key ? 'active' : ''}>
+                <Icon name={icon} /> {label}
+              </a>
+            ))}
+          </nav>
+          <div className="rail-foot">
+            <div className="backend-pill">
+              <span className={'dot ' + (health ? 'dot-ok' : 'dot-off')} />
+              <span>{health ? 'MERN API · DB ' + health.db : 'Offline mode · local detector'}</span>
+            </div>
+            <button type="button" className="rail-theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /> {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            </button>
+            <span className="rail-ref">MongoDB · Express · React · Node</span>
+          </div>
+        </aside>
+        <div className="main-wrap">
+          <header className="topbar">
+            <div className="topbar-badge">Himalayan White House Pre-Hackathon · AI for Climate Change</div>
+            <div className="topbar-actions">
+              <button type="button" className="search-btn" onClick={() => setPaletteOpen(true)}>
+                <Icon name="search" size={16} /><span>Search habitats or species</span><kbd>Ctrl K</kbd>
+              </button>
+              <a className="btn btn-primary" href="#/detector">Run Detector</a>
+            </div>
+          </header>
+          <main className="app"><ErrorBoundary key={route}>{content}</ErrorBoundary></main>
+          <footer className="site-footer">
+            <div><strong>Wild Escape</strong> · Team Stallion — Understand the Risk. Discover the Refuge. Protect the Wild.</div>
+            <div className="footer-links">
+              <a href="#/methodology">Methodology</a><a href="#/report">Ranger Report</a><a href="#/assistant">Assistant</a>
+            </div>
+            <p>MERN stack decision-support prototype. Not an official government alert system. Observed, derived, prototype and simulated data are labelled throughout.</p>
+          </footer>
+        </div>
+      </div>
+      <nav className="bottom-nav" aria-label="Mobile">
+        {NAV.map(([key, label, icon]) => (
+          <a key={key} href={'#/' + key} className={active === key ? 'active' : ''}>
+            <Icon name={icon} size={20} />{label.split(' ')[0]}
+          </a>
+        ))}
+      </nav>
+      {paletteOpen && (
+        <div className="palette-backdrop" onClick={() => { setPaletteOpen(false); setPaletteQ(''); }}>
+          <div className="palette" role="dialog" aria-modal="true" aria-label="Search Wild Escape" onClick={e => e.stopPropagation()}>
+            <input type="search" autoFocus placeholder="Search species, habitats, pages…" value={paletteQ}
+              onChange={e => setPaletteQ(e.target.value)} aria-label="Search"
+              onKeyDown={e => { if (e.key === 'Enter' && paletteItems[0]) { paletteItems[0].action(); setPaletteOpen(false); setPaletteQ(''); } }} />
+            <div className="palette-results">
+              {paletteItems.map(i => (
+                <button type="button" className="palette-item" key={i.kind + i.label}
+                  onClick={() => { i.action(); setPaletteOpen(false); setPaletteQ(''); }}>
+                  <span>{i.label}</span><small>{i.kind}</small>
+                </button>
+              ))}
+              {!paletteItems.length && <p style={{ padding: 14, color: 'var(--muted)' }}>No matches.</p>}
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="toast-wrap" aria-live="polite">
+        {toasts.map(t => <div className="toast" key={t.id}>{t.msg}</div>)}
+      </div>
+      <div id="printArea" className="print-area" />
+    </>
+  );
+}

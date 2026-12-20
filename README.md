@@ -88,32 +88,44 @@ Pending (shown as unavailable, never invented): WDPA protected-area polygons, IC
 
 **Scientific honesty rules built into the product:** observed ≠ derived ≠ simulated ≠ prototype estimate, each labelled in the UI; tree cover loss ≠ deforestation; correlation ≠ causation; GBIF records ≠ population; demo scenario (CRITICAL 72 / Makalu 86%) is a labelled demonstration of the prototype model, not a validated ecological forecast; Wild Escape is decision support, not an official alert system.
 
-## 🚀 Run It (2 minutes, zero installs)
+## 🚀 Run It — MERN Stack (main)
 
-Backend is **pure Python standard library** — no pip, no build step.
+Wild Escape is now a full **MERN stack** app: **MongoDB** (Mongoose) · **Express** API · **React** (Vite) premium UI · **Node.js**.
 
 ```bash
-# 1. (Optional, for live LLM chat) set up API keys safely — masked input,
-#    writes gitignored .env, keys never touch frontend/GitHub/chat:
-python3 backend/setup_keys.py
+# 1. Install (root + server + client)
+npm install && npm install --prefix server && npm install --prefix client
 
-# 2. Start everything (frontend + API, same origin):
-python3 backend/app.py
+# 2. (Optional) API keys + MongoDB URI — masked prompts, writes gitignored
+#    server/.env, keys never touch frontend/GitHub/chat:
+npm run setup-keys
 
-# 3. Open:
-#    http://localhost:8000
+# 3. (Optional, needs MongoDB) seed real data into MongoDB:
+npm run seed
+
+# 4. Build React + start Express (serves UI + API on one port):
+npm run build
+npm start
+#    http://localhost:5000
+
+# …or dev mode with hot reload (Express :5000 + Vite :5173):
+npm run dev
 ```
 
-No keys? Everything still works — detector, map, charts, alternatives, reports and the offline bilingual assistant are fully functional.
+**MongoDB:** set `MONGODB_URI` in `server/.env` (local `mongodb://localhost:27017/wild-escape` or a MongoDB Atlas URI), then `npm run seed` imports the real CSV/dataset files (6 species, 13 habitats, 9 datasets) via Mongoose models (`Species`, `Habitat`, `Dataset`, `Prediction`, `BoardPin`, `ChatLog`). **No MongoDB?** The server still runs on the same real data files and `/api/health` honestly reports `db: "fallback"` — it never fakes a Mongo connection. No API keys? Detector, map, charts, alternatives, reports and the offline bilingual assistant still work fully.
+
+**Legacy/backup:** the Python stdlib backend (`backend/`, port 8000) and exact Google Stitch screens (`frontend/stitch/`) are kept as reference/backup. MERN (`client/` + `server/`) is the main app.
 
 ### Verify it yourself
 
 ```bash
-python3 -m unittest discover -s backend/tests   # 12/12 tests: demo calibration,
-                                                # real-data stats, bilingual chat,
-                                                # map bounds, security, secret scan
-python3 backend/eval_assistant.py               # 31/31 assistant eval questions
-python3 model/train_model.py                    # retrain detector model + metrics
+curl http://localhost:5000/api/health          # db status + providers (names only)
+curl -X POST http://localhost:5000/api/predict -H "Content-Type: application/json" -d '{
+  "species": "Red Panda", "habitat": "Langtang National Park",
+  "temp_rise": 3, "rain_change": -30, "forest_loss": 40,
+  "fire": 10, "flood": 0, "encroachment": 10}'
+# → CRITICAL 72, top alternative Makalu Barun 86% SAFE
+python3 -m unittest discover -s backend/tests   # legacy Python backend: 12/12
 ```
 
 ## 🔌 API
@@ -134,7 +146,7 @@ python3 model/train_model.py                    # retrain detector model + metri
 Example:
 
 ```bash
-curl -X POST http://localhost:8000/api/predict -H "Content-Type: application/json" -d '{
+curl -X POST http://localhost:5000/api/predict -H "Content-Type: application/json" -d '{
   "species": "Red Panda", "habitat": "Langtang National Park",
   "temp_rise": 3, "rain_change": -30, "forest_loss": 40,
   "fire": 10, "flood": 0, "encroachment": 10}'
@@ -148,13 +160,13 @@ curl -X POST http://localhost:8000/api/predict -H "Content-Type: application/jso
 - Secret-pattern scan runs in the test suite over frontend + repo.
 - Input validation with PRD slider ranges, 64 KB body cap, chat rate limiting, path-traversal/dotfile blocking, security headers, provider timeouts + cooldown on 429/5xx with automatic fallback, no key leakage in errors or logs.
 
-## 🎨 Frontend
+## 🎨 Frontend — Premium React UI (MERN)
 
-Approved Google Stitch design implemented: Himalayan Editorial × Santorini-inspired scientific dashboard — warm ivory canvas (#FAF6EF), deep navy, Aegean blue, forest green, DM Serif Display + Inter/Manrope + one Caveat hero annotation, flat hairline cards, numbered editorial sections, left navigation rail, Pinterest-style masonry discovery board, subtle counters/reveal with reduced-motion respect. Deliberately **not** a generic AI-SaaS look: no purple gradients, glow, glassmorphism or identical cards. Scenic panels are honest CSS illustrations, not fake-credited photos.
+The main frontend is a **premium Himalayan-editorial React app** (`client/`, Vite + React, custom CSS design system — no Tailwind CDN dependency, inline SVG icons, DM Serif Display / Inter / Caveat): warm ivory canvas, deep navy + Aegean + forest palette, left-rail navigation, asymmetrical editorial hero with Langtang photography, numbered sections, source labels (Observed / Derived / Prototype / Simulated) on every stat and chart, animated risk ring, custom scenario sliders, command palette (Ctrl-K), dark theme, mobile bottom navigation, toasts and print handout.
 
-Open-source libraries (vendored locally for offline demo): **Leaflet + OpenStreetMap** (real Nepal data map: geoBoundaries districts/provinces + GBIF points + risk markers), **Chart.js** (evidence charts), **Lucide** (icons). The Map page also has a **Google Maps** toggle — keyless embed iframe (no API key), lazy-loaded only when opened, synced to the selected habitat's real coordinates, with an "Open in Google Maps" link for directions/satellite. Google Maps provides road/terrain context; Wild Escape risk/district/GBIF layers stay on the Leaflet Data Map, which remains fully functional offline. Component patterns adapted from shadcn/ui, Mantine, Radix, Material UI, daisyUI, Flowbite, Uiverse and Opensource UI; motion patterns referenced from Motion UI; layout inspiration from Pinterest editorial boards. Full specification: [`docs/FRONTEND_PRD.md`](docs/FRONTEND_PRD.md).
+Pages: **Home** (evidence stats, Quick Detector, featured habitats, species strip, real forest-loss + temperature charts), **Detector** (01 Species / 02 Habitat / 03 Scenario, risk ring, current-vs-future climate, 7 stress bars, ranger actions), **Alternatives** (ranked refuges + comparison table), **Map** (Leaflet real Nepal — geoBoundaries 75 districts/7 provinces + 1,142 GBIF points + risk markers — plus keyless Google Maps toggle), **Species/Habitats** explorers + detail profiles, **Discovery Board** (25 pins, save persisted), **Assistant** (bilingual EN / Roman Nepali / Devanagari, Groq → Gemini → NVIDIA → OpenRouter → offline), **Methodology & Datasets**, **Report** (Text/JSON/CSV + print). Selection, scenario, theme and saved pins persist across pages; the client also carries an offline detector/assistant fallback so the demo never dies.
 
-Screens (hash routes, all real): `#/home` · `#/detector` · `#/alternatives` · `#/map` (Data Map + Google Maps) · `#/species` + detail · `#/habitats` + detail · `#/board` · `#/assistant` · `#/methodology` · `#/report` — responsive desktop/tablet/mobile with bottom navigation, persisted light/dark themes and saved pins, Ctrl/⌘+K command palette. Central state syncs species/habitat/scenario/result across detector, map, charts, board and assistant; backend APIs are used first with verified offline fallbacks (demo CRITICAL 72 / Makalu Barun 86% on both paths).
+The exact Google Stitch export screens remain in `frontend/stitch/` as design reference/backup, and the legacy Python backend in `backend/`.
 
 ## 🏗️ Architecture
 
@@ -180,7 +192,7 @@ FRONTEND (HTML/CSS/vanilla JS, frontend/)
 wild-escape/
 ├── backend/            # app, detector, data service, assistant, providers,
 │                       # reports, setup_keys, eval, tests (12/12 passing)
-├── frontend/           # index.html + css/ + js/ + vendor/ (Leaflet, Chart.js, Lucide)
+├── frontend/           # stitch/ (12 exact Stitch screens) + assets/stitch/ (WebP) + js/ + vendor/ (Tailwind, Leaflet, Chart.js, Lucide)
 ├── model/              # decision-tree training + metrics (91.89% prototype)
 ├── data/
 │   ├── species_profiles.csv · nepal_habitats.csv · habitat_scenarios.csv

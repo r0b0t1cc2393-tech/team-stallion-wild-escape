@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home (Mobile) — Wild Escape</title>
+  <script src="../vendor/tailwind.js"></script>
+  <script src="tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Compact Mobile Header -->
+    <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-md py-sm flex items-center justify-between">
+      <div class="flex items-center gap-sm">
+        <div class="w-8 h-8 rounded-sm bg-primary text-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">landscape</span>
+        </div>
+        <span class="font-headline text-title-lg text-light-heading dark:text-dark-heading">Wild Escape</span>
+      </div>
+      <button type="button" aria-label="Toggle theme" class="p-xs rounded-sm border border-light-border dark:border-dark-border">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+      </button>
+    </header>
+
+    <main class="flex-1 px-md py-lg flex flex-col gap-lg">
+      <section class="flex flex-col gap-sm">
+        <span class="font-label text-label-sm text-secondary uppercase">Team Stallion · Nepal</span>
+        <h1 class="font-headline text-display-lg-mobile text-light-heading dark:text-dark-heading">Explore Nepal&#39;s Living Wilderness</h1>
+        <input type="search" placeholder="Search 13 habitats or 6 species..." class="w-full px-md py-sm rounded-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-body-sm">
+      </section>
+
+      <!-- Hero Card -->
+      <section class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-sm flex flex-col gap-sm">
+        <div class="relative rounded-lg overflow-hidden">
+          <img src="../assets/stitch/img-73aebae5.webp" alt="Langtang National Park" class="w-full h-52 object-cover">
+          <div class="absolute inset-0 bg-navy/35 p-md flex flex-col justify-between">
+            <span class="self-start px-sm py-xs rounded-full bg-light-surface text-light-heading font-label text-label-sm">11.4°C · 3,420 m</span>
+            <div>
+              <span class="font-handwriting text-handwriting-lg text-gold">Protect the wild</span>
+              <h2 class="font-headline text-headline-lg-mobile text-on-primary">Langtang National Park</h2>
+            </div>
+          </div>
+        </div>
+        <a href="detector-mobile.html" class="w-full text-center py-sm rounded-sm bg-primary text-on-primary font-label text-label-lg">Run Habitat Detector</a>
+      </section>
+
+      <!-- Evidence Stats 2x2 -->
+      <section class="grid grid-cols-2 gap-sm tabular-nums">
+        <div class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">GFW Loss (01–24)</span>
+          <p class="font-headline text-headline-md text-light-heading dark:text-dark-heading">52,133 ha</p>
+        </div>
+        <div class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">GBIF Records</span>
+          <p class="font-headline text-headline-md text-light-heading dark:text-dark-heading">1,142</p>
+        </div>
+        <div class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Species</span>
+          <p class="font-headline text-headline-md text-light-heading dark:text-dark-heading">6 Profiles</p>
+        </div>
+        <div class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md">
+          <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Habitats</span>
+          <p class="font-headline text-headline-md text-light-heading dark:text-dark-heading">13 Parks</p>
+        </div>
+      </section>
+
+      <!-- Priority Refuge Card -->
+      <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-lg overflow-hidden flex flex-col">
+        <img src="../assets/stitch/img-00597a29.webp" alt="Makalu Barun" class="w-full h-36 object-cover">
+        <div class="p-md flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-title text-title-md text-light-heading dark:text-dark-heading">Makalu Barun NP</span>
+            <span class="px-sm py-xs rounded-full bg-safe text-on-safe font-label text-label-sm">86% SAFE</span>
+          </div>
+          <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Top climate refuge for Red Panda under +3°C warming.</p>
+        </div>
+      </article>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav aria-label="Mobile navigation" class="fixed bottom-0 inset-x-0 bg-light-surface dark:bg-dark-surface border-t border-light-border dark:border-dark-border px-sm py-xs flex items-center justify-around z-40">
+      <a href="home-mobile.html" aria-current="page" class="flex flex-col items-center gap-xs text-primary font-label text-label-sm"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span><span>Home</span></a>
+      <a href="detector-mobile.html" class="flex flex-col items-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">biotech</span><span>Detector</span></a>
+      <a href="map.html" class="flex flex-col items-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">map</span><span>Map</span></a>
+      <a href="species.html" class="flex flex-col items-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span><span>Species</span></a>
+      <a href="assistant.html" class="flex flex-col items-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">forum</span><span>Assistant</span></a>
+    </nav>
+  </div>
+  
+
+
+<script src="../js/data.js"></script><script src="../js/detector.js"></script><script src="../js/stitch.js"></script></body></html>
