@@ -231,7 +231,7 @@ The project distinguishes **observed data**, **derived indicators**, and **scena
 | AI integration | Groq, Google Gemini, NVIDIA NIM, OpenRouter |
 | Mapping | Leaflet, OpenStreetMap, geoBoundaries, GBIF |
 | Visualisation | Chart.js |
-| Hosting configurations | Vercel, Render |
+| Hosting | Vercel |
 
 ## Architecture
 
@@ -277,16 +277,14 @@ team-stallion-wild-escape/
 │   ├── external/            # Climate, forest, GBIF, and map datasets
 │   └── daily/               # Latest refreshed data snapshot
 ├── supabase/               # Database schema and storage SQL
-├── api/                    # Vercel serverless entry points              ├── scripts/                # Data update scripts
+├── api/                    # Vercel serverless entry points
+├── scripts/                # Data update scripts
 ├── docs/                   # Research, methodology, deployment, and credits
-├── model/                  # Experimental model training and metrics
-├── backend/                # Legacy Python implementation/reference
-├── frontend/               # Legacy frontend/reference files
 ├── package.json            # Root scripts
 └── README.md
 ```
 
-The standard application described in this README uses **`client/` and `server/`**. The `backend/` and `frontend/` directories are retained legacy/reference material and are not required for the normal Node.js startup commands below.
+The application described in this README uses **`client/` and `server/`**, deployed on Vercel.
 
 ## Getting Started
 
@@ -427,17 +425,11 @@ The tests cover backend behaviour such as assistant provider routing and attachm
 
 ## Deployment
 
-The repository includes configuration for:
+The live site is deployed on **Vercel** using `vercel.json` and `api/`.
 
-- **Vercel:** `vercel.json` and `api/`.
-- **Render:** `render.yaml`.
+Deployment instructions are available in [`docs/DEPLOY_VERCEL.md`](docs/DEPLOY_VERCEL.md).
 
-Deployment instructions are available in:
-
-- [`docs/DEPLOY_VERCEL.md`](docs/DEPLOY_VERCEL.md)
-- [`docs/DEPLOY_PUBLIC.md`](docs/DEPLOY_PUBLIC.md)
-
-Set all required secrets in the hosting provider's server-side environment settings. GitHub repository secrets do not automatically become Vercel, Render environment variables. Serverless platforms may impose request-size and execution-time limits; use a full server deployment for larger video attachments.
+Set all required secrets in Vercel's server-side environment settings. GitHub repository secrets do not automatically become Vercel environment variables. Serverless platforms may impose request-size and execution-time limits; use a full server deployment for larger video attachments.
 
 ## Limitations and Responsible Use
 
