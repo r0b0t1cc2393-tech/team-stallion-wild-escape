@@ -1,0 +1,14 @@
+/* Print stylesheet for ranger report and judge handout. */
+@media print{
+  .topnav,.presets,.chat-row,.suggestions,.toast,.modal-backdrop{display:none!important}
+  body{background:#ffffff;font-size:12pt}
+  .hero{background:#ffffff;color:#000000;border-bottom:2px solid #000000;padding:12px 0}
+  .hero h1{color:#000000;font-size:30pt}
+  .hero p,.hero-meta{color:#222222}
+  main.workspace{display:block;padding:0}
+  .card{box-shadow:none;break-inside:avoid;margin-bottom:14px}
+  .stats{margin:12px 0}
+  a{color:#000000;text-decoration:none}
+  footer.site-footer{background:#ffffff;color:#222222;border-top:1px solid #999999}
+  footer.site-footer h3,footer.site-footer h4{color:#000000}
+}

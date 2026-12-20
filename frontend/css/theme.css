@@ -1,0 +1,150 @@
+/* Dark theme. Toggle adds data-theme="dark" to html. */
+html[data-theme="dark"]{
+  --bg:#101b14;
+  --surface:#18261d;
+  --surface-2:#1d2f23;
+  --text:#eef3ec;
+  --muted:#b8c8ba;
+  --faint:#9db3a4;
+  --border:#2c4234;
+  --border-strong:#3c5a46;
+  --primary:#dceadd;
+  --primary-hover:#ffffff;
+}
+html[data-theme="dark"] body{
+  background:var(--bg);
+  color:var(--text);
+}
+html[data-theme="dark"] .topnav{
+  background:rgba(16,27,20,.95);
+  border-bottom-color:var(--border);
+}
+html[data-theme="dark"] .topnav .brand{
+  color:var(--paper-200);
+}
+html[data-theme="dark"] .topnav nav a{
+  color:#cfddd2;
+}
+html[data-theme="dark"] .topnav nav a:hover{
+  background:#22382a;
+  color:#ffffff;
+}
+html[data-theme="dark"] .card,html[data-theme="dark"] .profile-card,html[data-theme="dark"] .dataset-card,html[data-theme="dark"] .insight,html[data-theme="dark"] .method-step,html[data-theme="dark"] .team-card,html[data-theme="dark"] .accordion-item{
+  background:var(--surface);
+  border-color:var(--border);
+  color:var(--text);
+}
+html[data-theme="dark"] .species-card{
+  background:var(--surface-2);
+  color:var(--text);
+  border-color:var(--border);
+}
+html[data-theme="dark"] .species-card.active{
+  background:#22382a;
+}
+html[data-theme="dark"] .habitat-info,html[data-theme="dark"] .future-cell,html[data-theme="dark"] .fact,html[data-theme="dark"] .explanation{
+  background:#22382a;
+  color:var(--text);
+}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{
+  background:var(--surface-2);
+  color:var(--text);
+  border-color:var(--border-strong);
+}
+html[data-theme="dark"] table,html[data-theme="dark"] .table-wrap{
+  background:var(--surface-2);
+  color:var(--text);
+}
+html[data-theme="dark"] th{
+  background:#22382a;
+  color:#cfddd2;
+}
+html[data-theme="dark"] td{
+  border-bottom-color:var(--border);
+}
+html[data-theme="dark"] tbody tr:nth-child(even){
+  background:#1a2a20;
+}
+html[data-theme="dark"] tbody tr:hover{
+  background:#22382a;
+}
+html[data-theme="dark"] .chat-log{
+  background:var(--surface-2);
+  border-color:var(--border);
+}
+html[data-theme="dark"] .chat-msg.assistant{
+  background:#22382a;
+}
+html[data-theme="dark"] .chat-msg.user{
+  background:#2c4a36;
+}
+html[data-theme="dark"] .stats{
+  background:var(--surface);
+  border-color:var(--border);
+}
+html[data-theme="dark"] .stat b{
+  color:var(--paper-200);
+}
+html[data-theme="dark"] .pin,html[data-theme="dark"] .saved-board{
+  background:var(--surface);
+  border-color:var(--border);
+  color:var(--text);
+}
+html[data-theme="dark"] .pin-filter{
+  background:#22382a;
+  color:#eef3ec;
+}
+html[data-theme="dark"] .pin-filter.active{
+  background:var(--paper-200);
+  color:var(--ink-900);
+}
+html[data-theme="dark"] .pin-search input{
+  background:#22382a;
+  color:var(--text);
+}
+html[data-theme="dark"] .segmented{
+  background:#22382a;
+  border-color:var(--border);
+}
+html[data-theme="dark"] .segmented button{
+  color:#cfddd2;
+}
+html[data-theme="dark"] .segmented button.active{
+  background:var(--paper-200);
+  color:var(--ink-900);
+}
+html[data-theme="dark"] .btn-primary{
+  background:var(--paper-200);
+  color:var(--ink-900);
+  border-color:var(--paper-200);
+}
+html[data-theme="dark"] .btn-secondary{
+  background:transparent;
+  color:var(--paper-200);
+  border-color:var(--paper-400);
+}
+html[data-theme="dark"] .drawer,html[data-theme="dark"] .modal,html[data-theme="dark"] .command-palette{
+  background:var(--surface);
+  color:var(--text);
+}
+html[data-theme="dark"] .menu{
+  background:var(--surface-2);
+  border-color:var(--border);
+}
+html[data-theme="dark"] .menu a,html[data-theme="dark"] .menu button{
+  color:var(--text);
+}
+html[data-theme="dark"] .banner{
+  background:#3a2d10;
+  color:#f7e8bd;
+  border-bottom-color:#63400f;
+}
+html[data-theme="dark"] .section-head{
+  border-bottom-color:var(--paper-400);
+}
+html[data-theme="dark"] .alt-match,html[data-theme="dark"] .insight .big,html[data-theme="dark"] .statistic-value{
+  color:var(--paper-200);
+}
+html[data-theme="dark"] .leaflet-container{
+  filter:brightness(.92);
+}

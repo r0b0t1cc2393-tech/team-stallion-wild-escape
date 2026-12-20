@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Wild Escape: Critical Habitat Detector and Alternative Finder for Nepal wildlife under climate change. Team Stallion.">
+  <meta name="theme-color" content="#123524">
+  <title>Wild Escape — Critical Habitat Detector & Alternative Finder</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/library-patterns.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/utilities.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/print.css">
+  <link rel="stylesheet" href="css/pinterest.css">
+  <link rel="stylesheet" href="css/forms.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/santorini.css">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+</head>
+<body>
+<div class="banner">
+  <strong>Himalayan White House Pre-Hackathon</strong>
+  <span>AI for Climate Change · Team Stallion</span>
+  <span class="kbd-group"><span class="kbd">Ctrl</span><span class="kbd">K</span> command palette</span>
+</div>
+<div class="topnav">
+  <a class="brand" href="#top"><i data-lucide="trees"></i>Wild Escape</a>
+  <nav aria-label="Main navigation">
+    <a href="#detector">Detector</a>
+    <a href="#mapCard">Map</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#speciesProfiles">Species</a>
+    <a href="#explorer">Habitats</a>
+    <a href="#methodology">Method</a>
+    <a href="#datasets">Data</a>
+    <a href="#board">Board</a>
+    <a href="#assistant">Assistant</a>
+  </nav>
+  <div class="spacer"></div>
+  <button type="button" class="btn btn-ghost btn-sm" id="commandButton">
+    <i data-lucide="search"></i> Search
+  </button>
+  <button type="button" class="btn btn-ghost btn-sm" id="themeButton"><i data-lucide="moon"></i> Theme</button>
+  <button type="button" class="btn btn-ghost btn-sm" id="helpButton">
+    <i data-lucide="circle-help"></i> Help
+  </button>
+  <div class="live-indicator"><i></i>Prototype live</div>
+</div>
+<div class="dash-head">
+  <div>
+    <h2 id="greeting">Hello, Ranger</h2>
+    <p>Discover safe habitats, protect unforgettable wildlife.</p>
+  </div>
+  <div class="dash-tools">
+    <div class="dash-search">
+      <i data-lucide="search"></i>
+      <input type="search" id="dashSearch" placeholder="Search habitats..." aria-label="Search habitats">
+    </div>
+    <div class="avatar-ring" aria-label="Team Stallion avatar">S</div>
+  </div>
+</div>
+<header class="hero" id="top">
+  <div class="hero-inner">
+    <div>
+      <div class="kicker">Featured habitat · Langtang, Nepal</div>
+      <span class="handwritten">Protect the wild</span>
+      <h1>Wild Escape</h1>
+      <p>
+        Critical Habitat Detector &amp; Alternative Finder for Nepal.
+        We <span class="typewriter" id="typewriter">detect critical habitats</span>
+        before species run out of home.
+      </p>
+      <div class="d-flex gap-3 mt-5" style="flex-wrap:wrap">
+        <a class="btn btn-accent btn-lg btn-shine" href="#detector">Run the detector</a>
+        <a class="btn btn-outline-light btn-lg" href="#methodology">How it works</a>
+      </div>
+          <div class="hero-thumbs" aria-label="Featured habitats">
+        <button type="button" class="hero-thumb selected" data-hero-habitat="Langtang National Park" style="background:linear-gradient(145deg,#7fc3e8,#103a5c)" aria-label="Langtang"></button>
+        <button type="button" class="hero-thumb" data-hero-habitat="Chitwan National Park" style="background:linear-gradient(145deg,#f4b942,#2e7d4f)" aria-label="Chitwan"></button>
+        <button type="button" class="hero-thumb" data-hero-habitat="Sagarmatha National Park" style="background:linear-gradient(145deg,#ffffff,#7fc3e8)" aria-label="Sagarmatha"></button>
+        <button type="button" class="circle-btn" data-hero-habitat="Makalu Barun National Park" aria-label="Makalu Barun">+</button>
+      </div>
+</div>
+    <div class="hero-meta">
+      <div><b>Problem</b> — climate change is shrinking safe habitat</div>
+      <div><b>Users</b> — rangers and conservation teams</div>
+      <div><b>Detector AI</b> — offline ecological stress model</div>
+      <div><b>Assistant AI</b> — multi-provider chat with offline fallback</div>
+      <div><b>Data</b> — forest, climate, species and map datasets</div>
+    </div>
+  </div>
+    <div class="weather-blob" aria-label="Langtang weather">
+      <b>6°</b>
+      <span>Sunny</span>
+      <small>Langtang, Nepal</small>
+    </div>
+    <svg class="hero-mountains" viewBox="0 0 1200 190" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 190 L180 70 L300 135 L470 35 L620 130 L790 55 L930 140 L1080 70 L1200 130 L1200 190 Z" fill="rgba(255,255,255,0.92)"></path>
+      <path d="M0 190 L240 105 L420 160 L650 80 L860 155 L1040 100 L1200 160 L1200 190 Z" fill="rgba(16,58,92,0.24)"></path>
+    </svg>
+</header>
+<div class="upcoming-card">
+  <div class="upcoming-thumb"></div>
+  <div style="flex:1;min-width:0">
+    <h3>Upcoming Demo Patrol</h3>
+    <p>Red Panda · Langtang<br>CRITICAL 72 → Makalu Barun 86%</p>
+  </div>
+  <button type="button" class="circle-btn" id="upcomingButton" aria-label="Run demo">›</button>
+</div>
+<div class="ticker" aria-label="Key facts ticker">
+  <div class="ticker-track" id="tickerTrack">
+    <span class="ticker-item"><b data-count="52133" data-suffix=" ha">52,133 ha</b> tree cover lost</span>
+    <span class="ticker-item"><b data-count="0.87" data-decimals="2" data-prefix="+" data-suffix="°C">+0.87°C</b> Nepal warming 2024</span>
+    <span class="ticker-item"><b data-count="23320" data-suffix=" ha">23,320 ha</b> agriculture-driven loss</span>
+    <span class="ticker-item"><b data-count="4845" data-suffix=" ha">4,845 ha</b> wildfire loss</span>
+    <span class="ticker-item"><b data-count="1142">1,142</b> species points mapped</span>
+    <span class="ticker-item"><b>75</b> districts</span>
+    <span class="ticker-item"><b>13</b> habitats</span>
+    <span class="ticker-item"><b>6</b> species</span>
+    <span class="ticker-item"><b data-count="52133" data-suffix=" ha">52,133 ha</b> tree cover lost</span>
+    <span class="ticker-item"><b data-count="0.87" data-decimals="2" data-prefix="+" data-suffix="°C">+0.87°C</b> Nepal warming 2024</span>
+    <span class="ticker-item"><b data-count="23320" data-suffix=" ha">23,320 ha</b> agriculture-driven loss</span>
+    <span class="ticker-item"><b data-count="4845" data-suffix=" ha">4,845 ha</b> wildfire loss</span>
+    <span class="ticker-item"><b data-count="1142">1,142</b> species points mapped</span>
+    <span class="ticker-item"><b>75</b> districts</span>
+    <span class="ticker-item"><b>13</b> habitats</span>
+    <span class="ticker-item"><b>6</b> species</span>
+  </div>
+</div>
+
+<div class="stats" aria-label="Key evidence statistics">
+  <div class="stat">
+    <b data-count="52133" data-suffix=" ha">52,133 ha</b>
+    <span>Tree cover loss 2001–2024</span>
+    <span class="delta up">2009 peak 5,028 ha</span>
+  </div>
+  <div class="stat">
+    <b data-count="0.87" data-decimals="2" data-prefix="+" data-suffix="°C">+0.87°C</b>
+    <span>Nepal warming anomaly 2024</span>
+    <span class="delta up">+0.96°C in 2025</span>
+  </div>
+  <div class="stat">
+    <b data-count="23320" data-suffix=" ha">23,320 ha</b>
+    <span>Agriculture-driven loss</span>
+    <span class="delta up">Main identified driver</span>
+  </div>
+  <div class="stat">
+    <b data-count="4845" data-suffix=" ha">4,845 ha</b>
+    <span>Wildfire-driven loss</span>
+    <span class="delta up">Hot years burn more</span>
+  </div>
+  <div class="stat">
+    <b data-count="1142">1,142</b>
+    <span>GBIF species points</span>
+    <span class="delta down">6 species mapped</span>
+  </div>
+  <div class="stat">
+    <b data-count="43.71" data-decimals="2" data-suffix="%">43.71%</b>
+    <span>Forest share of land 2025</span>
+    <span class="delta down">National recovery hides local loss</span>
+  </div>
+</div>
+<main class="workspace">
+  <div class="column">
+    <section class="card" id="detector">
+      <div class="card-header">
+        <h2 class="card-title"><i data-lucide="paw-print"></i>01 · Species</h2>
+        <span class="badge badge-forest">6 species</span>
+      </div>
+      <div class="species-grid" id="speciesGrid"></div>
+      <hr>
+      <h2 class="card-title"><i data-lucide="mountain"></i>02 · Current habitat</h2>
+      <div class="field mt-3">
+        <label for="habitatSelect">Habitat (★ = known habitat)</label>
+        <select id="habitatSelect"></select>
+      </div>
+      <div class="habitat-info" id="habitatInfo"></div>
+      <hr>
+      <h2 class="card-title"><i data-lucide="thermometer-sun"></i>03 · Climate scenario</h2>
+      <div class="segmented mt-3 mb-4" role="group" aria-label="Scenario presets">
+        <button type="button" data-preset="today">Today</button>
+        <button type="button" data-preset="y2035">2035</button>
+        <button type="button" data-preset="y2050">2050 severe</button>
+        <button type="button" data-preset="demo">Demo</button>
+      </div>
+      <div class="slider-field">
+        <div class="slider-label">
+          <label for="tempSlider">Temperature rise</label>
+          <span class="slider-value" id="tempValue">—</span>
+        </div>
+        <input type="range" id="tempSlider" min="0" max="4" step="0.5" value="0">
+        <div class="slider-scale"><span>0°C</span><span>+4°C</span></div>
+      </div>
+      <div class="slider-field">
+        <div class="slider-label">
+          <label for="rainSlider">Rainfall change</label>
+          <span class="slider-value" id="rainValue">—</span>
+        </div>
+        <input type="range" id="rainSlider" min="-50" max="20" step="5" value="0">
+        <div class="slider-scale"><span>-50%</span><span>+20%</span></div>
+      </div>
+      <div class="slider-field">
+        <div class="slider-label">
+          <label for="forestSlider">Forest loss</label>
+          <span class="slider-value" id="forestValue">—</span>
+        </div>
+        <input type="range" id="forestSlider" min="0" max="60" step="5" value="0">
+        <div class="slider-scale"><span>0%</span><span>60%</span></div>
+      </div>
+      <div class="slider-field">
+        <div class="slider-label">
+          <label for="fireSlider">Extra fire risk</label>
+          <span class="slider-value" id="fireValue">—</span>
+        </div>
+        <input type="range" id="fireSlider" min="0" max="50" step="5" value="0">
+        <div class="slider-scale"><span>0</span><span>+50</span></div>
+      </div>
+      <div class="slider-field">
+        <div class="slider-label">
+          <label for="floodSlider">Extra flood risk</label>
+          <span class="slider-value" id="floodValue">—</span>
+        </div>
+        <input type="range" id="floodSlider" min="0" max="50" step="5" value="0">
+        <div class="slider-scale"><span>0</span><span>+50</span></div>
+      </div>
+      <div class="slider-field">
+        <div class="slider-label">
+          <label for="encSlider">Extra encroachment</label>
+          <span class="slider-value" id="encValue">—</span>
+        </div>
+        <input type="range" id="encSlider" min="0" max="50" step="5" value="0">
+        <div class="slider-scale"><span>0</span><span>+50</span></div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block btn-lg btn-shine" id="detectButton">
+        <i data-lucide="radar"></i> Detect habitat risk
+      </button>
+      <div class="d-flex gap-2 mt-3">
+        <button type="button" class="btn btn-outline-primary btn-sm" id="reportButton">Report</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="jsonButton">JSON</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="csvButton">CSV</button>
+      </div>
+      <p class="field-hint">Keyboard: <span class="kbd">D</span> detect · <span class="kbd">R</span> report · <span class="kbd">?</span> help</p>
+    </section>
+  </div>
+  <div class="column">
+    <section class="card card-flat" id="mapCard">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title"><i data-lucide="map"></i>Nepal habitat map</h2>
+          <div class="card-subtitle">75 districts · 1,142 species points · 13 habitat risk markers</div>
+        </div>
+        <span class="badge badge-river">Leaflet + OpenStreetMap</span>
+      </div>
+      <div id="leafletMap" aria-label="Interactive Nepal map"></div>
+      <svg class="map-fallback" id="fallbackMap" viewBox="0 0 760 380" role="img" aria-label="Nepal fallback map">
+        <rect width="760" height="380" fill="#f4f9f4"></rect>
+        <text x="24" y="36" font-family="Georgia" font-size="22" fill="#123524">Nepal</text>
+        <g id="fallbackPoints"></g>
+        <g id="fallbackMarkers"></g>
+      </svg>
+      <div class="map-controls">
+        <label class="toggle-row">
+          <span class="switch">
+            <input type="checkbox" id="showPoints" checked>
+            <span class="track"></span>
+          </span>
+          Species points
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm" id="focusHabitatButton">Focus habitat</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="resetMapButton">Reset view</button>
+      </div>
+      <div class="map-legend">
+        <span class="legend-dot" style="background:#2e7d4f"></span>SAFE
+        <span class="legend-dot" style="background:#d97706"></span>WARNING
+        <span class="legend-dot" style="background:#b91c1c"></span>CRITICAL
+        <span class="legend-dot" style="background:#e67e22"></span>Tiger
+        <span class="legend-dot" style="background:#8e44ad"></span>Rhino
+        <span class="legend-dot" style="background:#2980b9"></span>Elephant
+        <span class="legend-dot" style="background:#c0392b"></span>Red Panda
+        <span class="legend-dot" style="background:#16a085"></span>Snow Leopard
+        <span class="legend-dot" style="background:#b7950b"></span>Gharial
+      </div>
+      <p class="source-note">Click a habitat marker to select it. District boundaries: geoBoundaries. Species points: GBIF occurrence records.</p>
+    </section>
+    <section class="card" id="evidence">
+      <div class="card-header">
+        <h2 class="card-title"><i data-lucide="trees"></i>Forest loss evidence</h2>
+        <span class="badge">Chart.js</span>
+      </div>
+      <canvas class="chartjs" id="lossCanvas"></canvas>
+      <div class="chart-fallback" id="lossChart"></div>
+      <div class="chart-axis"><span>2001</span><span>2009 peak</span><span>2024</span></div>
+      <p class="source-note">Nepal tree cover loss by year, hectares. Source: Global Forest Watch (2025), processed by Our World in Data. Tree cover loss includes fire, harvest and natural disturbance.</p>
+      <hr>
+      <h2 class="card-title"><i data-lucide="thermometer"></i>Warming evidence</h2>
+      <canvas class="chartjs mt-3" id="anomCanvas"></canvas>
+      <div class="chart-fallback" id="anomChart"></div>
+      <div class="chart-axis"><span>1990</span><span>temperature anomaly</span><span>2025</span></div>
+      <p class="source-note">Nepal annual temperature anomaly. From -0.02°C in 2001 to +0.87°C in 2024. Hotter years correlate with more wildfire forest loss (r = 0.49); agriculture remains the main total-loss driver.</p>
+    </section>
+  </div>
+  <div class="column column-output">
+    <section class="card card-accent-ochre" id="resultCard">
+      <div class="card-header">
+        <h2 class="card-title"><i data-lucide="radar"></i>Detector AI result</h2>
+        <span class="badge badge-safe" id="resultBadge">Known habitat</span>
+      </div>
+      <div class="ring-wrap">
+        <svg class="ring" width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+          <circle class="track" cx="46" cy="46" r="38"></circle>
+          <circle class="value" id="ringValue" cx="46" cy="46" r="38" stroke-dasharray="239" stroke-dashoffset="239"></circle>
+        </svg>
+        <div>
+          <div class="result-status" id="resultStatus">—</div>
+          <div class="result-score" id="resultScore">Run the detector</div>
+          <div class="faint text-sm">Risk <b id="ringText">0</b>/100</div>
+        </div>
+      </div>
+      <div class="progress mt-4"><div class="progress-bar" id="gaugeFill" style="width:0%"></div></div>
+      <div class="future-grid">
+        <div class="future-cell">
+          <b id="futureTemp">—</b>
+          <span>Future temperature</span>
+          <span id="futureTempNeed"></span>
+        </div>
+        <div class="future-cell">
+          <b id="futureRain">—</b>
+          <span>Future rainfall</span>
+          <span id="futureRainNeed"></span>
+        </div>
+        <div class="future-cell">
+          <b id="futureForest">—</b>
+          <span>Future forest</span>
+          <span id="futureForestNeed"></span>
+        </div>
+      </div>
+      <h3 class="label">Top stress factors</h3>
+      <div id="reasons"></div>
+      <div class="explanation" id="resultExplanation"></div>
+      <h3 class="label mt-4">Ranger actions</h3>
+      <ul class="action-list" id="rangerActions"></ul>
+    </section>
+    <section class="card" id="alternativesCard">
+      <div class="card-header">
+        <h2 class="card-title"><i data-lucide="compass"></i>Alternative habitats</h2>
+        <span class="badge badge-forest">Ranked</span>
+      </div>
+      <p class="card-subtitle">Same species, same climate scenario. Known habitat and correct elevation earn match bonuses.</p>
+      <div id="alternativesList" class="mt-3"></div>
+    </section>
+    <section class="card" id="assistant">
+      <div class="card-header">
+        <h2 class="card-title"><i data-lucide="message-circle"></i>Ask Wild Escape AI</h2>
+        <span class="badge badge-river">Multi-provider</span>
+      </div>
+      <div class="chat-log" id="chatLog" aria-live="polite">
+        <div class="chat-msg assistant">
+          <span class="who">Wild Escape AI</span>
+          Ask me about species, habitats, forest loss, warming, alternatives or how the detector works.
+        </div>
+      </div>
+      <div class="suggestions">
+        <button type="button" class="chip" data-question="Why is red panda at risk?">Why is red panda at risk?</button>
+        <button type="button" class="chip" data-question="How much forest did Nepal lose?">How much forest did Nepal lose?</button>
+        <button type="button" class="chip" data-question="How does the detector work?">How does the detector work?</button>
+        <button type="button" class="chip" data-question="Best alternative habitat?">Best alternative habitat?</button>
+      </div>
+      <div class="chat-row">
+        <input type="text" id="chatInput" placeholder="Ask a question about Wild Escape..." aria-label="Ask Wild Escape AI">
+        <button type="button" class="btn btn-primary" id="chatButton">Ask</button>
+      </div>
+      <p class="source-note">Provider fallback: Groq → NVIDIA NIM → OpenRouter → Gemini → Offline FAQ. Detector AI always works offline.</p>
+    </section>
+  </div>
+</main>
+<section class="page-section" id="popular">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Handpicked habitats</div>
+      <h2>Popular Habitats</h2>
+    </div>
+    <p>Handpicked places for Nepal wildlife under climate change.</p>
+  </div>
+  <div class="popular-grid" id="popularGrid"></div>
+  <div class="dash-bottom mt-5">
+    <div>
+      <div class="inspiration-card">
+        <div class="eyebrow" style="color:#1b6fa8;font-weight:800;letter-spacing:.14em;font-size:11px;text-transform:uppercase">Conservation inspiration</div>
+        <h3>“Protect moments, habitats, and the wild between them.”</h3>
+        <p class="muted">Team Stallion</p>
+      </div>
+      <div class="player-bar">
+        <div class="player-thumb"></div>
+        <div class="player-main">
+          <b>Himalayan Breeze</b>
+          <span>Focus ambience</span>
+          <div class="player-progress"><div id="playerProgress"></div></div>
+        </div>
+        <button type="button" class="circle-btn" id="playerPrev" aria-label="Previous">‹</button>
+        <button type="button" class="play-btn" id="playerToggle" aria-label="Play or pause">▶</button>
+        <button type="button" class="circle-btn" id="playerNext" aria-label="Next">›</button>
+      </div>
+    </div>
+    <div>
+      <div class="quick-actions">
+        <button type="button" class="quick-action" data-quick="detector"><i data-lucide="radar"></i>Detector</button>
+        <button type="button" class="quick-action" data-quick="mapCard"><i data-lucide="map"></i>Map</button>
+        <button type="button" class="quick-action" data-quick="board"><i data-lucide="bookmark"></i>Saved</button>
+        <button type="button" class="quick-action" data-quick="assistant"><i data-lucide="message-circle"></i>Assistant</button>
+      </div>
+      <div class="map-promo">
+        <h3>Explore the Map</h3>
+        <p>Find safe habitats around Nepal: 75 districts, 1,142 species points, 13 protected habitats.</p>
+        <a class="btn btn-primary" href="#mapCard">View Map →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="page-section" id="carousel">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Species carousel</div>
+      <h2>Drag through the wild</h2>
+    </div>
+    <p>Motion-style snap carousel. Each card loads that species into the detector.</p>
+  </div>
+  <div class="carousel" id="speciesCarousel"></div>
+</section>
+<section class="page-section" id="insights">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Why it matters</div>
+      <h2>Forest loss meets warming</h2>
+    </div>
+    <p>National forest share is recovering, but local habitats still lose forest to agriculture and fire while temperatures rise. Wild Escape connects those signals at habitat level.</p>
+  </div>
+  <div class="insight-grid">
+    <article class="insight">
+      <div class="big">52,133 ha</div>
+      <h3 class="mt-2">Tree cover lost</h3>
+      <p>Nepal lost 52,133 hectares of tree cover between 2001 and 2024, peaking at 5,028 hectares in 2009.</p>
+    </article>
+    <article class="insight">
+      <div class="big">r = 0.49</div>
+      <h3 class="mt-2">Heat and fire link</h3>
+      <p>Hotter years correlate moderately with wildfire-driven forest loss. Correlation is not causation, and we say so.</p>
+    </article>
+    <article class="insight">
+      <div class="big">60 m → 8,849 m</div>
+      <h3 class="mt-2">No room uphill</h3>
+      <p>Nepal rises from Terai to Everest in a short distance. Warming pushes habitat uphill until summit species run out of mountain.</p>
+    </article>
+  </div>
+</section>
+<section class="page-section" id="speciesProfiles">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Species</div>
+      <h2>Six species, six climate stories</h2>
+    </div>
+    <p>Terai giants, eastern bamboo specialist, Himalayan ghost and river crocodile. Each profile carries temperature, elevation, rainfall, forest and water needs into the detector.</p>
+  </div>
+  <div class="profile-grid" id="profileGrid"></div>
+</section>
+<section class="page-section" id="explorer">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Habitat explorer</div>
+      <h2>All 13 habitats, live risk</h2>
+    </div>
+    <p>Search and filter every habitat. Risk scores update with your species and climate scenario. Select any habitat to load it into the detector.</p>
+  </div>
+  <div data-tab-group>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-target="explorerPanel" role="tab" aria-selected="true">Habitat explorer</button>
+      <button type="button" class="tab" data-target="comparisonPanel" role="tab" aria-selected="false">Scenario comparison</button>
+    </div>
+    <div class="tab-panel active" id="explorerPanel">
+      <div class="explorer-tools">
+        <input type="search" class="search" id="explorerSearch" placeholder="Search habitat or region..." aria-label="Search habitats">
+        <select id="explorerRegion" aria-label="Filter by region" style="width:auto">
+          <option value="all">All regions</option>
+          <option value="Terai">Terai</option>
+          <option value="Hills">Hills</option>
+          <option value="Himalaya">Himalaya</option>
+          <option value="Trans-Himalaya">Trans-Himalaya</option>
+        </select>
+        <span class="badge" id="explorerCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Habitat</th>
+            <th>Region</th>
+            <th class="num">Elevation</th>
+            <th class="num">Temp</th>
+            <th class="num">Rainfall</th>
+            <th class="num">Forest</th>
+            <th class="num">Area</th>
+            <th class="num">Risk</th>
+            <th>Action</th>
+          </tr></thead>
+          <tbody id="explorerBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="tab-panel" id="comparisonPanel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Scenario</th>
+            <th>Status</th>
+            <th class="num">Risk</th>
+            <th class="num">Future temp</th>
+            <th class="num">Future rain</th>
+            <th class="num">Future forest</th>
+          </tr></thead>
+          <tbody id="comparisonBody"></tbody>
+        </table>
+      </div>
+      <p class="source-note">Comparison uses the selected species and habitat across today, 2035, 2050 and your custom scenario.</p>
+    </div>
+  </div>
+</section>
+<section class="page-section" id="methodology">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Methodology</div>
+      <h2>How the detector thinks</h2>
+    </div>
+    <p>A transparent ecological stress model judges can inspect. No black box, no API key, works offline on the demo laptop.</p>
+  </div>
+  <div class="steps">
+    <div class="step active">Select species</div>
+    <div class="step active">Set scenario</div>
+    <div class="step active">Score stress</div>
+    <div class="step active">Rank alternatives</div>
+  </div>
+  <div class="method-grid">
+    <article class="method-step">
+      <div class="num">01</div>
+      <h3>Species needs</h3>
+      <p>Temperature range, elevation band, rainfall minimum, forest minimum, water need and heat sensitivity per species.</p>
+    </article>
+    <article class="method-step">
+      <div class="num">02</div>
+      <h3>Future habitat</h3>
+      <p>Scenario sliders change habitat temperature, rainfall and forest cover, plus fire, flood and encroachment pressure.</p>
+    </article>
+    <article class="method-step">
+      <div class="num">03</div>
+      <h3>Stress scoring</h3>
+      <p>Heat, rain, forest, water, elevation, threats and scenario intensity combine into a 0–100 risk score.</p>
+    </article>
+    <article class="method-step">
+      <div class="num">04</div>
+      <h3>Alternative finder</h3>
+      <p>Every other habitat is rescored under the same scenario and ranked by match, known presence and elevation fit.</p>
+    </article>
+  </div>
+  <div class="formula">
+    risk = 0.24·heat + 0.14·rain + 0.20·forest + 0.10·water
+         + 0.10·elevation + 0.10·threats + 0.12·scenario intensity
+    SAFE &lt; 45 · WARNING 45–69 · CRITICAL ≥ 70
+    Hard limits: temperature far above species maximum, severe
+    elevation mismatch, or ecological squeeze force CRITICAL.
+  </div>
+  <div class="alert alert-note mt-4">
+    <div class="alert-title">Honest limits</div>
+    Wild Escape is decision support, not an official ranger alert.
+    Prototype profiles are curated from public sources. Production
+    would add WDPA boundaries, WorldClim and ICIMOD rasters, district
+    forest-loss layers and ranger reports, then validate against
+    known species presence.
+  </div>
+</section>
+<section class="page-section" id="datasets">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Open data</div>
+      <h2>Datasets behind the demo</h2>
+    </div>
+    <p>Public data only, named with sources. Forest and climate series, species occurrences and map boundaries are stored in the GitHub repository.</p>
+  </div>
+  <div class="dataset-grid">
+    <article class="dataset-card">
+      <span class="tag tag-green">52,133 ha total</span>
+      <h3 class="mt-3">Global Forest Watch</h3>
+      <p>Tree cover loss 2001–2024, agriculture-driven loss and wildfire loss for Nepal. Hansen / UMD / Google / USGS / NASA via Our World in Data.</p>
+    </article>
+    <article class="dataset-card">
+      <span class="tag tag-green">43.71% in 2025</span>
+      <h3 class="mt-3">FAO forest area</h3>
+      <p>Forest share of land area, 1990–2025. Shows national recovery from 40.10% to 43.71% while local habitats still degrade.</p>
+    </article>
+    <article class="dataset-card">
+      <span class="tag tag-green">1,142 points</span>
+      <h3 class="mt-3">GBIF occurrences</h3>
+      <p>Nepal occurrence records with coordinates for all six species. Presence evidence, not population size.</p>
+    </article>
+    <article class="dataset-card">
+      <span class="tag tag-green">75 districts</span>
+      <h3 class="mt-3">geoBoundaries</h3>
+      <p>Nepal country, province and district boundaries for the map. 75 districts rendered in Leaflet.</p>
+    </article>
+    <article class="dataset-card">
+      <span class="tag tag-green">+0.22°C/decade Sagarmatha</span>
+      <h3 class="mt-3">NASA POWER</h3>
+      <p>Monthly temperature, rainfall, humidity and solar radiation 1981–2025 for seven habitat points.</p>
+    </article>
+    <article class="dataset-card">
+      <span class="tag tag-green">7 places</span>
+      <h3 class="mt-3">Open-Meteo / ERA5</h3>
+      <p>Daily temperature and precipitation 1990–2024. Mountain grid artefacts are flagged, not hidden.</p>
+    </article>
+  </div>
+</section>
+<section class="page-section" id="roadmap">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Roadmap</div>
+      <h2>From hackathon to ranger tool</h2>
+    </div>
+    <p>What we built today, and what production would need next.</p>
+  </div>
+  <div class="grid-2">
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="when">Today</div>
+        <h3>Working prototype</h3>
+        <p>Detector, alternatives, map, evidence charts, assistant chat and ranger report export.</p>
+      </div>
+      <div class="timeline-item">
+        <div class="when">Next</div>
+        <h3>District forest-loss layer</h3>
+        <p>Global Forest Watch API or GISGeeks district data for local deforestation rates per habitat.</p>
+      </div>
+      <div class="timeline-item">
+        <div class="when">Next</div>
+        <h3>Protected-area boundaries</h3>
+        <p>WDPA polygons so risk is calculated inside real park boundaries, not point profiles.</p>
+      </div>
+      <div class="timeline-item">
+        <div class="when">Later</div>
+        <h3>Ranger validation</h3>
+        <p>Field reports and camera-trap presence to validate predictions against reality.</p>
+      </div>
+    </div>
+    <div>
+      <div class="alert alert-success">
+        <div class="alert-title">Demo moment</div>
+        Red Panda in Langtang at +3°C, -30% rainfall and 40% forest
+        loss becomes CRITICAL 72/100. Makalu Barun ranks as the best
+        alternative habitat at 86% match.
+      </div>
+      <div class="alert alert-info">
+        <div class="alert-title">Why alternatives matter</div>
+        Knowing a habitat is critical is only half the job. Rangers
+        need to know which habitat to protect next, before species
+        are forced to move.
+      </div>
+      <div class="alert alert-warning">
+        <div class="alert-title">What we do not claim</div>
+        Occurrence counts are not population size. Correlation is not
+        causation. Prototype scores are decision support, not
+        official alerts.
+      </div>
+    </div>
+  </div>
+</section>
+<section class="page-section" id="board">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Discovery board</div>
+      <h2>Save habitats worth protecting</h2>
+    </div>
+    <p>Pinterest-style masonry board of species and habitats. Hover a pin and save it to your protection board.</p>
+  </div>
+  <div class="saved-board">
+    <div class="board-thumb"><i data-lucide="bookmark"></i></div>
+    <div>
+      <b>My protection board</b>
+      <span id="savedCount">0 pins saved</span>
+    </div>
+  </div>
+  <div class="pin-board-tools">
+    <div class="pin-search">
+      <i data-lucide="search"></i>
+      <input type="search" id="pinSearch" placeholder="Search species and habitats..." aria-label="Search pins">
+    </div>
+    <div class="pin-filters" role="group" aria-label="Pin filters">
+      <button type="button" class="pin-filter active" data-pin-filter="all">All</button>
+      <button type="button" class="pin-filter" data-pin-filter="species">Species</button>
+      <button type="button" class="pin-filter" data-pin-filter="habitat">Habitats</button>
+      <button type="button" class="pin-filter" data-pin-filter="saved">Saved</button>
+    </div>
+  </div>
+  <div class="masonry" id="pinBoard"></div>
+</section>
+<section class="page-section" id="faq">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Questions</div>
+      <h2>Judge-ready answers</h2>
+    </div>
+    <p>Short honest answers to the questions we expect.</p>
+  </div>
+  <div class="accordion-item">
+    <button type="button" class="accordion-head" aria-expanded="false">Is this real data or fake data?<span>+</span></button>
+    <div class="accordion-body">Forest, climate, occurrence and map data are real public datasets stored in the repo. Species and habitat profiles are curated prototype values from public sources, clearly labelled.</div>
+  </div>
+  <div class="accordion-item">
+    <button type="button" class="accordion-head" aria-expanded="false">Where is the AI?<span>+</span></button>
+    <div class="accordion-body">Two parts. Detector AI is an offline ecological stress model scoring habitat risk. Assistant AI answers open questions through Groq, NVIDIA NIM, OpenRouter and Gemini fallback, with an offline FAQ.</div>
+  </div>
+  <div class="accordion-item">
+    <button type="button" class="accordion-head" aria-expanded="false">Why not train a big ML model?<span>+</span></button>
+    <div class="accordion-body">We have no labelled ranger outcome dataset today. A transparent stress model is explainable to judges and rangers. Production would validate and learn from field reports.</div>
+  </div>
+  <div class="accordion-item">
+    <button type="button" class="accordion-head" aria-expanded="false">What happens without internet?<span>+</span></button>
+    <div class="accordion-body">Detector, alternatives, charts fallback, report export and offline FAQ still work. Map tiles and cloud chat need internet; the SVG fallback map covers the demo.</div>
+  </div>
+  <div class="accordion-item">
+    <button type="button" class="accordion-head" aria-expanded="false">Who uses this?<span>+</span></button>
+    <div class="accordion-body">Forest rangers, conservation teams and communities near protected areas deciding where to patrol, reforest and protect next.</div>
+  </div>
+  <div class="accordion-item">
+    <button type="button" class="accordion-head" aria-expanded="false">What is the biggest limitation?<span>+</span></button>
+    <div class="accordion-body">Habitat profiles are points, not full protected-area polygons with raster climate and forest layers. That is the production roadmap.</div>
+  </div>
+</section>
+<section class="page-section" id="team">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Team Stallion</div>
+      <h2>Built in one hackathon day</h2>
+    </div>
+    <p>Himalayan White House Pre-Hackathon · AI for Climate Change.</p>
+  </div>
+  <div class="team-grid">
+    <article class="team-card">
+      <div class="avatar">T</div>
+      <h3>Team Stallion</h3>
+      <p>Project, demo and presentation</p>
+    </article>
+    <article class="team-card">
+      <div class="avatar">R</div>
+      <h3>Research</h3>
+      <p>Forest, climate, species and map datasets</p>
+    </article>
+    <article class="team-card">
+      <div class="avatar">E</div>
+      <h3>Engineering</h3>
+      <p>Full-stack web app and detector AI</p>
+    </article>
+    <article class="team-card">
+      <div class="avatar">D</div>
+      <h3>Design</h3>
+      <p>Editorial conservation UI system</p>
+    </article>
+  </div>
+</section>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <h3>Wild Escape</h3>
+      <p>Critical Habitat Detector &amp; Alternative Finder for Nepal wildlife under climate change.</p>
+      <p>Team Stallion · Himalayan White House Pre-Hackathon</p>
+    </div>
+    <div>
+      <h4>Product</h4>
+      <a href="#detector">Detector</a>
+      <a href="#mapCard">Map</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#explorer">Habitats</a>
+      <a href="#board">Board</a>
+    <a href="#assistant">Assistant</a>
+    </div>
+    <div>
+      <h4>Data</h4>
+      <a href="#datasets">Global Forest Watch</a>
+      <a href="#datasets">FAO</a>
+      <a href="#datasets">GBIF</a>
+      <a href="#datasets">geoBoundaries</a>
+      <a href="#datasets">NASA POWER</a>
+      <a href="#datasets">Open-Meteo</a>
+    </div>
+    <div>
+      <h4>UI libraries</h4>
+      <a href="#methodology">shadcn/ui</a>
+      <a href="#methodology">Mantine</a>
+      <a href="#methodology">Material UI</a>
+      <a href="#methodology">Ant Design</a>
+      <a href="#methodology">daisyUI</a>
+      <a href="#methodology">Radix UI</a>
+      <a href="#methodology">Chakra UI</a>
+      <a href="#methodology">Flowbite</a>
+      <a href="#methodology">Uiverse</a>
+      <a href="#methodology">Opensource UI</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    Map: Leaflet + OpenStreetMap. Charts: Chart.js. Icons: Lucide.
+    Component patterns adapted from shadcn/ui, Mantine, Material UI,
+    Ant Design, HeroUI, daisyUI, Radix UI, Chakra UI, Flowbite,
+    Uiverse, Opensource UI and Pinterest masonry patterns, restyled for Wild Escape.
+    Prototype decision support, not an official ranger alert.
+  </div>
+</footer>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="helpDrawer" aria-label="Help drawer">
+  <button type="button" class="modal-close" id="closeDrawerButton" aria-label="Close help">×</button>
+  <h2 class="serif">How to demo</h2>
+  <ol>
+    <li>Press Demo preset.</li>
+    <li>Red Panda in Langtang becomes CRITICAL 72/100.</li>
+    <li>Show Makalu Barun as best alternative, 86% match.</li>
+    <li>Move sliders and watch map markers change colour.</li>
+    <li>Ask the assistant why red pandas are at risk.</li>
+    <li>Download the ranger report.</li>
+  </ol>
+  <hr>
+  <h3>Keyboard shortcuts</h3>
+  <p><span class="kbd">Ctrl</span> + <span class="kbd">K</span> command palette</p>
+  <p><span class="kbd">D</span> detect · <span class="kbd">R</span> report · <span class="kbd">?</span> help</p>
+  <hr>
+  <h3>Offline behaviour</h3>
+  <p>Detector, alternatives, report and offline FAQ work without internet. Map tiles and cloud chat need a connection.</p>
+</aside>
+<div class="modal-backdrop" id="commandModal">
+  <div class="command-palette" role="dialog" aria-label="Command palette">
+    <div class="command-input">
+      <i data-lucide="search"></i>
+      <input type="text" id="commandInput" placeholder="Type a command..." aria-label="Command search">
+      <button type="button" class="btn btn-ghost btn-sm" id="closeCommandButton">Esc</button>
+    </div>
+    <div id="commandList"></div>
+  </div>
+</div>
+<div class="curtain" id="curtain" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="snackbar" id="snackbar" role="status"></div>
+<button type="button" class="fab tooltip" data-tooltip="Back to detector" onclick="document.getElementById('detector').scrollIntoView({behavior:'smooth'})" aria-label="Back to detector">
+  <i data-lucide="radar"></i>
+</button>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/detector.js"></script>
+<script src="js/map.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/report.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/santorini.js"></script>
+</body>
+</html>
