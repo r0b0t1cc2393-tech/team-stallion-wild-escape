@@ -670,3 +670,5 @@ body{background:linear-gradient(180deg,#F7F0E1 0,#FAF6EF 340px,#FAF6EF 100%)}
   .md-table td{padding:9px 12px;min-width:92px}
   .md-h1{font-size:21px}.md-h2{font-size:18.5px}
 }
+.md-table td{max-width:340px;overflow-wrap:anywhere}
+@media (max-width:860px){.md-table td{max-width:230px}.md-table td:first-child{max-width:145px;min-width:118px}}
