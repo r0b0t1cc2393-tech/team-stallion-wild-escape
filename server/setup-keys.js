@@ -11,13 +11,16 @@ const FIELDS = [
   ['OPENROUTER_API_KEY', 'OpenRouter API key (openrouter.ai/keys)'],
   ['MONGODB_URI', 'MongoDB URI (mongodb://localhost:27017/wild-escape or Atlas URI)']
 ];
-function askHidden(label) {
+function askHidden(label, index, total, hasExisting) {
   return new Promise((resolve, reject) => {
     if (!process.stdin.isTTY) {
       reject(new Error('setup-keys needs an interactive terminal so keys stay hidden. Run it directly: node server/setup-keys.js'));
       return;
     }
-    process.stdout.write(label + ' (hidden, Enter to skip): ');
+    console.log('');
+    console.log('--- Step ' + index + ' of ' + total + ': ' + label + ' ---');
+    console.log(hasExisting ? 'Already saved. Paste new value to replace, or press Enter to KEEP existing.' : 'Paste key (right-click / Ctrl+V) then press Enter. Stars **** show, real key stays hidden. Enter alone = skip.');
+    process.stdout.write('Paste here: ');
     const stdin = process.stdin;
     stdin.setRawMode(true);
     stdin.resume();
@@ -26,10 +29,10 @@ function askHidden(label) {
     const cleanup = () => { stdin.setRawMode(false); stdin.pause(); stdin.removeListener('data', onData); };
     const onData = chunk => {
       for (const ch of chunk) {
-        if (ch === '\r' || ch === '\n') { cleanup(); process.stdout.write('\n'); resolve(value.trim()); return; }
+        if (ch === '\r' || ch === '\n') { cleanup(); process.stdout.write('\n'); console.log(value.trim() ? 'Received OK (hidden).' : (hasExisting ? 'Kept existing value.' : 'Skipped.')); resolve(value.trim()); return; }
         if (ch === '\u0003') { cleanup(); process.stdout.write('\nCancelled — nothing saved.\n'); process.exit(130); }
-        if (ch === '\u007f' || ch === '\b') value = value.slice(0, -1);
-        else if (ch >= ' ') value += ch;
+        if (ch === '\u007f' || ch === '\b') { if (value) { value = value.slice(0, -1); process.stdout.write('\b \b'); } }
+        else if (ch >= ' ') { value += ch; process.stdout.write('*'); }
       }
     };
     stdin.on('data', onData);
@@ -43,8 +46,11 @@ function askHidden(label) {
       if (m) existing[m[1]] = m[2].replace(/^"(.*)"$/, '$1');
     });
   }
+  console.log('Wild Escape key setup: 5 steps. Paste + Enter each time. Enter alone skips/keeps.');
+  let step = 0;
   for (const [key, label] of FIELDS) {
-    const v = await askHidden(label);
+    step += 1;
+    const v = await askHidden(label, step, FIELDS.length, Boolean(existing[key]));
     if (v) existing[key] = v;
   }
   if (!existing.PORT) existing.PORT = '5000';
