@@ -1,20 +1,15 @@
 /* Real data loader: species/habitats from repo CSVs, series from external
-   dataset CSVs, profiles enriched from the curated frontend data layer.
+   dataset CSVs, profiles enriched from data/profiles.json.
    This is the bundled fallback source when Supabase is not configured or
    unreachable — same real files seed-supabase.js upserts into Supabase. */
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const { readCsv } = require('./csv');
 const ROOT = path.join(__dirname, '..', '..');
 const num = v => Number(v);
 
 function loadProfiles() {
-  const code = fs.readFileSync(path.join(ROOT, 'frontend/js/data.js'), 'utf8');
-  const sandbox = {}; sandbox.window = sandbox;
-  vm.createContext(sandbox);
-  vm.runInContext(code, sandbox);
-  return sandbox.window.WE.DATA;
+  return JSON.parse(fs.readFileSync(path.join(ROOT, 'data/profiles.json'), 'utf8'));
 }
 const PROFILES = loadProfiles();
 const OCCURRENCE = JSON.parse(fs.readFileSync(path.join(ROOT,'data/species_habitat_occurrence.json'),'utf8')).records;
