@@ -1,9 +1,13 @@
 {
   "schema_version": 1,
-  "fetched_at": "2026-12-26T01:35:37.120Z",
+  "fetched_at": "2026-12-27T01:35:22.571Z",
   "status": "ok",
-  "summary": "GBIF Nepal occurrence records: Bengal Tiger 318, Greater One-horned Rhino 810, Asian Elephant 197, Red Panda 77, Snow Leopard 17, Gharial 433 (total 1,852; records, not population). Open-Meteo current temperature across 13 habitats: warmest Koshi Tappu Wildlife Reserve 15°C, coldest Kanchenjunga Conservation Area -21.3°C. Highest forecast precipitation today: Manaslu Conservation Area 69.6 mm. NASA POWER Nepal centre grid cell (3516 m) 2026-12-22: 0.97°C, precipitation 0 mm/day.",
-  "briefing": null,
+  "summary": "GBIF Nepal occurrence records: Bengal Tiger 318, Greater One-horned Rhino 810, Asian Elephant 197, Red Panda 77, Snow Leopard 17, Gharial 433 (total 1,852; records, not population). Open-Meteo current temperature across 13 habitats: warmest Koshi Tappu Wildlife Reserve 16.9°C, coldest Annapurna Conservation Area -18.6°C. Highest forecast precipitation today: Manaslu Conservation Area 59.2 mm. NASA POWER Nepal centre grid cell (3516 m) 2026-12-23: 2.13°C, precipitation 0 mm/day.",
+  "briefing": {
+    "text": "Today's data show 1,852 GBIF occurrence records across six flagship species—Bengal Tiger 318, Greater One‑horned Rhino 810, Asian Elephant 197, Red Panda 77, Snow Leopard 17 and Gharial 433 (these are records, not population estimates). Temperatures range from a warm 16.9 °C at Koshi Tappu Wildlife Reserve to a cold –18.6 °C in Annapurna",
+    "model": "openai/gpt-oss-120b",
+    "generated_at": "2026-12-27T01:35:24.522Z"
+  },
   "sources": {
     "gbif": {
       "name": "GBIF occurrence search (country=NP)",
@@ -24,8 +28,7 @@
     },
     "groq_briefing": {
       "name": "Groq briefing (optional, GROQ_API_KEY)",
-      "status": "failed",
-      "error": "Groq returned an empty briefing"
+      "status": "ok"
     }
   },
   "gbif": {
@@ -39,7 +42,7 @@
         "gbif_query_name": "Panthera tigris",
         "occurrence_count": 318,
         "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Panthera%20tigris&limit=0",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -48,7 +51,7 @@
         "gbif_query_name": "Rhinoceros unicornis",
         "occurrence_count": 810,
         "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Rhinoceros%20unicornis&limit=0",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -57,7 +60,7 @@
         "gbif_query_name": "Elephas maximus",
         "occurrence_count": 197,
         "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Elephas%20maximus&limit=0",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -66,7 +69,7 @@
         "gbif_query_name": "Ailurus fulgens",
         "occurrence_count": 77,
         "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Ailurus%20fulgens&limit=0",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -75,7 +78,7 @@
         "gbif_query_name": "Panthera uncia",
         "occurrence_count": 17,
         "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Panthera%20uncia&limit=0",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -84,7 +87,7 @@
         "gbif_query_name": "Gavialis gangeticus",
         "occurrence_count": 433,
         "source_url": "https://api.gbif.org/v1/occurrence/search?country=NP&scientificName=Gavialis%20gangeticus&limit=0",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       }
     ]
@@ -99,37 +102,37 @@
         "lat": 27.53,
         "lon": 84.35,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": 13.9,
+          "time": "2026-12-27T07:15",
+          "temperature_c": 16,
           "relative_humidity_pct": 87,
           "precipitation_mm": 0,
-          "weather_code": 1
+          "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 23,
-            "temp_min_c": 13.7,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 2
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": 22.4,
-            "temp_min_c": 15.2,
+            "temp_max_c": 21.2,
+            "temp_min_c": 15.7,
             "precipitation_mm": 0,
             "precipitation_probability_max_pct": 6
           },
           {
             "date": "2026-12-28",
+            "temp_max_c": 23.8,
+            "temp_min_c": 15.3,
+            "precipitation_mm": 1.3,
+            "precipitation_probability_max_pct": 26
+          },
+          {
+            "date": "2026-12-29",
             "temp_max_c": 23.6,
-            "temp_min_c": 14,
-            "precipitation_mm": 0.2,
-            "precipitation_probability_max_pct": 14
+            "temp_min_c": 14.4,
+            "precipitation_mm": 0.1,
+            "precipitation_probability_max_pct": 36
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -138,37 +141,37 @@
         "lat": 28.38,
         "lon": 81.47,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": 14.7,
-          "relative_humidity_pct": 86,
+          "time": "2026-12-27T07:15",
+          "temperature_c": 13.2,
+          "relative_humidity_pct": 89,
           "precipitation_mm": 0,
           "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 21.2,
-            "temp_min_c": 14.3,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 0
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": 21.5,
-            "temp_min_c": 13.4,
-            "precipitation_mm": 0.7,
-            "precipitation_probability_max_pct": 39
+            "temp_max_c": 21.1,
+            "temp_min_c": 12.3,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 65
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": 23.4,
-            "temp_min_c": 12.8,
-            "precipitation_mm": 0.1,
-            "precipitation_probability_max_pct": 18
+            "temp_max_c": 23.9,
+            "temp_min_c": 13.5,
+            "precipitation_mm": 5.8,
+            "precipitation_probability_max_pct": 54
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": 20.6,
+            "temp_min_c": 12.4,
+            "precipitation_mm": 4.2,
+            "precipitation_probability_max_pct": 77
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -177,37 +180,37 @@
         "lat": 27.47,
         "lon": 84.85,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": 14.2,
-          "relative_humidity_pct": 64,
+          "time": "2026-12-27T07:15",
+          "temperature_c": 14.4,
+          "relative_humidity_pct": 76,
           "precipitation_mm": 0,
           "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 21.6,
-            "temp_min_c": 13.4,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 0
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": 22.5,
+            "temp_max_c": 21.5,
             "temp_min_c": 14.2,
-            "precipitation_mm": 0.2,
-            "precipitation_probability_max_pct": 6
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 8
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": 23.9,
-            "temp_min_c": 12.2,
+            "temp_max_c": 24.6,
+            "temp_min_c": 13.8,
+            "precipitation_mm": 0.6,
+            "precipitation_probability_max_pct": 24
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": 24.9,
+            "temp_min_c": 11.6,
             "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 6
+            "precipitation_probability_max_pct": 26
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -216,37 +219,37 @@
         "lat": 28.12,
         "lon": 81.95,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": 14.4,
-          "relative_humidity_pct": 63,
+          "time": "2026-12-27T07:15",
+          "temperature_c": 14.5,
+          "relative_humidity_pct": 72,
           "precipitation_mm": 0,
-          "weather_code": 2
+          "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 21.6,
-            "temp_min_c": 14.2,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 0
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": 21.4,
-            "temp_min_c": 13.6,
-            "precipitation_mm": 2.2,
-            "precipitation_probability_max_pct": 21
+            "temp_max_c": 21.3,
+            "temp_min_c": 14.4,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 35
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": 22.4,
-            "temp_min_c": 11.9,
-            "precipitation_mm": 1.2,
-            "precipitation_probability_max_pct": 19
+            "temp_max_c": 22.7,
+            "temp_min_c": 13,
+            "precipitation_mm": 5.2,
+            "precipitation_probability_max_pct": 43
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": 18.8,
+            "temp_min_c": 10,
+            "precipitation_mm": 8.5,
+            "precipitation_probability_max_pct": 73
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -255,37 +258,37 @@
         "lat": 28.83,
         "lon": 80.18,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": 12.9,
-          "relative_humidity_pct": 74,
+          "time": "2026-12-27T07:15",
+          "temperature_c": 12.1,
+          "relative_humidity_pct": 88,
           "precipitation_mm": 0,
           "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 22.2,
-            "temp_min_c": 12.5,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 0
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": 19.8,
-            "temp_min_c": 12.7,
-            "precipitation_mm": 5.4,
-            "precipitation_probability_max_pct": 40
+            "temp_max_c": 19.4,
+            "temp_min_c": 12,
+            "precipitation_mm": 3.8,
+            "precipitation_probability_max_pct": 69
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": 23.1,
-            "temp_min_c": 11.7,
-            "precipitation_mm": 0.7,
-            "precipitation_probability_max_pct": 29
+            "temp_max_c": 20.6,
+            "temp_min_c": 11.9,
+            "precipitation_mm": 4.9,
+            "precipitation_probability_max_pct": 37
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": 21,
+            "temp_min_c": 9.6,
+            "precipitation_mm": 4.1,
+            "precipitation_probability_max_pct": 83
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -294,37 +297,37 @@
         "lat": 26.65,
         "lon": 87.05,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": 15,
-          "relative_humidity_pct": 82,
+          "time": "2026-12-27T07:15",
+          "temperature_c": 16.9,
+          "relative_humidity_pct": 79,
           "precipitation_mm": 0,
           "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 24.3,
-            "temp_min_c": 14.5,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 0
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": 23.7,
-            "temp_min_c": 15.5,
+            "temp_max_c": 23.8,
+            "temp_min_c": 16.5,
             "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 4
+            "precipitation_probability_max_pct": 6
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": 24.9,
-            "temp_min_c": 15.6,
+            "temp_max_c": 23.3,
+            "temp_min_c": 15.4,
             "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 10
+            "precipitation_probability_max_pct": 14
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": 24.3,
+            "temp_min_c": 13.9,
+            "precipitation_mm": 0,
+            "precipitation_probability_max_pct": 4
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -333,37 +336,37 @@
         "lat": 28.21,
         "lon": 85.52,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": -1.6,
-          "relative_humidity_pct": 49,
+          "time": "2026-12-27T07:15",
+          "temperature_c": 1.6,
+          "relative_humidity_pct": 52,
           "precipitation_mm": 0,
           "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 11,
-            "temp_min_c": -2.6,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 4
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": 6.3,
-            "temp_min_c": -1.6,
-            "precipitation_mm": 5.3,
-            "precipitation_probability_max_pct": 96
+            "temp_max_c": 9.2,
+            "temp_min_c": -0.8,
+            "precipitation_mm": 2.4,
+            "precipitation_probability_max_pct": 92
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": 3.2,
-            "temp_min_c": -2.6,
-            "precipitation_mm": 4.5,
-            "precipitation_probability_max_pct": 84
+            "temp_max_c": 3.3,
+            "temp_min_c": -3.2,
+            "precipitation_mm": 5.9,
+            "precipitation_probability_max_pct": 95
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": 2.2,
+            "temp_min_c": -10.6,
+            "precipitation_mm": 6.7,
+            "precipitation_probability_max_pct": 86
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -372,37 +375,37 @@
         "lat": 27.93,
         "lon": 86.72,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": -11.5,
-          "relative_humidity_pct": 32,
-          "precipitation_mm": 0,
-          "weather_code": 2
+          "time": "2026-12-27T07:15",
+          "temperature_c": -7.1,
+          "relative_humidity_pct": 45,
+          "precipitation_mm": 0.03,
+          "weather_code": 71
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 2,
-            "temp_min_c": -12.3,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 4
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": -1,
-            "temp_min_c": -7.9,
-            "precipitation_mm": 9.9,
-            "precipitation_probability_max_pct": 98
+            "temp_max_c": -1.2,
+            "temp_min_c": -7.7,
+            "precipitation_mm": 11.6,
+            "precipitation_probability_max_pct": 100
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": -4,
-            "temp_min_c": -9.2,
-            "precipitation_mm": 13.3,
+            "temp_max_c": -3.8,
+            "temp_min_c": -7.5,
+            "precipitation_mm": 12.8,
             "precipitation_probability_max_pct": 100
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": -5,
+            "temp_min_c": -12.3,
+            "precipitation_mm": 11.6,
+            "precipitation_probability_max_pct": 99
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -411,37 +414,37 @@
         "lat": 27.75,
         "lon": 87.15,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": -7.9,
-          "relative_humidity_pct": 36,
+          "time": "2026-12-27T07:15",
+          "temperature_c": -6.6,
+          "relative_humidity_pct": 38,
           "precipitation_mm": 0,
-          "weather_code": 2
+          "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": -0.5,
-            "temp_min_c": -10.9,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 0
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": -1.3,
-            "temp_min_c": -8.2,
-            "precipitation_mm": 2.6,
+            "temp_max_c": -1,
+            "temp_min_c": -8.3,
+            "precipitation_mm": 1.7,
             "precipitation_probability_max_pct": 80
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": -4.7,
-            "temp_min_c": -11.9,
-            "precipitation_mm": 1.3,
+            "temp_max_c": -4.8,
+            "temp_min_c": -11.4,
+            "precipitation_mm": 2.8,
+            "precipitation_probability_max_pct": 100
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": -7.4,
+            "temp_min_c": -17.1,
+            "precipitation_mm": 2.2,
             "precipitation_probability_max_pct": 100
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -450,37 +453,37 @@
         "lat": 27.72,
         "lon": 88.05,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": -21.3,
-          "relative_humidity_pct": 47,
+          "time": "2026-12-27T07:15",
+          "temperature_c": -15.9,
+          "relative_humidity_pct": 59,
           "precipitation_mm": 0,
-          "weather_code": 2
+          "weather_code": 3
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": -6.2,
-            "temp_min_c": -26.2,
-            "precipitation_mm": 0,
-            "precipitation_probability_max_pct": 0
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": -6.3,
+            "temp_max_c": -6.1,
             "temp_min_c": -17.7,
-            "precipitation_mm": 5.1,
-            "precipitation_probability_max_pct": 86
+            "precipitation_mm": 2.6,
+            "precipitation_probability_max_pct": 92
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": -9.5,
+            "temp_max_c": -9.3,
             "temp_min_c": -13.8,
-            "precipitation_mm": 12.2,
+            "precipitation_mm": 9.9,
             "precipitation_probability_max_pct": 96
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": -12.3,
+            "temp_min_c": -25.9,
+            "precipitation_mm": 7.4,
+            "precipitation_probability_max_pct": 84
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -489,37 +492,37 @@
         "lat": 28.55,
         "lon": 83.95,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": -15,
-          "relative_humidity_pct": 74,
+          "time": "2026-12-27T07:15",
+          "temperature_c": -18.6,
+          "relative_humidity_pct": 79,
           "precipitation_mm": 0,
           "weather_code": 45
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": -6.2,
-            "temp_min_c": -19.1,
-            "precipitation_mm": 0.3,
-            "precipitation_probability_max_pct": 12
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": -12,
-            "temp_min_c": -20.1,
-            "precipitation_mm": 17.5,
+            "temp_max_c": -8.5,
+            "temp_min_c": -19.2,
+            "precipitation_mm": 9.9,
             "precipitation_probability_max_pct": 95
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": -10.7,
-            "temp_min_c": -19.2,
-            "precipitation_mm": 5.2,
-            "precipitation_probability_max_pct": 72
+            "temp_max_c": -9.4,
+            "temp_min_c": -23,
+            "precipitation_mm": 12,
+            "precipitation_probability_max_pct": 94
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": -11.5,
+            "temp_min_c": -24,
+            "precipitation_mm": 16.4,
+            "precipitation_probability_max_pct": 100
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -528,37 +531,37 @@
         "lat": 28.55,
         "lon": 84.65,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": -3.5,
-          "relative_humidity_pct": 76,
+          "time": "2026-12-27T07:15",
+          "temperature_c": -3.8,
+          "relative_humidity_pct": 72,
           "precipitation_mm": 0.73,
           "weather_code": 86
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": 3.2,
-            "temp_min_c": -5.1,
-            "precipitation_mm": 69.6,
-            "precipitation_probability_max_pct": 100
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": 1,
-            "temp_min_c": -2.9,
-            "precipitation_mm": 88.4,
+            "temp_max_c": 1.4,
+            "temp_min_c": -4.9,
+            "precipitation_mm": 59.2,
             "precipitation_probability_max_pct": 100
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": 0.1,
-            "temp_min_c": -3.7,
-            "precipitation_mm": 92.6,
+            "temp_max_c": 1.1,
+            "temp_min_c": -3.1,
+            "precipitation_mm": 78.1,
+            "precipitation_probability_max_pct": 100
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": -0.7,
+            "temp_min_c": -4.6,
+            "precipitation_mm": 74.7,
             "precipitation_probability_max_pct": 100
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       },
       {
@@ -567,37 +570,37 @@
         "lat": 29.35,
         "lon": 82.95,
         "current": {
-          "time": "2026-12-26T07:15",
-          "temperature_c": -10.8,
-          "relative_humidity_pct": 84,
-          "precipitation_mm": 0.15,
-          "weather_code": 73
+          "time": "2026-12-27T07:15",
+          "temperature_c": -8.8,
+          "relative_humidity_pct": 79,
+          "precipitation_mm": 0.03,
+          "weather_code": 71
         },
         "forecast": [
           {
-            "date": "2026-12-26",
-            "temp_max_c": -4.7,
-            "temp_min_c": -15.9,
-            "precipitation_mm": 5.7,
-            "precipitation_probability_max_pct": 92
-          },
-          {
             "date": "2026-12-27",
-            "temp_max_c": -6.9,
-            "temp_min_c": -11.6,
-            "precipitation_mm": 10.7,
+            "temp_max_c": -5.5,
+            "temp_min_c": -13,
+            "precipitation_mm": 6.2,
             "precipitation_probability_max_pct": 100
           },
           {
             "date": "2026-12-28",
-            "temp_max_c": -7.3,
-            "temp_min_c": -13.3,
-            "precipitation_mm": 2.3,
-            "precipitation_probability_max_pct": 70
+            "temp_max_c": -7.8,
+            "temp_min_c": -20.1,
+            "precipitation_mm": 7.9,
+            "precipitation_probability_max_pct": 92
+          },
+          {
+            "date": "2026-12-29",
+            "temp_max_c": -9.9,
+            "temp_min_c": -19.3,
+            "precipitation_mm": 10.6,
+            "precipitation_probability_max_pct": 98
           }
         ],
         "source_url": "https://api.open-meteo.com/v1/forecast?latitude=27.53,28.38,27.47,28.12,28.83,26.65,28.21,27.93,27.75,27.72,28.55,28.55,29.35&longitude=84.35,81.47,84.85,81.95,80.18,87.05,85.52,86.72,87.15,88.05,83.95,84.65,82.95&current=temperature_2m,relative_humidity_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=3&timezone=Asia%2FKathmandu",
-        "fetched_at": "2026-12-26T01:35:37.120Z",
+        "fetched_at": "2026-12-27T01:35:22.571Z",
         "stale": false
       }
     ]
@@ -609,11 +612,11 @@
       "lon": 84.09,
       "grid_elevation_m": 3516.05
     },
-    "latest_date": "2026-12-22",
-    "temperature_c": 0.97,
+    "latest_date": "2026-12-23",
+    "temperature_c": 2.13,
     "precipitation_mm_day": 0,
-    "source_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,PRECTOTCORR&community=AG&longitude=84.09&latitude=28.39&start=20261216&end=20261223&format=JSON",
-    "fetched_at": "2026-12-26T01:35:37.120Z",
+    "source_url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,PRECTOTCORR&community=AG&longitude=84.09&latitude=28.39&start=20261217&end=20261224&format=JSON",
+    "fetched_at": "2026-12-27T01:35:22.571Z",
     "stale": false
   }
 }
